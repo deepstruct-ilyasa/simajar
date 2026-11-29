@@ -2,18 +2,18 @@
 
 <%
   const monthNamesFull = [
-    { val: '01', label: 'Januari' },
-    { val: '02', label: 'Februari' },
-    { val: '03', label: 'Maret' },
-    { val: '04', label: 'April' },
+    { val: '01', label: 'Jan' },
+    { val: '02', label: 'Feb' },
+    { val: '03', label: 'Mar' },
+    { val: '04', label: 'Apr' },
     { val: '05', label: 'Mei' },
-    { val: '06', label: 'Juni' },
-    { val: '07', label: 'Juli' },
-    { val: '08', label: 'Agustus' },
-    { val: '09', label: 'September' },
-    { val: '10', label: 'Oktober' },
-    { val: '11', label: 'November' },
-    { val: '12', label: 'Desember' }
+    { val: '06', label: 'Jun' },
+    { val: '07', label: 'Jul' },
+    { val: '08', label: 'Ags' },
+    { val: '09', label: 'Sep' },
+    { val: '10', label: 'Okt' },
+    { val: '11', label: 'Nov' },
+    { val: '12', label: 'Des' }
   ];
   const activeMonthObj = monthNamesFull.find(m => m.val === selectedMonth);
   const activeSessionObj = (availableSessions || []).find(s => Number(s.id) === Number(selectedSessionId));
@@ -26,7 +26,11 @@
   }
 %>
 
-<main class="p-4 sm:p-6 flex-1 w-full space-y-5">
+<main id="audit-dashboard-content"
+  data-item-stats='<%- JSON.stringify(itemStats || {}) %>'
+  data-branch-data='<%- JSON.stringify(branchComparison || []) %>'
+  data-monthly-data='<%- JSON.stringify(monthlyRows || []) %>'
+  class="p-4 sm:p-6 flex-1 w-full space-y-5">
 
   <!-- Header & Filter Bar Dinamis -->
   <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3 bg-slate-800 border border-slate-700 p-4 rounded-xl">
@@ -41,11 +45,12 @@
     </div>
 
     <div>
-        <form id="audit-dashboard-filter-form" method="GET" action="/audits/dashboard"
+      <form id="audit-dashboard-filter-form" method="GET" action="/audits/dashboard"
+        onsubmit="event.preventDefault(); submitAuditDashboardFilter();"
         class="w-full xl:w-auto flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 text-xs">
 
         <!-- 1. Dropdown Cabang (Opsi "Semua Cabang" hanya tampil jika cabang yang diizinkan > 1) -->
-        <select name="branch_id" onchange="this.form.submit()"
+        <select name="branch_id" onchange="submitAuditDashboardFilter()"
           class="w-full sm:w-auto bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-emerald-400 cursor-pointer">
           <% if (branches && branches.length > 1) { %>
             <option value="all" <%= selectedBranchId === 'all' ? 'selected' : '' %>>Semua Cabang</option>
@@ -53,7 +58,7 @@
           <% if (branches && branches.length > 0) { %>
             <% branches.forEach(b => { %>
               <option value="<%= b.id %>" <%= String(selectedBranchId) === String(b.id) ? 'selected' : '' %>>
-                [<%= b.branch_code %>] <%= b.branch_name %>
+                <%= b.branch_code %>
               </option>
             <% }) %>
           <% } else { %>
@@ -62,57 +67,57 @@
         </select>
 
         <!-- 2. Dropdown Mode Rekapitulasi -->
-        <select name="mode" onchange="this.form.submit()"
-            class="w-full sm:w-auto bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 font-semibold focus:outline-none focus:border-emerald-400 cursor-pointer">
-            <option value="year" <%= filterMode === 'year' ? 'selected' : '' %>>Filter: Per Tahun</option>
-            <option value="month" <%= filterMode === 'month' ? 'selected' : '' %>>Filter: Per Bulan</option>
-            <option value="session" <%= filterMode === 'session' ? 'selected' : '' %>>Filter: Per Sesi</option>
+        <select name="mode" onchange="submitAuditDashboardFilter()"
+          class="w-full sm:w-auto bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 font-semibold focus:outline-none focus:border-emerald-400 cursor-pointer">
+          <option value="year" <%= filterMode === 'year' ? 'selected' : '' %>>Per Tahun</option>
+          <option value="month" <%= filterMode === 'month' ? 'selected' : '' %>>Per Bulan</option>
+          <option value="session" <%= filterMode === 'session' ? 'selected' : '' %>>Per Sesi</option>
         </select>
 
         <% if (filterMode === 'session') { %>
-            <!-- 3A. Dropdown Pilih Sesi Audit -->
-            <select name="session_id" onchange="this.form.submit()"
+          <!-- 3A. Dropdown Pilih Sesi Audit -->
+          <select name="session_id" onchange="submitAuditDashboardFilter()"
             class="w-full sm:w-auto sm:max-w-xs bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-emerald-400 cursor-pointer">
             <% if (!availableSessions || availableSessions.length === 0) { %>
-                <option value="">-- Tidak ada sesi audit --</option>
+              <option value="">-- Tidak ada sesi audit --</option>
             <% } else { %>
-                <% availableSessions.forEach(s => { %>
+              <% availableSessions.forEach(s => { %>
                 <option value="<%= s.id %>" <%= Number(selectedSessionId) === Number(s.id) ? 'selected' : '' %>>
-                    <%= s.audit_code %> — <%= s.title %>
+                  <%= s.audit_code %> — <%= s.title %>
                 </option>
-                <% }) %>
+              <% }) %>
             <% } %>
-            </select>
+          </select>
 
-            <% if (activeSessionObj) { %>
+          <% if (activeSessionObj) { %>
             <a href="/audits/<%= activeSessionObj.id %>" title="Buka Kertas Kerja Sesi Ini"
-                class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 bg-sky-500/15 hover:bg-sky-500/25 text-sky-400 border border-sky-500/30 font-semibold px-3 py-2 rounded-lg transition">
-                <i data-lucide="external-link" class="w-3.5 h-3.5 shrink-0"></i>
-                <span>Detail Sesi</span>
+              class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 bg-sky-500/15 hover:bg-sky-500/25 text-sky-400 border border-sky-500/30 font-semibold px-3 py-2 rounded-lg transition">
+              <i data-lucide="external-link" class="w-3.5 h-3.5 shrink-0"></i>
+              <span>Detail Sesi</span>
             </a>
-            <% } %>
+          <% } %>
 
         <% } else { %>
-            <!-- 3B. Dropdown Bulan (Khusus Mode Per Bulan) -->
-            <% if (filterMode === 'month') { %>
-            <select name="month" onchange="this.form.submit()"
-                class="w-full sm:w-auto bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-emerald-400 cursor-pointer">
-                <% monthNamesFull.forEach(m => { %>
+          <!-- 3B. Dropdown Bulan (Khusus Mode Per Bulan) -->
+          <% if (filterMode === 'month') { %>
+            <select name="month" onchange="submitAuditDashboardFilter()"
+              class="w-full sm:w-auto bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-emerald-400 cursor-pointer">
+              <% monthNamesFull.forEach(m => { %>
                 <option value="<%= m.val %>" <%= selectedMonth === m.val ? 'selected' : '' %>><%= m.label %></option>
-                <% }) %>
+              <% }) %>
             </select>
-            <% } %>
+          <% } %>
 
-            <!-- Dropdown Tahun -->
-            <select name="year" onchange="this.form.submit()"
+          <!-- Dropdown Tahun -->
+          <select name="year" onchange="submitAuditDashboardFilter()"
             class="w-full sm:w-auto bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-emerald-400 cursor-pointer">
             <% const curYr = new Date().getFullYear(); %>
             <% [curYr, curYr - 1, curYr - 2].forEach(y => { %>
-                <option value="<%= y %>" <%= String(selectedYear) === String(y) ? 'selected' : '' %>>Tahun <%= y %></option>
+              <option value="<%= y %>" <%= String(selectedYear) === String(y) ? 'selected' : '' %>><%= y %></option>
             <% }) %>
-            </select>
+          </select>
         <% } %>
-        </form>
+      </form>
     </div>
   </div>
 
@@ -339,10 +344,6 @@
 
 <script src="/js/chart.umd.min.js"></script>
 <script>
-  const ITEM_STATS = <%- JSON.stringify(itemStats || {}) %>;
-  const BRANCH_DATA = <%- JSON.stringify(branchComparison || []) %>;
-  const MONTHLY_DATA = <%- JSON.stringify(monthlyRows || []) %>;
-
   let compositionChart = null;
   let branchChart = null;
   let monthlyChart = null;
@@ -358,6 +359,12 @@
 
   function renderAuditCharts() {
     if (typeof Chart === 'undefined') return;
+    const container = document.getElementById('audit-dashboard-content');
+    if (!container) return;
+
+    const ITEM_STATS = JSON.parse(container.getAttribute('data-item-stats') || '{}');
+    const BRANCH_DATA = JSON.parse(container.getAttribute('data-branch-data') || '[]');
+    const MONTHLY_DATA = JSON.parse(container.getAttribute('data-monthly-data') || '[]');
     const c = getChartColors();
 
     // 1. Donut Komposisi
@@ -501,6 +508,43 @@
           }
         }
       });
+    }
+  }
+
+  async function submitAuditDashboardFilter() {
+    const form = document.getElementById('audit-dashboard-filter-form');
+    const currentMain = document.getElementById('audit-dashboard-content');
+    if (!form || !currentMain) return;
+
+    const params = new URLSearchParams(new FormData(form));
+    const targetUrl = `${form.action}?${params.toString()}`;
+
+    currentMain.classList.add('opacity-60', 'pointer-events-none', 'transition-opacity');
+
+    try {
+      const res = await fetch(targetUrl, {
+        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+      });
+      if (!res.ok) throw new Error('Gagal memuat ulang data dashboard');
+
+      const htmlText = await res.text();
+      const doc = new DOMParser().parseFromString(htmlText, 'text/html');
+      const nextMain = doc.getElementById('audit-dashboard-content');
+
+      if (!nextMain) {
+        window.location.href = targetUrl;
+        return;
+      }
+
+      currentMain.replaceWith(nextMain);
+
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
+      }
+      renderAuditCharts();
+    } catch (err) {
+      console.error(err);
+      window.location.href = targetUrl;
     }
   }
 
