@@ -8,7 +8,7 @@ Aplikasi berbasis web yang dibangun menggunakan **Node.js**, **Express**, **EJS*
 
 [![Architecture diagram](https://gitdiagram.com/diagram-badge.svg)](https://gitdiagram.com/deepstruct-ilyasa/simajar?utm_source=readme&utm_medium=badge)
 
-![Architecture diagram](/simajar/public/img/documentation/diagram-simajar.png)
+![Architecture diagram](/img/documentation/diagram-simajar.png)
 
 [![Architecture diagram of deepstruct-ilyasa/simajar](https://gitdiagram.com/deepstruct-ilyasa/simajar/diagram.png)](https://gitdiagram.com/deepstruct-ilyasa/simajar?utm_source=readme&utm_medium=picture)
 
