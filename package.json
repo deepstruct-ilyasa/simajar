@@ -1,8 +1,8 @@
 {
-  "name": "netmanagement",
+  "name": "simajar",
   "version": "1.0.0",
   "description": "",
-  "main": "app.js",
+  "main": "ilyasa-app.js",
   "scripts": {
     "start": "node app.js",
     "css:watch": "npx tailwindcss -i ./src/css/input.css -o ./public/css/output.css --watch",

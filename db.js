@@ -8,7 +8,7 @@ if (!fs.existsSync(dbDir)) {
   fs.mkdirSync(dbDir, { recursive: true });
 }
 
-const db = new Database(path.join(dbDir, 'netmanagement.db'));
+const db = new Database(path.join(dbDir, 'simajar.db'));
 
 db.pragma('journal_mode = WAL');
 db.pragma('foreign_keys = ON');
