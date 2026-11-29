@@ -455,16 +455,18 @@
               <input type="text" id="audit-notes-input" placeholder="Misal: Terdapat kerusakan pada perangkat"
                 class="min-w-0 flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-white focus:outline-none focus:border-emerald-500">
               <button type="submit" id="btn-audit-submit-desktop"
-                class="hidden sm:inline-flex items-center justify-center px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold transition cursor-pointer shrink-0">
-                Catat
+                class="hidden sm:inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold transition cursor-pointer shrink-0 disabled:opacity-60 disabled:cursor-not-allowed">
+                <i data-lucide="loader-2" id="spinner-audit-desktop" class="w-4 h-4 animate-spin hidden"></i>
+                <span id="label-audit-desktop">Catat</span>
               </button>
             </div>
           </div>
 
           <div class="col-span-2 sm:hidden">
             <button type="submit" id="btn-audit-submit-mobile"
-              class="w-full py-2.5 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold transition cursor-pointer">
-              Catat
+              class="w-full inline-flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold transition cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed">
+              <i data-lucide="loader-2" id="spinner-audit-mobile" class="w-4 h-4 animate-spin hidden"></i>
+              <span id="label-audit-mobile">Catat</span>
             </button>
           </div>
         </form>
@@ -686,12 +688,12 @@
       <p id="action-confirm-message" class="text-xs text-slate-300 leading-relaxed"></p>
     </div>
     <div class="grid grid-cols-2 gap-2.5 pt-1">
-      <button type="button" onclick="closeActionConfirmModal()"
-        class="py-2.5 px-4 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-200 font-semibold text-xs transition cursor-pointer">
+      <button type="button" id="action-confirm-cancel-btn" onclick="closeActionConfirmModal()"
+        class="py-2.5 px-4 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-200 font-semibold text-xs transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
         Batal
       </button>
       <button type="button" id="action-confirm-submit-btn" onclick="submitConfirmedAction()"
-        class="py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs transition cursor-pointer">
+        class="inline-flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs transition cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed">
         Ya, Lanjutkan
       </button>
     </div>
@@ -713,7 +715,7 @@
         </button>
       </div>
 
-      <form action="/audits/<%= audit.id %>/unregistered" method="POST" enctype="multipart/form-data" class="p-5 overflow-y-auto space-y-3.5 text-xs">
+      <form id="form-unregistered-item" action="/audits/<%= audit.id %>/unregistered" method="POST" enctype="multipart/form-data" class="p-5 overflow-y-auto space-y-3.5 text-xs">
         <div>
           <label class="block font-medium text-slate-300 mb-1">Nama / Deskripsi Perangkat <span class="text-rose-400">*</span></label>
           <input type="text" name="unregistered_name" required placeholder="Misal: Switch 8 Port TP-Link Ruang Poli"
@@ -769,8 +771,11 @@
         </div>
 
         <div class="pt-3 border-t border-slate-700 flex justify-end gap-2">
-          <button type="button" onclick="closeModal('modal-unregistered')" class="px-4 py-2 rounded-xl bg-slate-700 text-slate-200 font-semibold cursor-pointer">Batal</button>
-          <button type="submit" class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-600 text-slate-950 font-bold cursor-pointer">Simpan Temuan</button>
+          <button type="button" id="btn-cancel-unregistered" onclick="closeModal('modal-unregistered')" class="px-4 py-2 rounded-xl bg-slate-700 text-slate-200 font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">Batal</button>
+          <button type="submit" id="btn-submit-unregistered" class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-600 text-slate-950 font-bold cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed">
+            <i data-lucide="loader-2" id="spinner-unregistered" class="w-4 h-4 animate-spin hidden"></i>
+            <span id="label-unregistered">Simpan Temuan</span>
+          </button>
         </div>
       </form>
     </div>
@@ -786,7 +791,7 @@
         <h3 class="text-sm font-bold text-white">Kelola Auditor Ditugaskan</h3>
         <button type="button" onclick="closeModal('modal-assignees')" class="text-slate-400 hover:text-white cursor-pointer"><i data-lucide="x" class="w-4 h-4"></i></button>
       </div>
-      <form action="/audits/<%= audit.id %>/assignees" method="POST" class="p-5 overflow-y-auto space-y-4 text-xs">
+      <form id="form-update-assignees" action="/audits/<%= audit.id %>/assignees" method="POST" class="p-5 overflow-y-auto space-y-4 text-xs">
         <div class="space-y-2 max-h-60 overflow-y-auto">
           <% const assignedIds = new Set(assignees.map(a => a.id)); %>
           <% allUsers.forEach(u => { %>
@@ -804,8 +809,11 @@
           <% }) %>
         </div>
         <div class="flex justify-end gap-2 pt-2 border-t border-slate-700">
-          <button type="button" onclick="closeModal('modal-assignees')" class="px-3.5 py-2 rounded-xl bg-slate-700 text-slate-200 cursor-pointer">Batal</button>
-          <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-bold cursor-pointer">Simpan Penugasan</button>
+          <button type="button" id="btn-cancel-assignees" onclick="closeModal('modal-assignees')" class="px-3.5 py-2 rounded-xl bg-slate-700 text-slate-200 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">Batal</button>
+          <button type="submit" id="btn-submit-assignees" class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-bold cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed">
+            <i data-lucide="loader-2" id="spinner-assignees" class="w-4 h-4 animate-spin hidden"></i>
+            <span id="label-assignees">Simpan Penugasan</span>
+          </button>
         </div>
       </form>
     </div>
@@ -882,6 +890,10 @@
     const titleEl = document.getElementById('action-confirm-title');
     const msgEl = document.getElementById('action-confirm-message');
     const submitBtn = document.getElementById('action-confirm-submit-btn');
+    const cancelBtn = document.getElementById('action-confirm-cancel-btn');
+
+    if (submitBtn) submitBtn.disabled = false;
+    if (cancelBtn) cancelBtn.disabled = false;
 
     if (actionType === 'close') {
       pendingConfirmFormId = 'form-close-audit';
@@ -889,7 +901,7 @@
       iconBox.innerHTML = '<i data-lucide="lock" class="w-6 h-6"></i>';
       titleEl.textContent = 'Selesaikan Sesi Audit?';
       msgEl.textContent = 'Seluruh aset yang belum terpindai akan otomatis ditandai sebagai Tidak Ditemukan (Missing) dan sesi audit akan dikunci.';
-      submitBtn.className = 'py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs transition cursor-pointer';
+      submitBtn.className = 'inline-flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs transition cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed';
       submitBtn.textContent = 'Ya, Selesaikan';
     } else if (actionType === 'reconcile') {
       pendingConfirmFormId = 'form-reconcile-audit';
@@ -897,7 +909,7 @@
       iconBox.innerHTML = '<i data-lucide="refresh-cw" class="w-6 h-6"></i>';
       titleEl.textContent = 'Rekonsiliasi ke Master Aset?';
       msgEl.textContent = 'Temuan Salah Cabang akan otomatis dimutasi ke cabang ini dan perubahan Kondisi Rusak akan disinkronkan ke Master Aset.';
-      submitBtn.className = 'py-2.5 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold text-xs transition cursor-pointer';
+      submitBtn.className = 'inline-flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold text-xs transition cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed';
       submitBtn.textContent = 'Ya, Sinkronkan';
     }
 
@@ -913,6 +925,16 @@
   function submitConfirmedAction() {
     if (!pendingConfirmFormId) return;
     const form = document.getElementById(pendingConfirmFormId);
+    const submitBtn = document.getElementById('action-confirm-submit-btn');
+    const cancelBtn = document.getElementById('action-confirm-cancel-btn');
+
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = '<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>Memproses...</span>';
+      if (typeof lucide !== 'undefined') lucide.createIcons();
+    }
+    if (cancelBtn) cancelBtn.disabled = true;
+
     if (form) form.submit();
   }
 
@@ -977,6 +999,30 @@
       showFeedbackPopup('success', 'Berhasil', serverMsg);
       window.history.replaceState({}, '', window.location.pathname);
     }
+
+    document.getElementById('form-unregistered-item')?.addEventListener('submit', function () {
+      const submitBtn = document.getElementById('btn-submit-unregistered');
+      const cancelBtn = document.getElementById('btn-cancel-unregistered');
+      const spinner = document.getElementById('spinner-unregistered');
+      const label = document.getElementById('label-unregistered');
+
+      if (submitBtn) submitBtn.disabled = true;
+      if (cancelBtn) cancelBtn.disabled = true;
+      if (spinner) spinner.classList.remove('hidden');
+      if (label) label.textContent = 'Menyimpan...';
+    });
+
+    document.getElementById('form-update-assignees')?.addEventListener('submit', function () {
+      const submitBtn = document.getElementById('btn-submit-assignees');
+      const cancelBtn = document.getElementById('btn-cancel-assignees');
+      const spinner = document.getElementById('spinner-assignees');
+      const label = document.getElementById('label-assignees');
+
+      if (submitBtn) submitBtn.disabled = true;
+      if (cancelBtn) cancelBtn.disabled = true;
+      if (spinner) spinner.classList.remove('hidden');
+      if (label) label.textContent = 'Menyimpan...';
+    });
   });
 
   function filterAuditTable(type) {
@@ -1213,6 +1259,10 @@
     const notesInput = document.getElementById('audit-notes-input');
     const btnDesk = document.getElementById('btn-audit-submit-desktop');
     const btnMob = document.getElementById('btn-audit-submit-mobile');
+    const spinnerDesk = document.getElementById('spinner-audit-desktop');
+    const spinnerMob = document.getElementById('spinner-audit-mobile');
+    const labelDesk = document.getElementById('label-audit-desktop');
+    const labelMob = document.getElementById('label-audit-mobile');
 
     const code = codeInput.value.trim();
     const actualCondition = condInput.value;
@@ -1220,8 +1270,12 @@
 
     if (!code) return;
 
-    if (btnDesk) { btnDesk.disabled = true; btnDesk.textContent = 'Memproses...'; }
-    if (btnMob) { btnMob.disabled = true; btnMob.textContent = 'Memproses...'; }
+    if (btnDesk) btnDesk.disabled = true;
+    if (btnMob) btnMob.disabled = true;
+    if (spinnerDesk) spinnerDesk.classList.remove('hidden');
+    if (spinnerMob) spinnerMob.classList.remove('hidden');
+    if (labelDesk) labelDesk.textContent = 'Memproses...';
+    if (labelMob) labelMob.textContent = 'Memproses...';
 
     try {
       const resp = await fetch(`/api/audits/${AUDIT_ID}/scan`, {
@@ -1258,8 +1312,12 @@
     } catch (err) {
       showFeedbackPopup('error', 'Kesalahan Jaringan', 'Terjadi kesalahan jaringan saat mengirim hasil scan.');
     } finally {
-      if (btnDesk) { btnDesk.disabled = false; btnDesk.textContent = 'Catat'; }
-      if (btnMob) { btnMob.disabled = false; btnMob.textContent = 'Catat'; }
+      if (btnDesk) btnDesk.disabled = false;
+      if (btnMob) btnMob.disabled = false;
+      if (spinnerDesk) spinnerDesk.classList.add('hidden');
+      if (spinnerMob) spinnerMob.classList.add('hidden');
+      if (labelDesk) labelDesk.textContent = 'Catat';
+      if (labelMob) labelMob.textContent = 'Catat';
     }
   }
 </script>

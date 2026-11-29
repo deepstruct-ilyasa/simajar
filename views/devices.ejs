@@ -202,7 +202,7 @@
 </main>
 
 <!-- Form Tersembunyi untuk Submit Bongkar Perangkat via Global Confirm Modal -->
-<form id="delete-device-form" method="POST" class="hidden"></form>
+<form id="delete-device-form" method="POST" data-simajar-loading class="hidden"></form>
 
 <!-- =========================================================
      MODAL 1: PASANG PERANGKAT DARI MASTER ASSETS
@@ -218,7 +218,7 @@
       </button>
     </div>
 
-    <form action="/devices" method="POST" class="p-6 overflow-y-auto space-y-4 text-sm">
+    <form action="/devices" method="POST" data-simajar-loading class="p-6 overflow-y-auto space-y-4 text-sm">
       <!-- Pilih Unit dari Stok Master Assets (Spare) -->
       <div class="bg-emerald-500/10 border border-emerald-500/30 rounded-xl p-3.5 space-y-2.5">
         <div class="flex items-center justify-between">
@@ -459,7 +459,7 @@
       </button>
     </div>
 
-    <form id="edit-device-form" method="POST" class="p-6 overflow-y-auto space-y-4 text-sm">
+    <form id="edit-device-form" method="POST" data-simajar-loading class="p-6 overflow-y-auto space-y-4 text-sm">
       <!-- Kartu Spesifikasi Aset Terhubung -->
       <div class="bg-emerald-500/10 border border-emerald-500/30 rounded-xl p-3.5 space-y-2.5 text-xs">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -513,26 +513,29 @@
         </div>
       </div>
 
-      <!-- Data Operasional Jaringan -->
+      <!-- Data Operasional -->
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div>
-          <label class="block text-slate-300 text-xs mb-1">Nama / Hostname *</label>
-          <input type="text" name="hostname" id="edit_hostname" required class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-emerald-400">
+          <label class="block text-slate-300 text-xs mb-1">Hostname *</label>
+          <input type="text" name="hostname" id="edit_hostname" required class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white text-xs">
         </div>
         <div>
           <label class="block text-slate-300 text-xs mb-1">Lokasi Ruangan</label>
-          <input type="text" name="room_location" id="edit_room_location" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-emerald-400">
+          <input type="text" name="room_location" id="edit_room_location" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white text-xs">
         </div>
         <div>
           <label class="block text-slate-300 text-xs mb-1">IP Address</label>
-          <input type="text" name="ip_address" id="edit_ip_address" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-emerald-400">
+          <input type="text" name="ip_address" id="edit_ip_address" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white text-xs">
         </div>
       </div>
 
       <!-- Konfigurasi Semua Tipe Port, Template Faceplate & Kapasitas -->
       <div class="bg-slate-900/60 border border-slate-700 rounded-lg p-3.5 space-y-3">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-slate-800">
-          <span class="text-xs font-semibold text-slate-300 uppercase tracking-wider">Konfigurasi Port & Faceplate</span>
+          <div>
+            <span class="block text-xs font-semibold text-slate-300 uppercase tracking-wider">Konfigurasi Port & Faceplate</span>
+            <span class="text-[11px] text-amber-400">Menambah port tidak memutus kabel lama.</span>
+          </div>
           <div class="flex flex-wrap items-center justify-center gap-2">
             <select name="faceplate_template" id="edit_faceplate_template" onchange="onFaceplateTemplateChange('edit')"
               title="Template Visual Sasis Perangkat"
@@ -596,7 +599,7 @@
               <select name="sfp_plus_capacity" id="edit_sfp_plus_capacity" class="w-full bg-slate-800 border border-slate-600 rounded px-2 py-1.5 text-white">
                 <option value="1G">1 Gbps</option>
                 <option value="10G">10 Gbps</option>
-                <option value="25G">25 Gbps</option>
+                <option value="25G">25 Gbps (SFP28)</option>
               </select>
             </div>
           </div>
@@ -610,7 +613,7 @@
             <div class="col-span-4">
               <select name="qsfp_plus_capacity" id="edit_qsfp_plus_capacity" class="w-full bg-slate-800 border border-slate-600 rounded px-2 py-1.5 text-white">
                 <option value="40G">40 Gbps</option>
-                <option value="4x10G">4x10 Gbps</option>
+                <option value="4x10G">4x10 Gbps (Breakout)</option>
               </select>
             </div>
           </div>
@@ -643,284 +646,289 @@
   </div>
 </div>
 
+<!-- Script Interaksi Modal, Konfirmasi Bongkar, Search & Pagination -->
 <script>
-  let addSelectedIsSwitch = false;
-
   // =========================================================
-  // TAMPILKAN RINGKASAN SPESIFIKASI SAAT MEMILIH ASET SPARE
+  // SEARCHABLE SPARE ASSET COMBOBOX (MODAL PASANG PERANGKAT)
   // =========================================================
-  function onSelectSpareAsset(selectEl) {
-    const opt = selectEl.options[selectEl.selectedIndex];
-    const specCard = document.getElementById('add_asset_spec_card');
-    const switchOpts = document.getElementById('add_switch_options');
+  function getSpareAssetItems() {
+    const select = document.getElementById('add_asset_id');
+    if (!select) return [];
+    return Array.from(select.options)
+      .filter(opt => opt.value !== '')
+      .map(opt => ({
+        value: opt.value,
+        label: opt.textContent.trim(),
+        code: opt.getAttribute('data-code') || '',
+        branchLabel: opt.getAttribute('data-branch-label') || '-',
+        typeName: opt.getAttribute('data-type-name') || '-',
+        brandModel: opt.getAttribute('data-brand-model') || '-',
+        sn: opt.getAttribute('data-sn') || '-',
+        mac: opt.getAttribute('data-mac') || '-'
+      }));
+  }
 
-    if (!selectEl.value) {
-      specCard.classList.add('hidden');
-      switchOpts.classList.add('hidden');
-      addSelectedIsSwitch = false;
-      toggleIpField('add');
+  function renderSpareAssetDropdownList(query = '') {
+    const listContainer = document.getElementById('spare-asset-dropdown-list');
+    const select = document.getElementById('add_asset_id');
+    if (!listContainer || !select) return;
+
+    const items = getSpareAssetItems();
+    const q = query.trim().toLowerCase();
+    const selectedVal = select.value;
+
+    const filtered = q
+      ? items.filter(item =>
+          item.label.toLowerCase().includes(q) ||
+          item.code.toLowerCase().includes(q) ||
+          item.typeName.toLowerCase().includes(q) ||
+          item.brandModel.toLowerCase().includes(q) ||
+          item.branchLabel.toLowerCase().includes(q) ||
+          item.sn.toLowerCase().includes(q) ||
+          item.mac.toLowerCase().includes(q)
+        )
+      : items;
+
+    if (items.length === 0) {
+      listContainer.innerHTML = `
+        <div class="px-3.5 py-3 text-xs text-slate-400 text-center">
+          Tidak ada stok aset berstatus <strong>Spare</strong> pada filter cabang ini.
+        </div>`;
       return;
     }
 
-    document.getElementById('spec_branch').textContent = opt.getAttribute('data-branch-label') || '-';
-    const typeName = opt.getAttribute('data-type-name') || '';
-    const brandModel = opt.getAttribute('data-brand-model') || '';
-    document.getElementById('spec_device').textContent = `${typeName} (${brandModel})`;
-    document.getElementById('spec_sn').textContent = opt.getAttribute('data-sn') || '-';
-    document.getElementById('spec_mac').textContent = opt.getAttribute('data-mac') || '-';
-    specCard.classList.remove('hidden');
-
-    addSelectedIsSwitch = opt.getAttribute('data-is-switch') === '1';
-    if (addSelectedIsSwitch) {
-      switchOpts.classList.remove('hidden');
-    } else {
-      switchOpts.classList.add('hidden');
+    if (filtered.length === 0) {
+      listContainer.innerHTML = `
+        <div class="px-3.5 py-3 text-xs text-slate-400 text-center">
+          Tidak ditemukan aset spare dengan kata kunci "<span class="text-white font-semibold">${query}</span>".
+        </div>`;
+      return;
     }
-    toggleIpField('add');
+
+    listContainer.innerHTML = filtered.map(item => {
+      const isSelected = item.value === selectedVal;
+      return `
+        <button type="button"
+          onclick="selectSpareAsset('${item.value}')"
+          class="w-full text-left px-3.5 py-2.5 text-xs transition cursor-pointer flex flex-col gap-0.5 ${isSelected ? 'bg-emerald-500/20 text-emerald-300' : 'text-slate-200 hover:bg-slate-800'}">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-mono font-bold text-sky-400">[${item.code}]</span>
+            <span class="text-[11px] px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-300">${item.branchLabel}</span>
+          </div>
+          <div class="font-semibold text-white">
+            ${item.typeName} - ${item.brandModel}
+          </div>
+          <div class="text-[11px] text-slate-400 font-mono">
+            SN: ${item.sn} | MAC: ${item.mac}
+          </div>
+        </button>
+      `;
+    }).join('');
   }
 
-  // =========================================================
-  // AUTO-ADJUST PORT LAYOUT SAAT TEMPLATE FACEPLATE DIPILIH
-  // =========================================================
-  function onFaceplateTemplateChange(prefix) {
-    const tplSelect = document.getElementById(`${prefix}_faceplate_template`);
-    const layoutSelect = document.getElementById(`${prefix}_port_layout`);
-    if (!tplSelect || !layoutSelect) return;
+  function openSpareAssetDropdown() {
+    const listContainer = document.getElementById('spare-asset-dropdown-list');
+    const searchInput = document.getElementById('add_asset_search_input');
+    const select = document.getElementById('add_asset_id');
+    if (!listContainer || !searchInput) return;
 
-    const tpl = tplSelect.value;
-    if (['modem_ont', 'access_point', 'home_router', 'voip', 'dvr_nvr', 'cctv'].includes(tpl)) {
+    const currentQuery = select && select.value ? '' : searchInput.value;
+    renderSpareAssetDropdownList(currentQuery);
+    listContainer.classList.remove('hidden');
+  }
+
+  function closeSpareAssetDropdown() {
+    const listContainer = document.getElementById('spare-asset-dropdown-list');
+    if (listContainer) listContainer.classList.add('hidden');
+  }
+
+  function toggleSpareAssetDropdown() {
+    const listContainer = document.getElementById('spare-asset-dropdown-list');
+    if (!listContainer) return;
+    if (listContainer.classList.contains('hidden')) {
+      openSpareAssetDropdown();
+      document.getElementById('add_asset_search_input')?.focus();
+    } else {
+      closeSpareAssetDropdown();
+    }
+  }
+
+  function filterSpareAssetOptions(query) {
+    const select = document.getElementById('add_asset_id');
+    const clearBtn = document.getElementById('clear-spare-asset-btn');
+    if (select && select.value) {
+      select.value = '';
+      onSpareAssetChange();
+    }
+    if (clearBtn) {
+      clearBtn.classList.toggle('hidden', query.trim().length === 0);
+    }
+    renderSpareAssetDropdownList(query);
+    document.getElementById('spare-asset-dropdown-list')?.classList.remove('hidden');
+  }
+
+  function selectSpareAsset(assetId) {
+    const select = document.getElementById('add_asset_id');
+    const searchInput = document.getElementById('add_asset_search_input');
+    const clearBtn = document.getElementById('clear-spare-asset-btn');
+    if (!select) return;
+
+    select.value = assetId;
+    const selectedOpt = select.options[select.selectedIndex];
+    if (selectedOpt && searchInput) {
+      searchInput.value = selectedOpt.textContent.trim();
+    }
+    if (clearBtn) clearBtn.classList.remove('hidden');
+
+    closeSpareAssetDropdown();
+    onSpareAssetChange();
+  }
+
+  function clearSelectedSpareAsset() {
+    const select = document.getElementById('add_asset_id');
+    const searchInput = document.getElementById('add_asset_search_input');
+    const clearBtn = document.getElementById('clear-spare-asset-btn');
+
+    if (select) select.value = '';
+    if (searchInput) {
+      searchInput.value = '';
+      searchInput.focus();
+    }
+    if (clearBtn) clearBtn.classList.add('hidden');
+
+    onSpareAssetChange();
+    renderSpareAssetDropdownList('');
+    document.getElementById('spare-asset-dropdown-list')?.classList.remove('hidden');
+  }
+
+  // Tutup dropdown saat klik di luar area combobox
+  document.addEventListener('click', (e) => {
+    const combobox = document.getElementById('spare-asset-combobox');
+    if (combobox && !combobox.contains(e.target)) {
+      closeSpareAssetDropdown();
+    }
+  });
+
+  function detectDefaultTemplate(typeName) {
+    const t = (typeName || '').toLowerCase();
+    if (t.includes('modem') || t.includes('ont') || t.includes('olt')) return 'modem_ont';
+    if (t.includes('access point') || t.includes('wireless') || t === 'ap') return 'access_point';
+    if (t.includes('voip') || t.includes('phone') || t.includes('telepon')) return 'voip';
+    if (t.includes('nvr') || t.includes('dvr')) return 'dvr_nvr';
+    if (t.includes('cctv') || t.includes('camera') || t.includes('kamera')) return 'cctv';
+    return 'rackmount';
+  }
+
+  function onFaceplateTemplateChange(prefix) {
+    const tpl = document.getElementById(`${prefix}_faceplate_template`).value;
+    const layoutSelect = document.getElementById(`${prefix}_port_layout`);
+    if (['non_rackmount', 'modem_ont', 'access_point', 'home_router', 'voip', 'cctv'].includes(tpl)) {
       layoutSelect.value = '1_row';
     } else if (tpl === 'rackmount') {
       layoutSelect.value = '2_row';
     }
   }
 
+  function onSpareAssetChange() {
+    const select = document.getElementById('add_asset_id');
+    const opt = select.options[select.selectedIndex];
+    const specCard = document.getElementById('add_asset_spec_card');
+    const switchBox = document.getElementById('add_switch_options');
+
+    if (!opt || !opt.value) {
+      specCard.classList.add('hidden');
+      switchBox.classList.add('hidden');
+      return;
+    }
+
+    specCard.classList.remove('hidden');
+    document.getElementById('spec_branch').textContent = opt.getAttribute('data-branch-label') || '-';
+    document.getElementById('spec_device').textContent = `${opt.getAttribute('data-type-name')} (${opt.getAttribute('data-brand-model')})`;
+    document.getElementById('spec_sn').textContent = opt.getAttribute('data-sn') || '-';
+    document.getElementById('spec_mac').textContent = opt.getAttribute('data-mac') || '-';
+
+    const isSwitch = opt.getAttribute('data-is-switch') === '1';
+    if (isSwitch) {
+      switchBox.classList.remove('hidden');
+    } else {
+      switchBox.classList.add('hidden');
+    }
+
+    const typeName = opt.getAttribute('data-type-name') || '';
+    const tplSelect = document.getElementById('add_faceplate_template');
+    tplSelect.value = detectDefaultTemplate(typeName);
+    onFaceplateTemplateChange('add');
+    toggleIpField('add');
+  }
+
   function toggleIpField(prefix) {
-    const isSwitch = prefix === 'add'
-      ? addSelectedIsSwitch
-      : document.getElementById('edit_is_switch_flag').value === '1';
-    const mgmt = document.getElementById(`${prefix}_switch_management`).value;
     const ipInput = document.getElementById(`${prefix}_ip_address`);
+    let isSwitch = false;
+    if (prefix === 'add') {
+      const sel = document.getElementById('add_asset_id');
+      const opt = sel.options[sel.selectedIndex];
+      isSwitch = opt && opt.getAttribute('data-is-switch') === '1';
+    } else {
+      isSwitch = document.getElementById('edit_is_switch_flag').value === '1';
+    }
+    const mgmt = document.getElementById(`${prefix}_switch_management`).value;
 
     if (isSwitch && mgmt === 'Unmanaged') {
       ipInput.value = '';
       ipInput.disabled = true;
       ipInput.placeholder = 'Unmanaged (No IP)';
+      ipInput.classList.add('opacity-50', 'cursor-not-allowed');
     } else {
       ipInput.disabled = false;
       ipInput.placeholder = '10.10.1.2';
+      ipInput.classList.remove('opacity-50', 'cursor-not-allowed');
     }
   }
 
-  // =========================================================
-  // LOGIKA SEARCH & PAGINATION TABEL PERANGKAT
-  // =========================================================
-  const STORAGE_KEY = 'netmgmt_devices_table_state';
-
-  function loadTableState() {
-    try {
-      const saved = JSON.parse(sessionStorage.getItem(STORAGE_KEY));
-      if (saved && typeof saved === 'object') {
-        return {
-          currentPage: parseInt(saved.currentPage, 10) || 1,
-          perPage: saved.perPage || '8',
-          searchQuery: saved.searchQuery || ''
-        };
-      }
-    } catch (e) {}
-    return { currentPage: 1, perPage: '8', searchQuery: '' };
-  }
-
-  function saveTableState() {
-    try {
-      sessionStorage.setItem(STORAGE_KEY, JSON.stringify({
-        currentPage,
-        perPage,
-        searchQuery
-      }));
-    } catch (e) {}
-  }
-
-  const initialState = loadTableState();
-  let currentPage = initialState.currentPage;
-  let perPage = initialState.perPage;
-  let searchQuery = initialState.searchQuery;
-
-  function renderDeviceTable() {
-    const allRows = Array.from(document.querySelectorAll('#devices-table-body .device-row'));
-    if (allRows.length === 0) return;
-
-    const query = searchQuery.trim().toLowerCase();
-    const matchedRows = allRows.filter(row => {
-      if (!query) return true;
-      return row.textContent.toLowerCase().includes(query);
-    });
-
-    const totalMatched = matchedRows.length;
-    const effectivePerPage = perPage === 'all' ? Math.max(totalMatched, 1) : parseInt(perPage, 10);
-    const totalPages = Math.max(Math.ceil(totalMatched / effectivePerPage), 1);
-
-    if (currentPage > totalPages) currentPage = totalPages;
-    if (currentPage < 1) currentPage = 1;
-
-    saveTableState();
-
-    const startIndex = (currentPage - 1) * effectivePerPage;
-    const endIndex = startIndex + effectivePerPage;
-
-    allRows.forEach(row => row.classList.add('hidden'));
-    matchedRows.slice(startIndex, endIndex).forEach(row => row.classList.remove('hidden'));
-
-    const noResultsBox = document.getElementById('no-search-results');
-    const paginationFooter = document.getElementById('pagination-footer');
-    const tableWrapper = document.querySelector('#devices-table-body').closest('.overflow-x-auto');
-
-    if (totalMatched === 0) {
-      noResultsBox.classList.remove('hidden');
-      paginationFooter.classList.add('hidden');
-      tableWrapper.classList.add('hidden');
-      document.getElementById('search-query-label').textContent = `"${searchQuery}"`;
-      return;
-    } else {
-      noResultsBox.classList.add('hidden');
-      paginationFooter.classList.remove('hidden');
-      tableWrapper.classList.remove('hidden');
-    }
-
-    const showingStart = startIndex + 1;
-    const showingEnd = Math.min(endIndex, totalMatched);
-    const filterNote = query ? ` (difilter dari total ${allRows.length} perangkat)` : '';
-    document.getElementById('pagination-info').innerHTML =
-      `Menampilkan <span class="text-slate-900 dark:text-white font-semibold">${showingStart}&ndash;${showingEnd}</span> dari <span class="text-slate-900 dark:text-white font-semibold">${totalMatched}</span> perangkat${filterNote}`;
-
-    const controlsEl = document.getElementById('pagination-controls');
-    controlsEl.innerHTML = '';
-
-    if (totalPages <= 1) return;
-
-    const createPageBtn = (label, targetPage, isActive = false, isDisabled = false) => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.innerHTML = label;
-      btn.disabled = isDisabled;
-
-      if (isActive) {
-        btn.className = 'px-2.5 py-1 rounded-md bg-emerald-500 text-white dark:text-slate-950 font-bold shadow-2xs cursor-default';
-      } else if (isDisabled) {
-        btn.className = 'px-2.5 py-1 rounded-md bg-slate-100 text-slate-400 border border-slate-200 dark:bg-slate-800/50 dark:text-slate-600 dark:border-slate-700/50 cursor-not-allowed';
-      } else {
-        btn.className = 'px-2.5 py-1 rounded-md bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-300 dark:border-slate-600 transition cursor-pointer shadow-2xs';
-        btn.onclick = () => {
-          currentPage = targetPage;
-          renderDeviceTable();
-        };
-      }
-      return btn;
-    };
-
-    controlsEl.appendChild(createPageBtn('&laquo; Prev', currentPage - 1, false, currentPage === 1));
-
-    const pagesToShow = [];
-    for (let p = 1; p <= totalPages; p++) {
-      if (p === 1 || p === totalPages || (p >= currentPage - 1 && p <= currentPage + 1)) {
-        pagesToShow.push(p);
-      } else if (pagesToShow[pagesToShow.length - 1] !== '...') {
-        pagesToShow.push('...');
-      }
-    }
-
-    pagesToShow.forEach(item => {
-      if (item === '...') {
-        const dots = document.createElement('span');
-        dots.textContent = '...';
-        dots.className = 'px-2 py-1 text-slate-500';
-        controlsEl.appendChild(dots);
-      } else {
-        controlsEl.appendChild(createPageBtn(item, item, item === currentPage, false));
-      }
-    });
-
-    controlsEl.appendChild(createPageBtn('Next &raquo;', currentPage + 1, false, currentPage === totalPages));
-  }
-
-  function handleSearchChange() {
-    const input = document.getElementById('device-search-input');
-    const clearBtn = document.getElementById('clear-search-btn');
-    searchQuery = input.value;
-    currentPage = 1;
-
-    if (searchQuery.length > 0) {
-      clearBtn.classList.remove('hidden');
-    } else {
-      clearBtn.classList.add('hidden');
-    }
-    renderDeviceTable();
-  }
-
-  function clearDeviceSearch() {
-    const input = document.getElementById('device-search-input');
-    input.value = '';
-    searchQuery = '';
-    currentPage = 1;
-    document.getElementById('clear-search-btn').classList.add('hidden');
-    renderDeviceTable();
-    input.focus();
-  }
-
-  function handlePerPageChange() {
-    perPage = document.getElementById('devices-per-page').value;
-    currentPage = 1;
-    renderDeviceTable();
-  }
-
-  // =========================================================
-  // LOGIKA MODAL EDIT & HAPUS
-  // =========================================================
   function openEditDeviceModal(btn) {
     const dev = JSON.parse(btn.getAttribute('data-device'));
 
     document.getElementById('edit-device-form').action = `/devices/${dev.id}/update`;
-    document.getElementById('edit_asset_code_label').textContent = dev.asset_code || `#${dev.asset_id || '-'}`;
+    document.getElementById('edit_asset_code_label').textContent = dev.asset_code || '(Belum tertaut)';
     document.getElementById('edit_asset_detail_link').href = dev.asset_id ? `/assets/${dev.asset_id}` : '/assets';
 
-    document.getElementById('edit_spec_branch').textContent = `[${dev.branch_code}] ${dev.branch_name}`;
-    const brandModel = [dev.display_brand || dev.brand, dev.display_model || dev.model].filter(Boolean).join(' ') || '-';
-    document.getElementById('edit_spec_device').textContent = `${dev.type_name} (${brandModel})`;
+    document.getElementById('edit_spec_branch').textContent = dev.branch_code || '-';
+    document.getElementById('edit_spec_device').textContent = `${dev.type_name} (${[dev.display_brand || dev.brand, dev.display_model || dev.model].filter(Boolean).join(' ') || '-'})`;
     document.getElementById('edit_spec_sn').textContent = dev.serial_number || '-';
     document.getElementById('edit_spec_mac').textContent = dev.mac_address || '-';
 
-    const isSwitch = dev.is_switch === 1;
-    document.getElementById('edit_is_switch_flag').value = isSwitch ? '1' : '0';
-    const switchOpts = document.getElementById('edit_switch_options');
-    if (isSwitch) {
-      switchOpts.classList.remove('hidden');
-    } else {
-      switchOpts.classList.add('hidden');
-    }
-
-    document.getElementById('edit_switch_management').value = dev.switch_management || 'Managed';
-    document.getElementById('edit_is_poe').value = dev.is_poe ? '1' : '0';
+    document.getElementById('edit_is_switch_flag').value = String(dev.is_switch || 0);
     document.getElementById('edit_hostname').value = dev.hostname || '';
     document.getElementById('edit_room_location').value = dev.room_location || '';
     document.getElementById('edit_ip_address').value = dev.ip_address || '';
 
-    document.getElementById('edit_faceplate_template').value = dev.faceplate_template || 'rackmount';
+    document.getElementById('edit_faceplate_template').value = dev.faceplate_template || detectDefaultTemplate(dev.type_name);
     document.getElementById('edit_port_layout').value = dev.port_layout || '2_row';
 
-    document.getElementById('edit_rj45_count').value = dev.rj45_count || 0;
+    document.getElementById('edit_rj45_count').value = dev.rj45_count ?? 0;
     document.getElementById('edit_rj45_capacity').value = dev.rj45_capacity || '1G';
 
-    document.getElementById('edit_sfp_count').value = dev.sfp_count || 0;
+    document.getElementById('edit_sfp_count').value = dev.sfp_count ?? 0;
     document.getElementById('edit_sfp_capacity').value = dev.sfp_capacity || '1G';
 
-    document.getElementById('edit_sfp_plus_count').value = dev.sfp_plus_count || 0;
+    document.getElementById('edit_sfp_plus_count').value = dev.sfp_plus_count ?? 0;
     document.getElementById('edit_sfp_plus_capacity').value = dev.sfp_plus_capacity || '10G';
 
-    document.getElementById('edit_qsfp_plus_count').value = dev.qsfp_plus_count || 0;
+    document.getElementById('edit_qsfp_plus_count').value = dev.qsfp_plus_count ?? 0;
     document.getElementById('edit_qsfp_plus_capacity').value = dev.qsfp_plus_capacity || '40G';
 
-    document.getElementById('edit_qsfp28_count').value = dev.qsfp28_count || 0;
+    document.getElementById('edit_qsfp28_count').value = dev.qsfp28_count ?? 0;
     document.getElementById('edit_qsfp28_capacity').value = dev.qsfp28_capacity || '100G';
+
+    document.getElementById('edit_switch_management').value = dev.switch_management || 'Managed';
+    document.getElementById('edit_is_poe').value = String(dev.is_poe || 0);
+
+    const switchBox = document.getElementById('edit_switch_options');
+    if (dev.is_switch === 1) {
+      switchBox.classList.remove('hidden');
+    } else {
+      switchBox.classList.add('hidden');
+    }
 
     toggleIpField('edit');
     openModal('modal-edit-device');
@@ -929,10 +937,11 @@
   function confirmDeleteDevice(deviceId, hostname) {
     showAppConfirm({
       title: 'Bongkar Perangkat dari Jaringan?',
-      message: `Apakah Anda yakin ingin membongkar perangkat ${hostname} dari topologi jaringan? Seluruh data port dan koneksi kabel akan dihapus, sementara unit asetnya otomatis dikembalikan ke status Spare di Master Assets.`,
-      type: 'danger',
-      confirmText: 'Ya, Bongkar & Kembalikan ke Spare',
+      message: `Perangkat "${hostname}" akan dilepas dari jaringan, seluruh koneksi portnya dihapus, dan unit fisiknya otomatis dikembalikan ke status "Spare" di Master Assets.`,
+      type: 'warning',
+      confirmText: 'Ya, Bongkar',
       onConfirm: () => {
+        if (window.SimajarLoader) window.SimajarLoader.show();
         const form = document.getElementById('delete-device-form');
         form.action = `/devices/${deviceId}/delete`;
         form.submit();
@@ -940,19 +949,143 @@
     });
   }
 
-  document.addEventListener('DOMContentLoaded', () => {
-    const searchInput = document.getElementById('device-search-input');
-    const perPageSelect = document.getElementById('devices-per-page');
+  // =========================================================
+  // CLIENT-SIDE SEARCH & PAGINATION
+  // =========================================================
+  let currentPage = 1;
+  let perPage = 8;
+  let searchQuery = '';
+
+  function getFilteredRows() {
+    const allRows = Array.from(document.querySelectorAll('.device-row'));
+    if (!searchQuery) return allRows;
+    return allRows.filter(row => row.textContent.toLowerCase().includes(searchQuery));
+  }
+
+  function renderDeviceTable() {
+    const tbody = document.getElementById('devices-table-body');
+    if (!tbody) return;
+
+    const allRows = Array.from(document.querySelectorAll('.device-row'));
+    const filteredRows = getFilteredRows();
+    const totalFiltered = filteredRows.length;
+
+    const noResultBox = document.getElementById('no-search-results');
+    const paginationFooter = document.getElementById('pagination-footer');
+    const paginationInfo = document.getElementById('pagination-info');
+    const paginationControls = document.getElementById('pagination-controls');
+
+    allRows.forEach(row => row.classList.add('hidden'));
+
+    if (totalFiltered === 0) {
+      noResultBox.classList.remove('hidden');
+      paginationFooter.classList.add('hidden');
+      document.getElementById('search-query-label').textContent = `"${document.getElementById('device-search-input').value}"`;
+      return;
+    }
+
+    noResultBox.classList.add('hidden');
+    paginationFooter.classList.remove('hidden');
+
+    const totalPages = perPage === 'all' ? 1 : Math.ceil(totalFiltered / perPage);
+    if (currentPage > totalPages) currentPage = totalPages;
+    if (currentPage < 1) currentPage = 1;
+
+    const startIndex = perPage === 'all' ? 0 : (currentPage - 1) * perPage;
+    const endIndex = perPage === 'all' ? totalFiltered : Math.min(startIndex + perPage, totalFiltered);
+
+    for (let i = startIndex; i < endIndex; i++) {
+      filteredRows[i].classList.remove('hidden');
+    }
+
+    paginationInfo.innerHTML = `Menampilkan <span class="text-slate-900 dark:text-white font-semibold">${startIndex + 1}</span> - <span class="text-slate-900 dark:text-white font-semibold">${endIndex}</span> dari <span class="text-slate-900 dark:text-white font-semibold">${totalFiltered}</span> perangkat`;
+
+    renderPaginationButtons(paginationControls, totalPages);
+  }
+
+  function renderPaginationButtons(container, totalPages) {
+    container.innerHTML = '';
+    if (totalPages <= 1) return;
+
+    const prevBtn = document.createElement('button');
+    prevBtn.type = 'button';
+    prevBtn.innerHTML = '&laquo; Prev';
+    prevBtn.disabled = currentPage === 1;
+    prevBtn.className = `px-2.5 py-1.5 rounded-lg border text-xs font-medium transition ${
+      currentPage === 1
+        ? 'border-slate-200 dark:border-slate-700/60 text-slate-400 dark:text-slate-600 cursor-not-allowed bg-slate-100/60 dark:bg-slate-900/30'
+        : 'border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 cursor-pointer shadow-2xs'
+    }`;
+    prevBtn.onclick = () => { if (currentPage > 1) { currentPage--; renderDeviceTable(); } };
+    container.appendChild(prevBtn);
+
+    const pages = [];
+    for (let p = 1; p <= totalPages; p++) {
+      if (p === 1 || p === totalPages || (p >= currentPage - 1 && p <= currentPage + 1)) {
+        pages.push(p);
+      } else if (pages[pages.length - 1] !== '...') {
+        pages.push('...');
+      }
+    }
+
+    pages.forEach(p => {
+      if (p === '...') {
+        const span = document.createElement('span');
+        span.textContent = '...';
+        span.className = 'px-1.5 text-slate-400 dark:text-slate-500';
+        container.appendChild(span);
+      } else {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = p;
+        const isActive = p === currentPage;
+        btn.className = `w-8 h-8 rounded-lg border text-xs font-semibold transition cursor-pointer ${
+          isActive
+            ? 'bg-emerald-500 border-emerald-500 text-slate-950 shadow-sm'
+            : 'border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 shadow-2xs'
+        }`;
+        btn.onclick = () => { currentPage = p; renderDeviceTable(); };
+        container.appendChild(btn);
+      }
+    });
+
+    const nextBtn = document.createElement('button');
+    nextBtn.type = 'button';
+    nextBtn.innerHTML = 'Next &raquo;';
+    nextBtn.disabled = currentPage === totalPages;
+    nextBtn.className = `px-2.5 py-1.5 rounded-lg border text-xs font-medium transition ${
+      currentPage === totalPages
+        ? 'border-slate-200 dark:border-slate-700/60 text-slate-400 dark:text-slate-600 cursor-not-allowed bg-slate-100/60 dark:bg-slate-900/30'
+        : 'border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 cursor-pointer shadow-2xs'
+    }`;
+    nextBtn.onclick = () => { if (currentPage < totalPages) { currentPage++; renderDeviceTable(); } };
+    container.appendChild(nextBtn);
+  }
+
+  function handleSearchChange() {
+    const input = document.getElementById('device-search-input');
     const clearBtn = document.getElementById('clear-search-btn');
+    searchQuery = input.value.trim().toLowerCase();
+    clearBtn.classList.toggle('hidden', searchQuery.length === 0);
+    currentPage = 1;
+    renderDeviceTable();
+  }
 
-    if (searchInput && searchQuery) {
-      searchInput.value = searchQuery;
-      if (clearBtn) clearBtn.classList.remove('hidden');
-    }
-    if (perPageSelect && perPage) {
-      perPageSelect.value = String(perPage);
-    }
+  function clearDeviceSearch() {
+    const input = document.getElementById('device-search-input');
+    input.value = '';
+    handleSearchChange();
+    input.focus();
+  }
 
+  function handlePerPageChange() {
+    const val = document.getElementById('devices-per-page').value;
+    perPage = val === 'all' ? 'all' : parseInt(val, 10);
+    currentPage = 1;
+    renderDeviceTable();
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
     renderDeviceTable();
 
     const serverError = <%- JSON.stringify(typeof errorMsg !== 'undefined' ? errorMsg : null) %>;
@@ -962,159 +1095,6 @@
       showAppAlert('error', 'Terjadi Kesalahan', serverError);
     } else if (serverSuccess) {
       showAppAlert('success', 'Berhasil', serverSuccess);
-    }
-  });
-
-  // =========================================================
-  // SEARCHABLE AUTOCOMPLETE UNTUK PILIH UNIT ASET SPARE
-  // =========================================================
-  function getSpareAssetItemsFromSelect() {
-    const selectEl = document.getElementById('add_asset_id');
-    if (!selectEl) return [];
-    return Array.from(selectEl.options)
-      .filter(opt => opt.value !== '')
-      .map(opt => ({
-        id: opt.value,
-        label: opt.textContent.trim(),
-        code: opt.getAttribute('data-code') || '',
-        branchLabel: opt.getAttribute('data-branch-label') || '',
-        typeName: opt.getAttribute('data-type-name') || '',
-        brandModel: opt.getAttribute('data-brand-model') || '',
-        sn: opt.getAttribute('data-sn') || '-',
-        mac: opt.getAttribute('data-mac') || '-'
-      }));
-  }
-
-  function renderSpareAssetDropdownItems(keyword = '') {
-    const listEl = document.getElementById('spare-asset-dropdown-list');
-    const selectEl = document.getElementById('add_asset_id');
-    if (!listEl || !selectEl) return;
-
-    const allItems = getSpareAssetItemsFromSelect();
-    const q = keyword.trim().toLowerCase();
-    const filtered = q
-      ? allItems.filter(item =>
-          item.label.toLowerCase().includes(q) ||
-          item.mac.toLowerCase().includes(q)
-        )
-      : allItems;
-
-    if (filtered.length === 0) {
-      listEl.innerHTML = `
-        <div class="px-3 py-3 text-xs text-slate-400 text-center">
-          Tidak ada aset spare yang cocok <span class="text-white font-semibold">${keyword.replace(/</g, '&lt;')}</span>.
-        </div>
-      `;
-      return;
-    }
-
-    listEl.innerHTML = filtered.map(item => {
-      const isSelected = String(selectEl.value) === String(item.id);
-      return `
-        <button type="button"
-          onclick="selectSpareAssetItem('${item.id}')"
-          class="w-full text-left px-3 py-2 text-xs hover:bg-emerald-500/15 transition flex flex-col gap-0.5 cursor-pointer ${isSelected ? 'bg-emerald-500/20 text-emerald-300' : 'text-slate-200'}">
-          <div class="flex items-center justify-between gap-2">
-            <span class="font-mono font-bold text-emerald-400">${item.code}</span>
-            <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-300">${item.branchLabel}</span>
-          </div>
-          <div class="text-slate-200 font-medium truncate">
-            ${item.typeName} &mdash; ${item.brandModel}
-          </div>
-          <div class="text-[10px] text-slate-400 font-mono">
-            SN: ${item.sn} &bull; MAC: ${item.mac}
-          </div>
-        </button>
-      `;
-    }).join('');
-  }
-
-  function openSpareAssetDropdown() {
-    const listEl = document.getElementById('spare-asset-dropdown-list');
-    const searchInput = document.getElementById('add_asset_search_input');
-    if (!listEl) return;
-
-    // Jika sudah ada aset terpilih, tampilkan semua opsi saat diklik ulang agar mudah ganti pilihan
-    const selectEl = document.getElementById('add_asset_id');
-    const keyword = selectEl && selectEl.value ? '' : (searchInput ? searchInput.value : '');
-    renderSpareAssetDropdownItems(keyword);
-    listEl.classList.remove('hidden');
-  }
-
-  function toggleSpareAssetDropdown() {
-    const listEl = document.getElementById('spare-asset-dropdown-list');
-    if (!listEl) return;
-    if (listEl.classList.contains('hidden')) {
-      openSpareAssetDropdown();
-      document.getElementById('add_asset_search_input')?.focus();
-    } else {
-      listEl.classList.add('hidden');
-    }
-  }
-
-  function filterSpareAssetOptions(val) {
-    const selectEl = document.getElementById('add_asset_id');
-    const clearBtn = document.getElementById('clear-spare-asset-btn');
-    const listEl = document.getElementById('spare-asset-dropdown-list');
-
-    // Reset pilihan sebelumnya jika user mengetik ulang kata kunci baru
-    if (selectEl && selectEl.value) {
-      selectEl.value = '';
-      onSelectSpareAsset(selectEl);
-    }
-
-    if (clearBtn) {
-      clearBtn.classList.toggle('hidden', val.trim().length === 0);
-    }
-
-    renderSpareAssetDropdownItems(val);
-    if (listEl) listEl.classList.remove('hidden');
-  }
-
-  function selectSpareAssetItem(assetId) {
-    const selectEl = document.getElementById('add_asset_id');
-    const searchInput = document.getElementById('add_asset_search_input');
-    const clearBtn = document.getElementById('clear-spare-asset-btn');
-    const listEl = document.getElementById('spare-asset-dropdown-list');
-
-    if (!selectEl) return;
-    selectEl.value = assetId;
-
-    const selectedOpt = selectEl.options[selectEl.selectedIndex];
-    if (searchInput && selectedOpt) {
-      searchInput.value = selectedOpt.textContent.trim();
-    }
-    if (clearBtn) clearBtn.classList.remove('hidden');
-    if (listEl) listEl.classList.add('hidden');
-
-    onSelectSpareAsset(selectEl);
-  }
-
-  function clearSelectedSpareAsset() {
-    const selectEl = document.getElementById('add_asset_id');
-    const searchInput = document.getElementById('add_asset_search_input');
-    const clearBtn = document.getElementById('clear-spare-asset-btn');
-    const listEl = document.getElementById('spare-asset-dropdown-list');
-
-    if (selectEl) {
-      selectEl.value = '';
-      onSelectSpareAsset(selectEl);
-    }
-    if (searchInput) {
-      searchInput.value = '';
-      searchInput.focus();
-    }
-    if (clearBtn) clearBtn.classList.add('hidden');
-    renderSpareAssetDropdownItems('');
-    if (listEl) listEl.classList.remove('hidden');
-  }
-
-  // Tutup dropdown otomatis jika klik di luar area combobox
-  document.addEventListener('click', function (e) {
-    const combobox = document.getElementById('spare-asset-combobox');
-    const listEl = document.getElementById('spare-asset-dropdown-list');
-    if (combobox && listEl && !combobox.contains(e.target)) {
-      listEl.classList.add('hidden');
     }
   });
 </script>

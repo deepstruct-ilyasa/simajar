@@ -122,10 +122,11 @@
         </div>
 
         <div class="pt-2 flex justify-end">
-          <button type="submit"
-            class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-semibold text-xs transition cursor-pointer">
-            <i data-lucide="save" class="w-4 h-4"></i>
-            <span>Simpan Perubahan Profil</span>
+          <button type="submit" id="btn-submit-profile-info"
+            class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-semibold text-xs transition cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed">
+            <i data-lucide="save" id="icon-profile-info" class="w-4 h-4"></i>
+            <i data-lucide="loader-2" id="spinner-profile-info" class="w-4 h-4 animate-spin hidden"></i>
+            <span id="label-profile-info">Simpan Perubahan Profil</span>
           </button>
         </div>
       </form>
@@ -182,10 +183,11 @@
         </div>
 
         <div class="pt-2 flex justify-end">
-          <button type="submit"
-            class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-600 text-slate-950 font-semibold text-xs transition cursor-pointer">
-            <i data-lucide="shield-check" class="w-4 h-4"></i>
-            <span>Perbarui Password</span>
+          <button type="submit" id="btn-submit-profile-pwd"
+            class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-600 text-slate-950 font-semibold text-xs transition cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed">
+            <i data-lucide="shield-check" id="icon-profile-pwd" class="w-4 h-4"></i>
+            <i data-lucide="loader-2" id="spinner-profile-pwd" class="w-4 h-4 animate-spin hidden"></i>
+            <span id="label-profile-pwd">Perbarui Password</span>
           </button>
         </div>
       </form>
@@ -318,13 +320,14 @@
           Yakin ingin menghapus foto profil ini secara permanen?
         </p>
         <div class="grid grid-cols-2 gap-2.5">
-          <button type="button" onclick="toggleLightboxDeleteConfirm(false)"
-            class="py-2 px-4 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-200 font-semibold transition cursor-pointer">
+          <button type="button" id="btn-cancel-delete-photo" onclick="toggleLightboxDeleteConfirm(false)"
+            class="py-2 px-4 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-200 font-semibold transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
             Batal
           </button>
-          <button type="button" onclick="document.getElementById('delete-photo-form').submit()"
-            class="py-2 px-4 rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-semibold transition cursor-pointer">
-            Ya, Hapus Permanen
+          <button type="button" id="btn-confirm-delete-photo" onclick="submitDeletePhotoForm()"
+            class="inline-flex items-center justify-center gap-1.5 py-2 px-4 rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-semibold transition cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed">
+            <i data-lucide="loader-2" id="spinner-delete-photo" class="w-4 h-4 animate-spin hidden"></i>
+            <span id="label-delete-photo">Ya, Hapus Permanen</span>
           </button>
         </div>
       </div>
@@ -393,6 +396,20 @@
       confirmBar.classList.add('hidden');
       defaultBar.classList.remove('hidden');
     }
+  }
+
+  function submitDeletePhotoForm() {
+    const btnConfirm = document.getElementById('btn-confirm-delete-photo');
+    const btnCancel = document.getElementById('btn-cancel-delete-photo');
+    const spinner = document.getElementById('spinner-delete-photo');
+    const label = document.getElementById('label-delete-photo');
+
+    if (btnConfirm) btnConfirm.disabled = true;
+    if (btnCancel) btnCancel.disabled = true;
+    if (spinner) spinner.classList.remove('hidden');
+    if (label) label.textContent = 'Menghapus...';
+
+    document.getElementById('delete-photo-form')?.submit();
   }
 
   function openProfileStatusModal(type, title, message) {
@@ -801,7 +818,18 @@
     if (fileInput && fileInput.files && fileInput.files[0] && fileInput.files[0].size > MAX_PROFILE_BYTES) {
       e.preventDefault();
       openProfileStatusModal('error', 'Ukuran File Terlalu Besar', 'Ukuran foto profil tidak boleh melebihi 5 MB.');
+      return;
     }
+
+    const submitBtn = document.getElementById('btn-submit-profile-info');
+    const iconEl = document.getElementById('icon-profile-info');
+    const spinnerEl = document.getElementById('spinner-profile-info');
+    const labelEl = document.getElementById('label-profile-info');
+
+    if (submitBtn) submitBtn.disabled = true;
+    if (iconEl) iconEl.classList.add('hidden');
+    if (spinnerEl) spinnerEl.classList.remove('hidden');
+    if (labelEl) labelEl.textContent = 'Menyimpan...';
   });
 
   document.getElementById('profile-password-form')?.addEventListener('submit', function (e) {
@@ -824,7 +852,18 @@
     if (newPwd !== confirmPwd) {
       e.preventDefault();
       openProfileStatusModal('error', 'Konfirmasi Tidak Cocok', 'Password baru dan konfirmasi password baru tidak sama.');
+      return;
     }
+
+    const submitBtn = document.getElementById('btn-submit-profile-pwd');
+    const iconEl = document.getElementById('icon-profile-pwd');
+    const spinnerEl = document.getElementById('spinner-profile-pwd');
+    const labelEl = document.getElementById('label-profile-pwd');
+
+    if (submitBtn) submitBtn.disabled = true;
+    if (iconEl) iconEl.classList.add('hidden');
+    if (spinnerEl) spinnerEl.classList.remove('hidden');
+    if (labelEl) labelEl.textContent = 'Memperbarui...';
   });
 
   document.addEventListener('keydown', (e) => {

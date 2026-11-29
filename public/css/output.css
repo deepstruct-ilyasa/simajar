@@ -732,6 +732,10 @@ video {
   top: 100%;
 }
 
+.bottom-2 {
+  bottom: 0.5rem;
+}
+
 .z-0 {
   z-index: 0;
 }
@@ -813,6 +817,11 @@ video {
 .my-auto {
   margin-top: auto;
   margin-bottom: auto;
+}
+
+.mx-1 {
+  margin-left: 0.25rem;
+  margin-right: 0.25rem;
 }
 
 .-mb-1 {
@@ -1073,6 +1082,10 @@ video {
   height: 100vh;
 }
 
+.h-36 {
+  height: 9rem;
+}
+
 .max-h-36 {
   max-height: 9rem;
 }
@@ -1119,6 +1132,14 @@ video {
 
 .max-h-\[90vh\] {
   max-height: 90vh;
+}
+
+.max-h-96 {
+  max-height: 24rem;
+}
+
+.max-h-\[68vh\] {
+  max-height: 68vh;
 }
 
 .min-h-0 {
@@ -2576,6 +2597,14 @@ video {
 
 .bg-zinc-950\/90 {
   background-color: rgb(9 9 11 / 0.9);
+}
+
+.bg-slate-100\/60 {
+  background-color: rgb(241 245 249 / 0.6);
+}
+
+.bg-rose-950\/75 {
+  background-color: rgb(76 5 25 / 0.75);
 }
 
 .bg-gradient-to-b {
@@ -4249,6 +4278,10 @@ video {
 
 .dark\:border-slate-800\/80:is(.dark *) {
   border-color: rgb(30 41 59 / 0.8);
+}
+
+.dark\:border-slate-700\/60:is(.dark *) {
+  border-color: rgb(51 65 85 / 0.6);
 }
 
 .dark\:bg-amber-500\/15:is(.dark *) {

@@ -289,7 +289,7 @@
       </button>
     </div>
 
-    <form action="/assets" method="POST" enctype="multipart/form-data" class="flex flex-col flex-1 min-h-0 text-xs sm:text-sm">
+    <form action="/assets" method="POST" enctype="multipart/form-data" data-loading-text="Menyimpan Aset..." class="flex flex-col flex-1 min-h-0 text-xs sm:text-sm">
       <div class="p-4 sm:p-6 overflow-y-auto space-y-3.5 flex-1">
         <% if (typeof auditPrefillItem !== 'undefined' && auditPrefillItem) { %>
           <input type="hidden" name="from_audit_item_id" value="<%= auditPrefillItem.id %>">
@@ -489,7 +489,7 @@
 
       <div class="px-4 sm:px-6 py-3 border-t border-slate-700 dark:bg-slate-800 flex justify-end gap-2 shrink-0">
         <button type="button" onclick="closeModal('modal-add-asset')" class="px-4 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs sm:text-sm cursor-pointer">Batal</button>
-        <button type="submit" id="btn-submit-add-asset" class="px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-semibold text-xs sm:text-sm cursor-pointer">Simpan Aset</button>
+        <button type="submit" id="btn-submit-add-asset" class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-semibold text-xs sm:text-sm cursor-pointer">Simpan Aset</button>
       </div>
     </form>
   </div>
@@ -508,7 +508,7 @@
       </button>
     </div>
 
-    <form id="edit-asset-form" method="POST" enctype="multipart/form-data" class="flex flex-col flex-1 min-h-0 text-xs sm:text-sm">
+    <form id="edit-asset-form" method="POST" enctype="multipart/form-data" data-loading-text="Memperbarui Aset..." class="flex flex-col flex-1 min-h-0 text-xs sm:text-sm">
       <!-- Flag penanda hapus foto sementara sebelum klik Update Aset -->
       <input type="hidden" name="remove_physical_photo" id="edit_remove_physical_photo" value="0">
       <input type="hidden" name="remove_sn_photo" id="edit_remove_sn_photo" value="0">
@@ -644,7 +644,7 @@
 
       <div class="px-4 sm:px-6 py-3 border-t border-slate-700 dark:bg-slate-800/95 flex justify-end gap-2 shrink-0">
         <button type="button" onclick="closeModal('modal-edit-asset')" class="px-4 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs sm:text-sm cursor-pointer">Batal</button>
-        <button type="submit" id="btn-submit-edit-asset" class="px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-semibold text-xs sm:text-sm cursor-pointer">Update Aset</button>
+        <button type="submit" id="btn-submit-edit-asset" class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-semibold text-xs sm:text-sm cursor-pointer">Update Aset</button>
       </div>
     </form>
   </div>
@@ -663,7 +663,7 @@
 
     <% const isFormatLocked = (typeof totalAssetCount !== 'undefined' ? totalAssetCount : assets.length) > 0; %>
 
-    <form action="/assets/settings" method="POST" class="space-y-4 text-sm">
+    <form action="/assets/settings" method="POST" data-loading-text="Menyimpan..." class="space-y-4 text-sm">
       <div>
         <label class="block text-slate-300 mb-1">Nama Instansi (Untuk Label QR)</label>
         <input type="text" name="organization_name" value="<%= settings.organization_name %>" required
@@ -708,7 +708,7 @@
 
       <div class="pt-2 flex justify-end gap-2">
         <button type="button" onclick="closeModal('modal-asset-settings')" class="px-4 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 cursor-pointer">Batal</button>
-        <button type="submit" class="px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-semibold cursor-pointer">
+        <button type="submit" class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-semibold cursor-pointer">
           <%= isFormatLocked ? 'Simpan' : 'Simpan Pola' %>
         </button>
       </div>
@@ -724,9 +724,9 @@
     <p class="text-sm text-slate-300">
       Apakah Anda yakin ingin menghapus permanen aset <span id="delete-asset-code" class="font-bold font-mono text-rose-400"></span>?
     </p>
-    <form id="delete-asset-form" method="POST" class="pt-2 flex justify-end gap-2 text-sm">
+    <form id="delete-asset-form" method="POST" data-loading-text="Menghapus..." class="pt-2 flex justify-end gap-2 text-sm">
       <button type="button" onclick="closeModal('modal-delete-asset')" class="px-4 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 cursor-pointer">Batal</button>
-      <button type="submit" class="px-4 py-2 rounded-lg bg-rose-500 hover:bg-rose-600 text-white font-semibold cursor-pointer">Ya, Hapus</button>
+      <button type="submit" class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-rose-500 hover:bg-rose-600 text-white font-semibold cursor-pointer">Ya, Hapus</button>
     </form>
   </div>
 </div>
@@ -911,6 +911,26 @@
   const selectedAssetsMap = new Map();
   let preparedStickersList = [];
   let currentEditingAssetId = null;
+
+  function setButtonLoading(btn, text = 'Memproses...') {
+    if (!btn || btn.dataset.isLoading === 'true') return;
+    btn.dataset.isLoading = 'true';
+    btn.disabled = true;
+    btn.classList.add('opacity-75', 'cursor-not-allowed');
+    btn.innerHTML = `<svg class="animate-spin h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path></svg><span>${text}</span>`;
+  }
+
+  function bindFormLoadingStates() {
+    document.querySelectorAll('form[method="POST"]').forEach(form => {
+      if (form.dataset.loadingBound === 'true') return;
+      form.dataset.loadingBound = 'true';
+      form.addEventListener('submit', function () {
+        const submitBtn = this.querySelector('button[type="submit"]');
+        const loadingText = this.getAttribute('data-loading-text') || 'Menyimpan...';
+        if (submitBtn) setButtonLoading(submitBtn, loadingText);
+      });
+    });
+  }
 
   function triggerFlashPopupModal() {
     if (typeof window.showAppAlert !== 'function') return;
@@ -1264,11 +1284,11 @@
         if (rawFile.size > MAX_ASSET_PHOTO_BYTES) {
           const form = this.closest('form');
           const submitBtn = form ? form.querySelector('button[type="submit"]') : null;
-          const origBtnText = submitBtn ? submitBtn.textContent : '';
+          const origBtnHtml = submitBtn ? submitBtn.innerHTML : '';
 
           if (submitBtn) {
             submitBtn.disabled = true;
-            submitBtn.textContent = 'Mengompres foto...';
+            submitBtn.innerHTML = `<svg class="animate-spin h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path></svg><span>Mengompres foto...</span>`;
           }
 
           try {
@@ -1281,7 +1301,7 @@
           } finally {
             if (submitBtn) {
               submitBtn.disabled = false;
-              submitBtn.textContent = origBtnText;
+              submitBtn.innerHTML = origBtnHtml;
               const mode = form && form.id === 'edit-asset-form' ? 'edit' : 'add';
               updateSubmitButtonLock(mode);
             }
@@ -1292,6 +1312,7 @@
   }
 
   function initAssetsPage() {
+    bindFormLoadingStates();
     onAssetDeviceTypeChange('add_asset');
     loadAssetState();
     renderAssetsTable();

@@ -318,7 +318,7 @@
       </div>
 
       <!-- Form Simpan / Update Koneksi -->
-      <form id="port-connect-form" method="POST" class="space-y-4">
+      <form id="port-connect-form" method="POST" data-simajar-loading class="space-y-4">
         <input type="hidden" name="device_id" value="<%= device.id %>">
 
         <div>
@@ -423,7 +423,7 @@
       </form>
 
       <% if (can('port.connect')) { %>
-        <form id="port-disconnect-form" method="POST" class="hidden">
+        <form id="port-disconnect-form" method="POST" data-simajar-loading class="hidden">
           <input type="hidden" name="device_id" value="<%= device.id %>">
         </form>
       <% } %>
@@ -586,30 +586,39 @@
     }
 
     portSelect.innerHTML = '<option value="">Memuat daftar port...</option>';
-    const res = await fetch(`/api/devices/${targetDeviceId}/available-ports`);
-    const ports = await res.json();
+    portSelect.disabled = true;
 
-    portSelect.innerHTML = '<option value="">-- Pilih Port Tujuan --</option>';
+    try {
+      const res = await fetch(`/api/devices/${targetDeviceId}/available-ports`);
+      const ports = await res.json();
 
-    if (preselectPortId && preselectPortName) {
-      const opt = document.createElement('option');
-      opt.value = preselectPortId;
-      opt.textContent = `${preselectPortName} (Terhubung saat ini)`;
-      opt.selected = true;
-      portSelect.appendChild(opt);
+      portSelect.innerHTML = '<option value="">-- Pilih Port Tujuan --</option>';
+
+      if (preselectPortId && preselectPortName) {
+        const opt = document.createElement('option');
+        opt.value = preselectPortId;
+        opt.textContent = `${preselectPortName} (Terhubung saat ini)`;
+        opt.selected = true;
+        portSelect.appendChild(opt);
+      }
+
+      ports.forEach(p => {
+        const opt = document.createElement('option');
+        opt.value = p.id;
+        opt.textContent = `${p.port_name} [${p.port_type} - Max ${p.port_capacity || '1G'}]`;
+        portSelect.appendChild(opt);
+      });
+    } finally {
+      portSelect.disabled = !CAN_CONNECT_PORT;
     }
-
-    ports.forEach(p => {
-      const opt = document.createElement('option');
-      opt.value = p.id;
-      opt.textContent = `${p.port_name} [${p.port_type} - Max ${p.port_capacity || '1G'}]`;
-      portSelect.appendChild(opt);
-    });
   }
 
   function submitDisconnect() {
     const disconnectForm = document.getElementById('port-disconnect-form');
-    if (disconnectForm) disconnectForm.submit();
+    if (disconnectForm) {
+      if (window.SimajarLoader) window.SimajarLoader.show();
+      disconnectForm.submit();
+    }
   }
 </script>
 

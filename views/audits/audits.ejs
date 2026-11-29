@@ -157,7 +157,7 @@
         </button>
       </div>
 
-      <form action="/audits" method="POST" class="p-5 overflow-y-auto space-y-4 text-xs">
+      <form id="form-create-audit" action="/audits" method="POST" class="p-5 overflow-y-auto space-y-4 text-xs">
         <div>
           <label class="block font-medium text-slate-300 mb-1.5">Nama / Judul Sesi Audit <span class="text-rose-400">*</span></label>
           <input type="text" name="title" required placeholder="Contoh: Stock Opname Aset Jaringan Q4 2026"
@@ -238,11 +238,12 @@
         </div>
 
         <div class="pt-3 border-t border-slate-700 flex items-center justify-end gap-2">
-          <button type="button" onclick="closeModal('modal-create-audit')"
-            class="px-4 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-200 font-semibold cursor-pointer">Batal</button>
-          <button type="submit"
-            class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-semibold cursor-pointer">
-            Buat &amp; Mulai Audit
+          <button type="button" id="btn-cancel-create-audit" onclick="closeModal('modal-create-audit')"
+            class="px-4 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-200 font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">Batal</button>
+          <button type="submit" id="btn-submit-create-audit"
+            class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-semibold cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed">
+            <i data-lucide="loader-2" id="spinner-create-audit" class="w-4 h-4 animate-spin hidden"></i>
+            <span id="label-create-audit">Buat &amp; Mulai Audit</span>
           </button>
         </div>
       </form>
@@ -362,6 +363,18 @@
       auditCodeManuallyEdited = false;
       suggestAuditCode();
     }
+
+    document.getElementById('form-create-audit')?.addEventListener('submit', function () {
+      const submitBtn = document.getElementById('btn-submit-create-audit');
+      const cancelBtn = document.getElementById('btn-cancel-create-audit');
+      const spinner = document.getElementById('spinner-create-audit');
+      const label = document.getElementById('label-create-audit');
+
+      if (submitBtn) submitBtn.disabled = true;
+      if (cancelBtn) cancelBtn.disabled = true;
+      if (spinner) spinner.classList.remove('hidden');
+      if (label) label.textContent = 'Membuat...';
+    });
   <% } %>
 </script>
 

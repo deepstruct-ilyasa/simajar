@@ -689,6 +689,8 @@
       const container = document.getElementById('topology-canvas');
       if (!container || rawDevices.length === 0) return;
 
+      if (window.SimajarLoader) window.SimajarLoader.show();
+
       // Hancurkan instance Vis.js lama jika masih tersisa dari navigasi sebelumnya
       if (window._activeTopologyNetwork && typeof window._activeTopologyNetwork.destroy === 'function') {
         try {
@@ -835,7 +837,10 @@
         }
       }
 
-      network.on('stabilized', syncEdgeLabelsOrientation);
+      network.on('stabilized', () => {
+        syncEdgeLabelsOrientation();
+        if (window.SimajarLoader) window.SimajarLoader.hide();
+      });
       network.on('dragging', syncEdgeLabelsOrientation);
       network.on('dragEnd', syncEdgeLabelsOrientation);
 
@@ -960,10 +965,18 @@
     window.exportTopologyPNG = function () {
       const canvas = document.querySelector('#topology-canvas canvas');
       if (!canvas) return;
-      const link = document.createElement('a');
-      link.download = `topologi-jaringan-${new Date().toISOString().slice(0, 10)}.png`;
-      link.href = canvas.toDataURL('image/png');
-      link.click();
+      if (window.SimajarLoader) window.SimajarLoader.show();
+
+      setTimeout(() => {
+        try {
+          const link = document.createElement('a');
+          link.download = `topologi-jaringan-${new Date().toISOString().slice(0, 10)}.png`;
+          link.href = canvas.toDataURL('image/png');
+          link.click();
+        } finally {
+          if (window.SimajarLoader) window.SimajarLoader.hide();
+        }
+      }, 120);
     };
 
     if (document.readyState === 'loading') {

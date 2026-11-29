@@ -122,7 +122,7 @@
 
 <% if (can('user.write')) { %>
 <!-- Form Tersembunyi untuk Submit Hapus User via Global Confirm Modal -->
-<form id="delete-user-form" method="POST" class="hidden"></form>
+<form id="delete-user-form" method="POST" data-simajar-loading class="hidden"></form>
 
 <!-- MODAL TAMBAH USER -->
 <div id="modal-add-user" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4">
@@ -135,7 +135,7 @@
       </button>
     </div>
 
-    <form action="/users" method="POST" class="p-6 overflow-y-auto space-y-4 text-sm">
+    <form action="/users" method="POST" data-simajar-loading class="p-6 overflow-y-auto space-y-4 text-sm">
       <div>
         <label class="block text-slate-300 mb-1">Nama Lengkap *</label>
         <input type="text" name="full_name" required placeholder="Contoh: Rif'an Wafi Ilyasa'" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white">
@@ -240,7 +240,7 @@
       </button>
     </div>
 
-    <form id="edit-user-form" method="POST" class="p-6 overflow-y-auto space-y-4 text-sm">
+    <form id="edit-user-form" method="POST" data-simajar-loading class="p-6 overflow-y-auto space-y-4 text-sm">
       <div>
         <label class="block text-slate-300 mb-1">Nama Lengkap *</label>
         <input type="text" name="full_name" id="edit_user_fullname" required class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white">
@@ -408,6 +408,7 @@
       type: 'danger',
       confirmText: 'Ya, Hapus',
       onConfirm: () => {
+        if (window.SimajarLoader) window.SimajarLoader.show();
         const form = document.getElementById('delete-user-form');
         form.action = `/users/${id}/delete`;
         form.submit();

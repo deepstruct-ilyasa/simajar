@@ -203,7 +203,7 @@
       </button>
     </div>
 
-    <form action="/assets/move" method="POST" class="flex flex-col flex-1 min-h-0 text-xs sm:text-sm">
+    <form action="/assets/move" method="POST" data-loading-text="Menyimpan Mutasi..." class="flex flex-col flex-1 min-h-0 text-xs sm:text-sm">
       <input type="hidden" name="redirect_to" value="/asset-movements">
       <div class="p-4 sm:p-6 overflow-y-auto space-y-3.5 flex-1">
         <div>
@@ -287,7 +287,7 @@
 
       <div class="px-4 sm:px-6 py-3 border-t border-slate-700 dark:bg-slate-800/95 flex justify-end gap-2 shrink-0">
         <button type="button" onclick="closeModal('modal-new-movement')" class="px-4 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs sm:text-sm cursor-pointer">Batal</button>
-        <button type="submit" class="px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-semibold text-xs sm:text-sm cursor-pointer">Simpan Mutasi</button>
+        <button type="submit" class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-semibold text-xs sm:text-sm cursor-pointer">Simpan Mutasi</button>
       </div>
     </form>
   </div>
@@ -296,6 +296,26 @@
 
 <script>
   let movState = { page: 1, perPage: 8, type: 'all', search: '' };
+
+  function setButtonLoading(btn, text = 'Memproses...') {
+    if (!btn || btn.dataset.isLoading === 'true') return;
+    btn.dataset.isLoading = 'true';
+    btn.disabled = true;
+    btn.classList.add('opacity-75', 'cursor-not-allowed');
+    btn.innerHTML = `<svg class="animate-spin h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path></svg><span>${text}</span>`;
+  }
+
+  function bindFormLoadingStates() {
+    document.querySelectorAll('form[method="POST"]').forEach(form => {
+      if (form.dataset.loadingBound === 'true') return;
+      form.dataset.loadingBound = 'true';
+      form.addEventListener('submit', function () {
+        const submitBtn = this.querySelector('button[type="submit"]');
+        const loadingText = this.getAttribute('data-loading-text') || 'Menyimpan...';
+        if (submitBtn) setButtonLoading(submitBtn, loadingText);
+      });
+    });
+  }
 
   function setMovFilter(type) {
     movState.type = type;
@@ -384,6 +404,7 @@
   }
 
   document.addEventListener('DOMContentLoaded', () => {
+    bindFormLoadingStates();
     renderMovTable();
 
     const serverError = <%- JSON.stringify(typeof errorMsg !== 'undefined' ? errorMsg : null) %>;

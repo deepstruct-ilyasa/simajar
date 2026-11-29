@@ -75,7 +75,7 @@
 
 <% if (can('branch.write')) { %>
   <!-- Form Tersembunyi untuk Submit Hapus Cabang via Global Confirm Modal -->
-  <form id="delete-branch-form" method="POST" class="hidden"></form>
+  <form id="delete-branch-form" method="POST" data-simajar-loading class="hidden"></form>
 
   <!-- MODAL 1: TAMBAH CABANG -->
   <div id="modal-add-branch" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4">
@@ -88,7 +88,7 @@
         </button>
       </div>
 
-      <form action="/branches" method="POST" class="p-6 space-y-4 text-sm">
+      <form action="/branches" method="POST" data-simajar-loading class="p-6 space-y-4 text-sm">
         <div>
           <label class="block text-slate-300 mb-1">Kode Cabang *</label>
           <input type="text" name="branch_code" placeholder="Contoh: RS-KLT / CAB-02" required class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white uppercase focus:outline-none focus:border-emerald-400">
@@ -121,7 +121,7 @@
         </button>
       </div>
 
-      <form id="edit-branch-form" method="POST" class="p-6 space-y-4 text-sm">
+      <form id="edit-branch-form" method="POST" data-simajar-loading class="p-6 space-y-4 text-sm">
         <div>
           <label class="block text-slate-300 mb-1">Kode Cabang *</label>
           <input type="text" name="branch_code" id="edit-branch-code" required class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white uppercase focus:outline-none focus:border-emerald-400">
@@ -167,6 +167,7 @@
         type: 'danger',
         confirmText: 'Ya, Hapus',
         onConfirm: () => {
+          if (window.SimajarLoader) window.SimajarLoader.show();
           const form = document.getElementById('delete-branch-form');
           form.action = `/branches/${id}/delete`;
           form.submit();

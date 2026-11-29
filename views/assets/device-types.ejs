@@ -157,7 +157,7 @@
       </button>
     </div>
 
-    <form action="/device-types" method="POST" class="space-y-4 text-sm">
+    <form action="/device-types" method="POST" data-loading-text="Menyimpan..." class="space-y-4 text-sm">
       <div>
         <label class="block text-slate-300 mb-1">Nama Jenis Perangkat *</label>
         <input type="text" name="type_name" required placeholder="Contoh: Router, Switch, Access Point" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-emerald-400">
@@ -173,7 +173,7 @@
 
       <div class="pt-2 flex justify-end gap-2">
         <button type="button" onclick="closeModal('modal-add-type')" class="px-4 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 cursor-pointer">Batal</button>
-        <button type="submit" class="px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-semibold cursor-pointer">Simpan</button>
+        <button type="submit" class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-semibold cursor-pointer">Simpan</button>
       </div>
     </form>
   </div>
@@ -190,7 +190,7 @@
       </button>
     </div>
 
-    <form id="edit-type-form" method="POST" class="space-y-4 text-sm">
+    <form id="edit-type-form" method="POST" data-loading-text="Memperbarui..." class="space-y-4 text-sm">
       <div>
         <label class="block text-slate-300 mb-1">Nama Jenis Perangkat *</label>
         <input type="text" name="type_name" id="edit_type_name" required class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-emerald-400">
@@ -206,7 +206,7 @@
 
       <div class="pt-2 flex justify-end gap-2">
         <button type="button" onclick="closeModal('modal-edit-type')" class="px-4 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 cursor-pointer">Batal</button>
-        <button type="submit" class="px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-semibold cursor-pointer">Update</button>
+        <button type="submit" class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-semibold cursor-pointer">Update</button>
       </div>
     </form>
   </div>
@@ -216,6 +216,26 @@
 <script>
   const DT_STATE_KEY = 'netmgmt_dt_table_state';
   let dtState = { page: 1, perPage: 8, search: '' };
+
+  function setButtonLoading(btn, text = 'Memproses...') {
+    if (!btn || btn.dataset.isLoading === 'true') return;
+    btn.dataset.isLoading = 'true';
+    btn.disabled = true;
+    btn.classList.add('opacity-75', 'cursor-not-allowed');
+    btn.innerHTML = `<svg class="animate-spin h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path></svg><span>${text}</span>`;
+  }
+
+  function bindFormLoadingStates() {
+    document.querySelectorAll('form[method="POST"]').forEach(form => {
+      if (form.dataset.loadingBound === 'true') return;
+      form.dataset.loadingBound = 'true';
+      form.addEventListener('submit', function () {
+        const submitBtn = this.querySelector('button[type="submit"]');
+        const loadingText = this.getAttribute('data-loading-text') || 'Menyimpan...';
+        if (submitBtn) setButtonLoading(submitBtn, loadingText);
+      });
+    });
+  }
 
   function loadDtState() {
     const selectEl = document.getElementById('dt-per-page');
@@ -391,6 +411,7 @@
       type: 'danger',
       confirmText: 'Ya, Hapus',
       onConfirm: () => {
+        if (typeof showGlobalLoading === 'function') showGlobalLoading('Menghapus jenis perangkat...');
         const form = document.getElementById('delete-type-form');
         form.action = `/device-types/${id}/delete`;
         form.submit();
@@ -399,6 +420,7 @@
   }
 
   document.addEventListener('DOMContentLoaded', () => {
+    bindFormLoadingStates();
     loadDtState();
     renderDtTable();
 

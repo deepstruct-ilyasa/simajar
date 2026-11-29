@@ -291,7 +291,7 @@
         <i data-lucide="x" class="w-5 h-5"></i>
       </button>
     </div>
-    <form action="/assets/<%= asset.id %>/move" method="POST" class="space-y-4 text-sm">
+    <form action="/assets/<%= asset.id %>/move" method="POST" data-loading-text="Menyimpan Mutasi..." class="space-y-4 text-sm">
       <input type="hidden" name="redirect_to" value="/assets/<%= asset.id %>">
       <div>
         <label class="block text-slate-300 mb-1">Jenis Pergerakan *</label>
@@ -322,7 +322,7 @@
       </div>
       <div class="pt-2 flex justify-end gap-2">
         <button type="button" onclick="closeModal('modal-move-asset')" class="px-4 py-2 rounded-lg bg-slate-700 text-slate-200 cursor-pointer">Batal</button>
-        <button type="submit" class="px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold cursor-pointer">Simpan Mutasi</button>
+        <button type="submit" class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold cursor-pointer">Simpan Mutasi</button>
       </div>
     </form>
   </div>
@@ -338,7 +338,7 @@
         <i data-lucide="x" class="w-5 h-5"></i>
       </button>
     </div>
-    <form action="/assets/<%= asset.id %>/maintenance" method="POST" class="space-y-3 text-sm">
+    <form action="/assets/<%= asset.id %>/maintenance" method="POST" data-loading-text="Menyimpan Log..." class="space-y-3 text-sm">
       <input type="hidden" name="redirect_to" value="/assets/<%= asset.id %>">
       <div class="grid grid-cols-2 gap-3">
         <div>
@@ -390,7 +390,7 @@
       </div>
       <div class="pt-2 flex justify-end gap-2">
         <button type="button" onclick="closeModal('modal-maintenance-asset')" class="px-4 py-2 rounded-lg bg-slate-700 text-slate-200 cursor-pointer">Batal</button>
-        <button type="submit" class="px-4 py-2 rounded-lg bg-amber-500 text-slate-950 font-semibold cursor-pointer">Simpan Log</button>
+        <button type="submit" class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-amber-500 text-slate-950 font-semibold cursor-pointer">Simpan Log</button>
       </div>
     </form>
   </div>
@@ -416,6 +416,26 @@
   };
 
   let cachedDetailQrDataUrl = null;
+
+  function setButtonLoading(btn, text = 'Memproses...') {
+    if (!btn || btn.dataset.isLoading === 'true') return;
+    btn.dataset.isLoading = 'true';
+    btn.disabled = true;
+    btn.classList.add('opacity-75', 'cursor-not-allowed');
+    btn.innerHTML = `<svg class="animate-spin h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path></svg><span>${text}</span>`;
+  }
+
+  function bindFormLoadingStates() {
+    document.querySelectorAll('form[method="POST"]').forEach(form => {
+      if (form.dataset.loadingBound === 'true') return;
+      form.dataset.loadingBound = 'true';
+      form.addEventListener('submit', function () {
+        const submitBtn = this.querySelector('button[type="submit"]');
+        const loadingText = this.getAttribute('data-loading-text') || 'Menyimpan...';
+        if (submitBtn) setButtonLoading(submitBtn, loadingText);
+      });
+    });
+  }
 
   function openAssetImageZoom(src, title) {
     document.getElementById('zoom-asset-img-title').textContent = title;
@@ -665,6 +685,7 @@
   }
 
   document.addEventListener('DOMContentLoaded', () => {
+    bindFormLoadingStates();
     renderDetailInlineSticker();
 
     const serverError = <%- JSON.stringify(typeof errorMsg !== 'undefined' ? errorMsg : null) %>;
