@@ -1,9 +1,9 @@
 /**
  * SIMAJAR Scoped Content Loader & Partial Content Replacer
- * - Gambar logo aplikasi berada di tengah cincin spinner berputar
+ * - Teks standar seragam ("Memuat Data..." / "Mohon tunggu sebentar")
+ * - Gambar logo aplikasi di tengah cincin berputar
  * - Sidebar tetap bersih, tidak tertutup overlay, dan tetap interaktif
- * - Responsif penuh (Desktop & Mobile) dengan posisi kartu sticky di area konten
- * - Otomatis menyesuaikan Tema Gelap (html.dark) & Tema Terang
+ * - Responsif penuh (Desktop & Mobile) serta adaptif Tema Gelap & Terang
  */
 (function () {
   const STYLE_ID = 'simajar-global-loader-style';
@@ -11,6 +11,8 @@
 
   // Sesuaikan path logo sesuai lokasi file di folder public/ Anda
   const DEFAULT_LOGO_URL = '../img/favicon.ico';
+  const DEFAULT_TITLE = 'Memuat Data...';
+  const DEFAULT_SUBTITLE = 'Mohon tunggu sebentar';
 
   function injectStyles() {
     if (document.getElementById(STYLE_ID)) return;
@@ -192,9 +194,6 @@
     document.head.appendChild(style);
   }
 
-  /**
-   * Mendapatkan kontainer area konten utama (tidak mencakup sidebar)
-   */
   function resolveContentContainer(targetEl) {
     if (targetEl instanceof Element) return targetEl;
     if (typeof targetEl === 'string') {
@@ -208,7 +207,6 @@
     injectStyles();
     hostEl.classList.add('simajar-scoped-host');
 
-    // Ambil logo dari atribut data-loader-logo di <body> jika diset, atau pakai DEFAULT_LOGO_URL
     const logoSrc = document.body?.getAttribute('data-loader-logo') || DEFAULT_LOGO_URL;
 
     let overlay = hostEl.querySelector(':scope > .simajar-scoped-overlay');
@@ -223,8 +221,8 @@
             <img src="${logoSrc}" alt="Logo" class="simajar-loader-logo" onerror="this.style.display='none'" />
           </div>
           <div>
-            <div class="simajar-loader-title">Memuat Data...</div>
-            <div class="simajar-loader-subtitle">Mohon tunggu sebentar</div>
+            <div class="simajar-loader-title">${DEFAULT_TITLE}</div>
+            <div class="simajar-loader-subtitle">${DEFAULT_SUBTITLE}</div>
           </div>
         </div>
       `;
@@ -243,14 +241,9 @@
     return { overlay, bar };
   }
 
-  function show(title = 'Memuat Data...', subtitle = 'Mohon tunggu sebentar', target = null) {
+  function show(target = null) {
     const hostEl = resolveContentContainer(target);
     const { overlay, bar } = ensureScopedOverlay(hostEl);
-
-    const titleEl = overlay.querySelector('.simajar-loader-title');
-    const subEl = overlay.querySelector('.simajar-loader-subtitle');
-    if (titleEl) titleEl.textContent = title;
-    if (subEl) subEl.textContent = subtitle;
 
     hostEl.classList.add('is-loading');
     bar.classList.add('is-active');
@@ -280,8 +273,6 @@
     url,
     targetSelector,
     form = null,
-    title = 'Memperbarui Data...',
-    subtitle = 'Menyinkronkan tampilan konten',
     updateHistory = false,
     onSuccess = null
   }) {
@@ -291,7 +282,7 @@
       return;
     }
 
-    show(title, subtitle, currentEl);
+    show(currentEl);
     if (form) {
       form.querySelectorAll('select, button, input').forEach(el => { el.disabled = true; });
     }
@@ -330,12 +321,11 @@
     }
   }
 
-  // Dukungan otomatis untuk form bertanda data-simajar-loading="Pesan..."
+  // Cukup tambahkan atribut data-simajar-loading (tanpa perlu isi teks) pada <form>
   document.addEventListener('submit', (e) => {
     const form = e.target;
     if (form && form.hasAttribute('data-simajar-loading') && !e.defaultPrevented) {
-      const msg = form.getAttribute('data-simajar-loading') || 'Memproses Permintaan...';
-      show(msg, 'Mohon tunggu sebentar');
+      show();
     }
   });
 
