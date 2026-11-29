@@ -270,15 +270,19 @@
       window.setAllBranchDropdownValues(activeBranchFilter);
     }
 
-    // Palet warna khusus untuk zona lingkaran tiap cabang
-    const BRANCH_ZONE_PALETTES = [
-      { stroke: '#10b981', fillDark: 'rgba(16, 185, 129, 0.06)', fillLight: 'rgba(16, 185, 129, 0.08)', badgeBg: '#065f46', badgeText: '#ecfdf5' },
-      { stroke: '#0ea5e9', fillDark: 'rgba(14, 165, 233, 0.06)', fillLight: 'rgba(14, 165, 233, 0.08)', badgeBg: '#075985', badgeText: '#f0f9ff' },
-      { stroke: '#a855f7', fillDark: 'rgba(168, 85, 247, 0.06)', fillLight: 'rgba(168, 85, 247, 0.08)', badgeBg: '#581c87', badgeText: '#faf5ff' },
-      { stroke: '#f59e0b', fillDark: 'rgba(245, 158, 11, 0.06)', fillLight: 'rgba(245, 158, 11, 0.08)', badgeBg: '#78350f', badgeText: '#fffbeb' },
-      { stroke: '#f43f5e', fillDark: 'rgba(244, 63, 94, 0.06)',  fillLight: 'rgba(244, 63, 94, 0.08)',  badgeBg: '#881337', badgeText: '#fff1f2' },
-      { stroke: '#14b8a6', fillDark: 'rgba(20, 184, 166, 0.06)', fillLight: 'rgba(20, 184, 166, 0.08)', badgeBg: '#115e59', badgeText: '#f0fdfa' }
-    ];
+    function generateBranchPalette(index) {
+      const hue = Math.round((158 + index * 137.508) % 360);
+
+      return {
+        strokeDark: `hsl(${hue}, 82%, 52%)`,
+        strokeLight: `hsl(${hue}, 82%, 34%)`,
+        fillDark: `hsla(${hue}, 80%, 50%, 0.08)`,
+        fillLight: `hsla(${hue}, 78%, 42%, 0.13)`,
+        badgeBgDark: `hsl(${hue}, 76%, 26%)`,
+        badgeBgLight: `hsl(${hue}, 80%, 25%)`,
+        badgeText: '#ffffff'
+      };
+    }
 
     // Daftar unik cabang dari perangkat yang tampil
     const branchGroupMeta = [];
@@ -290,7 +294,7 @@
       deviceBranchIdMap.set(dev.id, bKey);
       if (!branchPaletteMap.has(bKey)) {
         const idx = branchGroupMeta.length;
-        const palette = BRANCH_ZONE_PALETTES[idx % BRANCH_ZONE_PALETTES.length];
+        const palette = generateBranchPalette(idx);
         const info = {
           branchId: bKey,
           branchName: dev.branch_name || 'Cabang',
@@ -694,18 +698,21 @@
 
       circles.forEach(zone => {
         const { cx, cy, radius, label, palette } = zone;
+        const strokeColor = isDark ? palette.strokeDark : palette.strokeLight;
+        const fillColor = isDark ? palette.fillDark : palette.fillLight;
+        const badgeBgColor = isDark ? palette.badgeBgDark : palette.badgeBgLight;
 
         ctx.save();
 
         // 1. Lingkaran Area Cabang
         ctx.beginPath();
         ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-        ctx.fillStyle = isDark ? palette.fillDark : palette.fillLight;
+        ctx.fillStyle = fillColor;
         ctx.fill();
 
-        ctx.lineWidth = 2.2;
+        ctx.lineWidth = isDark ? 2.2 : 2.6;
         ctx.setLineDash([8, 6]);
-        ctx.strokeStyle = palette.stroke;
+        ctx.strokeStyle = strokeColor;
         ctx.stroke();
         ctx.setLineDash([]);
 
@@ -723,10 +730,10 @@
         } else {
           ctx.rect(pillX, pillY, pillW, pillH);
         }
-        ctx.fillStyle = palette.badgeBg;
+        ctx.fillStyle = badgeBgColor;
         ctx.fill();
-        ctx.lineWidth = 1.5;
-        ctx.strokeStyle = palette.stroke;
+        ctx.lineWidth = 1.8;
+        ctx.strokeStyle = strokeColor;
         ctx.stroke();
 
         ctx.fillStyle = palette.badgeText;
