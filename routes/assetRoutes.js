@@ -29,6 +29,7 @@ const assetUploads = upload.fields([
 // Halaman Validasi / Scan QR Stiker Aset
 router.get('/assets/validate', assetController.validateAssetPage);
 router.get('/api/assets/validate', assetController.apiValidateAsset);
+router.get('/api/assets/check-duplicate', requirePermission('menu.assets'), assetController.apiCheckDuplicate);
 
 // Halaman Utama & Detail Aset
 router.get('/assets', requirePermission('menu.assets'), assetController.listAssets);

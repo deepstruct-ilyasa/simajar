@@ -327,6 +327,7 @@
           <input type="text" name="manual_asset_code" id="manual_asset_code_input" disabled
             placeholder="Contoh: <%= sampleAssetCode %>"
             class="w-full dark:bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs font-mono disabled:opacity-50 focus:outline-none focus:border-emerald-400">
+          <p id="err_add_asset_code" class="hidden text-[11px] text-rose-400 leading-snug"></p>
         </div>
 
         <div class="grid grid-cols-2 gap-2.5 sm:gap-3">
@@ -383,10 +384,13 @@
               value="<%= (typeof auditPrefillItem !== 'undefined' && auditPrefillItem && auditPrefillItem.unregistered_sn) ? auditPrefillItem.unregistered_sn : '' %>"
               placeholder="Contoh: H2308123456"
               class="w-full bg-slate-900 border border-slate-600 rounded-lg px-2.5 sm:px-3 py-2 text-white text-xs font-mono focus:outline-none focus:border-emerald-400">
+            <p id="err_add_asset_sn" class="hidden text-[11px] text-rose-400 mt-1 leading-snug"></p>
           </div>
           <div>
             <label class="block text-slate-300 text-xs mb-1">MAC Address Utama</label>
-            <input type="text" name="mac_address" placeholder="DC:2C:6E:XX:XX:XX" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-2.5 sm:px-3 py-2 text-white text-xs font-mono focus:outline-none focus:border-emerald-400">
+            <input type="text" name="mac_address" id="add_asset_mac" placeholder="DC:2C:6E:XX:XX:XX"
+              class="w-full bg-slate-900 border border-slate-600 rounded-lg px-2.5 sm:px-3 py-2 text-white text-xs font-mono focus:outline-none focus:border-emerald-400">
+            <p id="err_add_asset_mac" class="hidden text-[11px] text-rose-400 mt-1 leading-snug"></p>
           </div>
         </div>
 
@@ -485,7 +489,7 @@
 
       <div class="px-4 sm:px-6 py-3 border-t border-slate-700 dark:bg-slate-800 flex justify-end gap-2 shrink-0">
         <button type="button" onclick="closeModal('modal-add-asset')" class="px-4 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs sm:text-sm cursor-pointer">Batal</button>
-        <button type="submit" class="px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-semibold text-xs sm:text-sm cursor-pointer">Simpan Aset</button>
+        <button type="submit" id="btn-submit-add-asset" class="px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-semibold text-xs sm:text-sm cursor-pointer">Simpan Aset</button>
       </div>
     </form>
   </div>
@@ -548,10 +552,12 @@
           <div>
             <label class="block text-slate-300 text-xs mb-1">Serial Number (SN)</label>
             <input type="text" name="serial_number" id="edit_asset_sn" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-2.5 sm:px-3 py-2 text-white text-xs font-mono focus:outline-none focus:border-emerald-400">
+            <p id="err_edit_asset_sn" class="hidden text-[11px] text-rose-400 mt-1 leading-snug"></p>
           </div>
           <div>
             <label class="block text-slate-300 text-xs mb-1">MAC Address Utama</label>
             <input type="text" name="mac_address" id="edit_asset_mac" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-2.5 sm:px-3 py-2 text-white text-xs font-mono focus:outline-none focus:border-emerald-400">
+            <p id="err_edit_asset_mac" class="hidden text-[11px] text-rose-400 mt-1 leading-snug"></p>
           </div>
         </div>
 
@@ -638,7 +644,7 @@
 
       <div class="px-4 sm:px-6 py-3 border-t border-slate-700 dark:bg-slate-800/95 flex justify-end gap-2 shrink-0">
         <button type="button" onclick="closeModal('modal-edit-asset')" class="px-4 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs sm:text-sm cursor-pointer">Batal</button>
-        <button type="submit" class="px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-semibold text-xs sm:text-sm cursor-pointer">Update Aset</button>
+        <button type="submit" id="btn-submit-edit-asset" class="px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-semibold text-xs sm:text-sm cursor-pointer">Update Aset</button>
       </div>
     </form>
   </div>
@@ -832,6 +838,65 @@
   </div>
 </div>
 
+<!-- =========================================================
+     MODAL RINGKASAN ASET BENTROK LINTAS CABANG (READ-ONLY)
+     ========================================================= -->
+<div id="modal-conflict-asset-preview" class="fixed inset-0 z-[70] hidden flex items-center justify-center p-4">
+  <div onclick="closeModal('modal-conflict-asset-preview')" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm"></div>
+  <div class="relative bg-slate-800 border border-slate-700 rounded-2xl w-full max-w-md shadow-2xl z-10 overflow-hidden">
+    <div class="px-5 py-3.5 border-b border-slate-700 flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-400"></i>
+        <h4 class="text-sm font-semibold text-white">Data Aset Terdaftar (Cabang Lain)</h4>
+      </div>
+      <button type="button" onclick="closeModal('modal-conflict-asset-preview')" class="text-slate-400 hover:text-white p-1 cursor-pointer">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+    </div>
+
+    <div class="p-5 space-y-3.5 text-xs">
+      <div class="bg-amber-500/10 border border-amber-500/30 rounded-xl p-3 text-amber-200 leading-relaxed">
+        Perangkat ini sudah terdaftar di cabang yang berada di luar hak akses Anda.
+        Silakan informasikan kepada <strong>Administrator</strong> apabila perangkat fisik ini perlu dimutasi ke cabang Anda.
+      </div>
+
+      <div class="bg-slate-900/80 border border-slate-700 rounded-xl divide-y divide-slate-800">
+        <div class="px-3.5 py-2.5 flex items-center justify-between gap-2">
+          <span class="text-slate-400">Kode Aset</span>
+          <span id="conflict-prev-code" class="font-mono font-bold text-emerald-400">-</span>
+        </div>
+        <div class="px-3.5 py-2.5 flex items-center justify-between gap-2">
+          <span class="text-slate-400">Cabang Terdaftar</span>
+          <span id="conflict-prev-branch" class="font-semibold text-white">-</span>
+        </div>
+        <div class="px-3.5 py-2.5 flex items-center justify-between gap-2">
+          <span class="text-slate-400">Jenis & Perangkat</span>
+          <span id="conflict-prev-device" class="font-medium text-slate-200 text-right">-</span>
+        </div>
+        <div class="px-3.5 py-2.5 flex items-center justify-between gap-2">
+          <span class="text-slate-400">Serial Number</span>
+          <span id="conflict-prev-sn" class="font-mono text-slate-200">-</span>
+        </div>
+        <div class="px-3.5 py-2.5 flex items-center justify-between gap-2">
+          <span class="text-slate-400">MAC Address</span>
+          <span id="conflict-prev-mac" class="font-mono text-slate-200">-</span>
+        </div>
+        <div class="px-3.5 py-2.5 flex items-center justify-between gap-2">
+          <span class="text-slate-400">Status Operasional</span>
+          <span id="conflict-prev-status" class="font-bold uppercase text-amber-300">-</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="px-5 py-3 border-t border-slate-700 bg-slate-800/95 flex justify-end">
+      <button type="button" onclick="closeModal('modal-conflict-asset-preview')"
+        class="px-4 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-medium cursor-pointer">
+        Tutup
+      </button>
+    </div>
+  </div>
+</div>
+
 <!-- Offline QRCode Library (Pastikan file qrcode.min.js ada di folder public/js/) -->
 <script src="/js/qrcode.min.js"></script>
 
@@ -910,6 +975,188 @@
 
     onAssetDeviceTypeChange('add_asset', matchedBrandId, matchedModelId);
     openModal('modal-add-asset');
+
+    // Langsung cek duplikat SN prefill dari temuan audit
+    const snInput = document.getElementById('add_asset_sn');
+    const snErr = document.getElementById('err_add_asset_sn');
+    if (snInput && snInput.value.trim() && snErr) {
+      checkAssetFieldDuplicate({
+        mode: 'add',
+        field: 'serial_number',
+        inputEl: snInput,
+        errorEl: snErr
+      });
+    }
+  }
+
+  // =========================================================
+  // DETEKSI DUPLIKAT REAL-TIME PADA FORM TAMBAH & EDIT ASET
+  // =========================================================
+  const duplicateState = {
+    add: { asset_code: false, serial_number: false, mac_address: false },
+    edit: { serial_number: false, mac_address: false }
+  };
+
+  const conflictCacheMap = new Map();
+
+  function openConflictAssetPreviewModal(conflictKey) {
+    const c = conflictCacheMap.get(conflictKey);
+    if (!c) return;
+
+    const statusLabels = {
+      active: 'ACTIVE (Terpasang)',
+      spare: 'SPARE (Gudang)',
+      maintenance: 'SERVICE / RMA',
+      broken: 'RUSAK',
+      disposed: 'AFKIR / DISPOSAL'
+    };
+
+    document.getElementById('conflict-prev-code').textContent = c.asset_code || '-';
+    document.getElementById('conflict-prev-branch').textContent = `[${c.branch_code}] ${c.branch_name}`;
+    document.getElementById('conflict-prev-device').textContent = `${c.type_name} — ${c.device_label}`;
+    document.getElementById('conflict-prev-sn').textContent = c.serial_number || '-';
+    document.getElementById('conflict-prev-mac').textContent = c.mac_address || '-';
+    document.getElementById('conflict-prev-status').textContent = statusLabels[c.status] || c.status;
+
+    openModal('modal-conflict-asset-preview');
+  }
+
+  function resetDuplicateValidation(mode) {
+    if (!duplicateState[mode]) return;
+    Object.keys(duplicateState[mode]).forEach(k => {
+      duplicateState[mode][k] = false;
+    });
+
+    const errIds = mode === 'add'
+      ? ['err_add_asset_code', 'err_add_asset_sn', 'err_add_asset_mac']
+      : ['err_edit_asset_sn', 'err_edit_asset_mac'];
+
+    errIds.forEach(id => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.classList.add('hidden');
+        el.innerHTML = '';
+      }
+    });
+
+    const inputIds = mode === 'add'
+      ? ['manual_asset_code_input', 'add_asset_sn', 'add_asset_mac']
+      : ['edit_asset_sn', 'edit_asset_mac'];
+
+    inputIds.forEach(id => {
+      const inp = document.getElementById(id);
+      if (inp) {
+        inp.classList.remove('border-rose-500', 'focus:border-rose-500');
+      }
+    });
+
+    updateSubmitButtonLock(mode);
+  }
+
+  function updateSubmitButtonLock(mode) {
+    const btnId = mode === 'add' ? 'btn-submit-add-asset' : 'btn-submit-edit-asset';
+    const submitBtn = document.getElementById(btnId);
+    if (!submitBtn) return;
+
+    const hasConflict = Object.values(duplicateState[mode]).some(Boolean);
+    submitBtn.disabled = hasConflict;
+    submitBtn.classList.toggle('opacity-50', hasConflict);
+    submitBtn.classList.toggle('cursor-not-allowed', hasConflict);
+  }
+
+  async function checkAssetFieldDuplicate({ mode, field, inputEl, errorEl }) {
+    if (!inputEl || !errorEl) return;
+    const rawVal = inputEl.value.trim();
+
+    if (!rawVal || inputEl.disabled) {
+      duplicateState[mode][field] = false;
+      errorEl.classList.add('hidden');
+      errorEl.innerHTML = '';
+      inputEl.classList.remove('border-rose-500', 'focus:border-rose-500');
+      updateSubmitButtonLock(mode);
+      return;
+    }
+
+    try {
+      const params = new URLSearchParams({ field, value: rawVal });
+      if (mode === 'edit' && currentEditingAssetId) {
+        params.append('exclude_id', String(currentEditingAssetId));
+      }
+
+      const res = await fetch(`/api/assets/check-duplicate?${params.toString()}`);
+      if (!res.ok) return;
+      const data = await res.json();
+
+      if (data.duplicate && data.conflict) {
+        const c = data.conflict;
+        duplicateState[mode][field] = true;
+        inputEl.classList.add('border-rose-500', 'focus:border-rose-500');
+
+        if (c.can_access && c.detail_url) {
+          errorEl.innerHTML = `
+            Data sudah terdaftar pada <strong>${escapeHtml(c.asset_code)}</strong>
+            (${escapeHtml(c.device_label)} &bull; Cabang ${escapeHtml(c.branch_code)}).
+            <a href="${c.detail_url}" target="_blank" class="underline font-semibold text-amber-300 hover:text-amber-200 ml-1">
+              Lihat / Mutasi Aset &rarr;
+            </a>
+          `;
+        } else {
+          const cacheKey = `${mode}:${field}`;
+          conflictCacheMap.set(cacheKey, c);
+          errorEl.innerHTML = `
+            Terdaftar pada <strong>${escapeHtml(c.asset_code)}</strong> di Cabang <strong>${escapeHtml(c.branch_code)}</strong>
+            (di luar akses cabang Anda — hub. <strong>Administrator</strong> untuk mutasi).
+            <button type="button" onclick="openConflictAssetPreviewModal('${cacheKey}')"
+              class="underline font-semibold text-sky-300 hover:text-sky-200 ml-1 cursor-pointer">
+              Lihat Info Singkat
+            </button>
+          `;
+        }
+
+        errorEl.classList.remove('hidden');
+      } else {
+        duplicateState[mode][field] = false;
+        inputEl.classList.remove('border-rose-500', 'focus:border-rose-500');
+        errorEl.classList.add('hidden');
+        errorEl.innerHTML = '';
+      }
+    } catch (err) {
+      console.error('Gagal mengecek duplikat aset:', err);
+    } finally {
+      updateSubmitButtonLock(mode);
+    }
+  }
+
+  function bindDuplicateCheckers() {
+    const configs = [
+      { mode: 'add', field: 'asset_code', inputId: 'manual_asset_code_input', errId: 'err_add_asset_code' },
+      { mode: 'add', field: 'serial_number', inputId: 'add_asset_sn', errId: 'err_add_asset_sn' },
+      { mode: 'add', field: 'mac_address', inputId: 'add_asset_mac', errId: 'err_add_asset_mac' },
+      { mode: 'edit', field: 'serial_number', inputId: 'edit_asset_sn', errId: 'err_edit_asset_sn' },
+      { mode: 'edit', field: 'mac_address', inputId: 'edit_asset_mac', errId: 'err_edit_asset_mac' }
+    ];
+
+    configs.forEach(cfg => {
+      const inputEl = document.getElementById(cfg.inputId);
+      const errorEl = document.getElementById(cfg.errId);
+      if (!inputEl || !errorEl || inputEl.dataset.dupBound === 'true') return;
+
+      inputEl.dataset.dupBound = 'true';
+      let timer = null;
+
+      const runCheck = () => checkAssetFieldDuplicate({
+        mode: cfg.mode,
+        field: cfg.field,
+        inputEl,
+        errorEl
+      });
+
+      inputEl.addEventListener('blur', runCheck);
+      inputEl.addEventListener('input', () => {
+        clearTimeout(timer);
+        timer = setTimeout(runCheck, 400);
+      });
+    });
   }
 
   // =========================================================
@@ -927,7 +1174,6 @@
     const bitmap = await createImageBitmap(file);
     let { width, height } = bitmap;
 
-    // Pertahankan resolusi asli jika <= 2560px agar detail tetap tajam & ukuran mendekati 2 MB
     const maxAllowedEdge = 2560;
     if (width > maxAllowedEdge || height > maxAllowedEdge) {
       if (width >= height) {
@@ -949,11 +1195,9 @@
     const encodeAtQuality = (q) =>
       new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', q));
 
-    // 1. Coba kualitas tertinggi dulu (0.95) — jika sudah <= 1.98 MB, langsung pakai!
     let bestBlob = await encodeAtQuality(0.95);
 
     if (!bestBlob || bestBlob.size > maxBytes) {
-      // 2. Binary search kualitas antara 0.50 s/d 0.94 untuk mencari ukuran paling mendekati 1.98 MB
       let low = 0.50;
       let high = 0.94;
       bestBlob = null;
@@ -965,15 +1209,13 @@
 
         if (candidate.size <= maxBytes) {
           bestBlob = candidate;
-          // Jika sudah masuk rentang ideal 1.60 MB - 1.98 MB, hentikan pencarian lebih cepat
           if (candidate.size >= PREFERRED_MIN_BYTES) break;
-          low = mid; // Naikkan kualitas agar lebih mendekati 1.98 MB
+          low = mid;
         } else {
-          high = mid; // Turunkan kualitas karena masih > 1.98 MB
+          high = mid;
         }
       }
 
-      // Fallback terakhir jika kualitas 0.50 masih di atas 2 MB
       if (!bestBlob) {
         bestBlob = await encodeAtQuality(0.45);
       }
@@ -1001,7 +1243,6 @@
         const rawFile = this.files && this.files[0];
         if (!rawFile) return;
 
-        // Jika memilih file pengganti di modal edit, batalkan status tanda hapus
         if (this.closest('#edit-asset-form')) {
           if (this.name === 'physical_photo') {
             const rm = document.getElementById('edit_remove_physical_photo');
@@ -1041,6 +1282,8 @@
             if (submitBtn) {
               submitBtn.disabled = false;
               submitBtn.textContent = origBtnText;
+              const mode = form && form.id === 'edit-asset-form' ? 'edit' : 'add';
+              updateSubmitButtonLock(mode);
             }
           }
         }
@@ -1052,6 +1295,7 @@
     onAssetDeviceTypeChange('add_asset');
     loadAssetState();
     renderAssetsTable();
+    bindDuplicateCheckers();
     autoSelectPrefillTaxonomy();
     triggerFlashPopupModal();
     bindAutoCompressToAssetFileInputs();
@@ -1170,6 +1414,7 @@
   }
 
   function openAddAssetModal() {
+    resetDuplicateValidation('add');
     const typeSelect = document.getElementById('add_asset_type_id');
     if (typeSelect) {
       typeSelect.value = '';
@@ -1418,17 +1663,37 @@
 
   function toggleAssetCodeInput(mode) {
     const inp = document.getElementById('manual_asset_code_input');
+    const errEl = document.getElementById('err_add_asset_code');
     if (!inp) return;
     inp.disabled = mode !== 'manual';
-    if (mode === 'manual') inp.focus();
+    if (mode === 'manual') {
+      inp.focus();
+      if (inp.value.trim() && errEl) {
+        checkAssetFieldDuplicate({
+          mode: 'add',
+          field: 'asset_code',
+          inputEl: inp,
+          errorEl: errEl
+        });
+      }
+    } else {
+      duplicateState.add.asset_code = false;
+      inp.classList.remove('border-rose-500', 'focus:border-rose-500');
+      if (errEl) {
+        errEl.classList.add('hidden');
+        errEl.innerHTML = '';
+      }
+      updateSubmitButtonLock('add');
+    }
   }
 
   function openEditAssetModal(asset) {
     currentEditingAssetId = asset.id;
+    resetDuplicateValidation('edit');
+
     const editForm = document.getElementById('edit-asset-form');
     editForm.action = `/assets/${asset.id}/update`;
 
-    // Reset flag hapus foto sementara & bersihkan input file sebelumnya
     const rmPhys = document.getElementById('edit_remove_physical_photo');
     const rmSn = document.getElementById('edit_remove_sn_photo');
     if (rmPhys) rmPhys.value = '0';
@@ -1507,7 +1772,6 @@
     openModal('modal-zoom-edit-photo');
   }
 
-  // Tandai foto untuk dihapus (tidak langsung reload, baru diproses saat klik Update Aset)
   function stageDeleteEditPhoto() {
     const type = document.getElementById('zoom-edit-photo-type-input')?.value;
     if (type !== 'physical' && type !== 'sn') return;

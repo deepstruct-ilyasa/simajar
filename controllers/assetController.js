@@ -15,6 +15,71 @@ try {
   sharpLib = null;
 }
 
+function normalizeMacAddress(rawMac) {
+  if (!rawMac) return null;
+  const cleaned = String(rawMac).trim().toUpperCase().replace(/[^0-9A-F]/g, '');
+  if (!cleaned) return null;
+  if (cleaned.length === 12) {
+    return cleaned.match(/.{1,2}/g).join(':');
+  }
+  return String(rawMac).trim().toUpperCase();
+}
+
+function findDuplicateAssetByField(field, rawValue, excludeId = null) {
+  if (!rawValue) return null;
+
+  let column = null;
+  let normalizedValue = String(rawValue).trim();
+  if (!normalizedValue) return null;
+
+  if (field === 'asset_code') {
+    column = 'a.asset_code';
+    normalizedValue = normalizedValue.toUpperCase();
+  } else if (field === 'serial_number') {
+    column = 'a.serial_number';
+  } else if (field === 'mac_address') {
+    column = 'a.mac_address';
+    normalizedValue = normalizeMacAddress(normalizedValue);
+  } else {
+    return null;
+  }
+
+  const isNormalizedHexOrCode = field === 'mac_address';
+  const whereClause = isNormalizedHexOrCode
+    ? `UPPER(REPLACE(REPLACE(${column}, ':', ''), '-', '')) = UPPER(REPLACE(REPLACE(?, ':', ''), '-', ''))`
+    : `UPPER(TRIM(${column})) = UPPER(TRIM(?))`;
+
+  const sql = `
+    SELECT
+      a.id,
+      a.branch_id,
+      a.asset_code,
+      a.serial_number,
+      a.mac_address,
+      a.status,
+      a.condition,
+      b.branch_code,
+      b.branch_name,
+      dt.type_name,
+      br.brand_name,
+      dm.model_name
+    FROM assets a
+    LEFT JOIN branches b ON a.branch_id = b.id
+    LEFT JOIN device_types dt ON a.device_type_id = dt.id
+    LEFT JOIN brands br ON a.brand_id = br.id
+    LEFT JOIN device_models dm ON a.model_id = dm.id
+    WHERE ${column} IS NOT NULL
+      AND TRIM(${column}) != ''
+      AND ${whereClause}
+      ${excludeId ? 'AND a.id != ?' : ''}
+    LIMIT 1
+  `;
+
+  return excludeId
+    ? db.prepare(sql).get(normalizedValue, excludeId)
+    : db.prepare(sql).get(normalizedValue);
+}
+
 function deleteFileIfExists(publicRelativePath) {
   if (!publicRelativePath) return;
   const cleanRel = publicRelativePath.startsWith('/') ? publicRelativePath.slice(1) : publicRelativePath;
@@ -309,6 +374,15 @@ exports.detailAsset = (req, res) => {
 
 // 3. POST /assets - Tambah Aset Baru (Termasuk Promosi dari Temuan Audit Unregistered)
 exports.createAsset = async (req, res) => {
+  const cleanupUploadedFiles = () => {
+    for (const field of ['physical_photo', 'sn_photo']) {
+      const f = req.files?.[field]?.[0];
+      if (f && f.path && fs.existsSync(f.path)) {
+        try { fs.unlinkSync(f.path); } catch (_) {}
+      }
+    }
+  };
+
   try {
     const {
       code_mode,
@@ -343,15 +417,6 @@ exports.createAsset = async (req, res) => {
       ? `/assets?register_audit_item=${auditItem.id}&error=`
       : '/assets?error=';
 
-    const cleanupUploadedFiles = () => {
-      for (const field of ['physical_photo', 'sn_photo']) {
-        const f = req.files?.[field]?.[0];
-        if (f && f.path && fs.existsSync(f.path)) {
-          try { fs.unlinkSync(f.path); } catch (_) {}
-        }
-      }
-    };
-
     if (!branch_id || !device_type_id) {
       cleanupUploadedFiles();
       return res.redirect(`${errorRedirectBase}${encodeURIComponent('Cabang dan Jenis Perangkat wajib diisi')}`);
@@ -382,18 +447,33 @@ exports.createAsset = async (req, res) => {
         ? manual_asset_code.trim().toUpperCase()
         : generateNextAssetCode(branch_id, purchase_date || null);
 
-    const existingCode = db.prepare(`SELECT id FROM assets WHERE asset_code = ?`).get(finalAssetCode);
+    const existingCode = findDuplicateAssetByField('asset_code', finalAssetCode);
     if (existingCode) {
       cleanupUploadedFiles();
-      return res.redirect(`${errorRedirectBase}${encodeURIComponent(`Kode aset ${finalAssetCode} sudah terdaftar`)}`);
+      return res.redirect(`${errorRedirectBase}${encodeURIComponent(
+        `Kode aset ${finalAssetCode} sudah terdaftar (Cabang ${existingCode.branch_code || '-'})`
+      )}`);
     }
 
     const cleanSN = serial_number && serial_number.trim() !== '' ? serial_number.trim() : null;
     if (cleanSN) {
-      const existingSN = db.prepare(`SELECT id FROM assets WHERE serial_number = ?`).get(cleanSN);
+      const existingSN = findDuplicateAssetByField('serial_number', cleanSN);
       if (existingSN) {
         cleanupUploadedFiles();
-        return res.redirect(`${errorRedirectBase}${encodeURIComponent(`Serial Number ${cleanSN} sudah terdaftar pada aset lain`)}`);
+        return res.redirect(`${errorRedirectBase}${encodeURIComponent(
+          `Serial Number ${cleanSN} sudah terdaftar pada aset ${existingSN.asset_code} (Cabang ${existingSN.branch_code || '-'})`
+        )}`);
+      }
+    }
+
+    const cleanMac = normalizeMacAddress(mac_address);
+    if (cleanMac) {
+      const existingMac = findDuplicateAssetByField('mac_address', cleanMac);
+      if (existingMac) {
+        cleanupUploadedFiles();
+        return res.redirect(`${errorRedirectBase}${encodeURIComponent(
+          `MAC Address ${cleanMac} sudah terdaftar pada aset ${existingMac.asset_code} (Cabang ${existingMac.branch_code || '-'})`
+        )}`);
       }
     }
 
@@ -427,7 +507,7 @@ exports.createAsset = async (req, res) => {
         brand_id || null,
         model_id || null,
         cleanSN,
-        mac_address ? mac_address.trim() : null,
+        cleanMac,
         finalStatus,
         finalCondition,
         purchase_date || null,
@@ -509,6 +589,7 @@ exports.createAsset = async (req, res) => {
     res.redirect(`/assets?success=Aset+${encodeURIComponent(finalAssetCode)}+berhasil+ditambahkan`);
   } catch (err) {
     console.error(err);
+    cleanupUploadedFiles();
     res.redirect('/assets?error=Gagal+menambahkan+data+aset');
   }
 };
@@ -572,18 +653,33 @@ exports.updateAsset = async (req, res) => {
     } = req.body;
 
     const cleanCode = asset_code ? asset_code.trim().toUpperCase() : oldAsset.asset_code;
-    const dupCode = db.prepare(`SELECT id FROM assets WHERE asset_code = ? AND id != ?`).get(cleanCode, assetId);
+    const dupCode = findDuplicateAssetByField('asset_code', cleanCode, assetId);
     if (dupCode) {
       cleanupUploadedFiles();
-      return res.redirect(`${redirectTarget}?error=Kode+aset+sudah+digunakan+oleh+unit+lain`);
+      return res.redirect(`${redirectTarget}?error=${encodeURIComponent(
+        `Kode aset ${cleanCode} sudah digunakan oleh unit lain`
+      )}`);
     }
 
     const cleanSN = serial_number && serial_number.trim() !== '' ? serial_number.trim() : null;
     if (cleanSN) {
-      const dupSN = db.prepare(`SELECT id FROM assets WHERE serial_number = ? AND id != ?`).get(cleanSN, assetId);
+      const dupSN = findDuplicateAssetByField('serial_number', cleanSN, assetId);
       if (dupSN) {
         cleanupUploadedFiles();
-        return res.redirect(`${redirectTarget}?error=Serial+Number+sudah+digunakan+oleh+unit+lain`);
+        return res.redirect(`${redirectTarget}?error=${encodeURIComponent(
+          `Serial Number ${cleanSN} sudah digunakan oleh aset ${dupSN.asset_code} (Cabang ${dupSN.branch_code || '-'})`
+        )}`);
+      }
+    }
+
+    const cleanMac = normalizeMacAddress(mac_address);
+    if (cleanMac) {
+      const dupMac = findDuplicateAssetByField('mac_address', cleanMac, assetId);
+      if (dupMac) {
+        cleanupUploadedFiles();
+        return res.redirect(`${redirectTarget}?error=${encodeURIComponent(
+          `MAC Address ${cleanMac} sudah digunakan oleh aset ${dupMac.asset_code} (Cabang ${dupMac.branch_code || '-'})`
+        )}`);
       }
     }
 
@@ -639,7 +735,7 @@ exports.updateAsset = async (req, res) => {
         parsedBrandId,
         parsedModelId,
         cleanSN,
-        mac_address ? mac_address.trim() : null,
+        cleanMac,
         newStatus,
         condition || oldAsset.condition,
         purchase_date || null,
@@ -688,7 +784,7 @@ exports.updateAsset = async (req, res) => {
             brandRow ? brandRow.brand_name : null,
             modelRow ? modelRow.model_name : null,
             cleanSN,
-            mac_address ? mac_address.trim() : null,
+            cleanMac,
             physicalPhoto,
             snPhoto,
             assetId
@@ -1254,5 +1350,51 @@ exports.apiValidateAsset = (req, res) => {
     queryCode,
     asset: result.asset,
     lastMovement: result.lastMovement
+  });
+};
+
+// 13. GET /api/assets/check-duplicate?field=...&value=...&exclude_id=...
+exports.apiCheckDuplicate = (req, res) => {
+  const field = String(req.query.field || '').trim();
+  const rawValue = String(req.query.value || '').trim();
+  const excludeId = req.query.exclude_id ? Number(req.query.exclude_id) : null;
+
+  if (!rawValue) {
+    return res.json({ duplicate: false });
+  }
+
+  if (!['asset_code', 'serial_number', 'mac_address'].includes(field)) {
+    return res.status(400).json({ duplicate: false, message: 'Field tidak valid' });
+  }
+
+  const conflict = findDuplicateAssetByField(field, rawValue, excludeId);
+  if (!conflict) {
+    return res.json({ duplicate: false });
+  }
+
+  const deviceLabel = [conflict.brand_name, conflict.model_name].filter(Boolean).join(' ')
+    || conflict.type_name
+    || 'Perangkat';
+
+  const canAccess = typeof req.canAccessBranch === 'function'
+    ? Boolean(req.canAccessBranch(conflict.branch_id))
+    : false;
+
+  return res.json({
+    duplicate: true,
+    conflict: {
+      id: conflict.id,
+      asset_code: conflict.asset_code,
+      branch_code: conflict.branch_code || '-',
+      branch_name: conflict.branch_name || '-',
+      type_name: conflict.type_name || '-',
+      device_label: deviceLabel,
+      serial_number: conflict.serial_number || '-',
+      mac_address: conflict.mac_address || '-',
+      status: conflict.status || 'spare',
+      condition: conflict.condition || 'good',
+      can_access: canAccess,
+      detail_url: canAccess ? `/assets/${conflict.id}` : null
+    }
   });
 };
