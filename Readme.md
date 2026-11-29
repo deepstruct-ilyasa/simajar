@@ -1,6 +1,16 @@
-# NetManagement — Network Device & Port Topology Documentation
+# SIMAJAR — Sistem Informasi Manajemen Aset Jaringan
 
-Aplikasi berbasis web yang dibangun menggunakan **Node.js**, **Express**, **EJS**, dan **SQLite (`better-sqlite3`)** untuk mendokumentasikan inventaris perangkat jaringan multi-cabang, pemetaan koneksi *port-to-port*, visualisasi topologi interaktif, manajemen hak akses berbasis peran (RBAC), serta pencatatan *audit logs*.
+Aplikasi berbasis web yang dibangun menggunakan **Node.js**, **Express**, **EJS**, **Tailwind CSS**, **Vis.js**, dan **SQLite (`better-sqlite3`)** untuk mendokumentasikan inventaris aset fisik & perangkat jaringan multi-cabang, pemetaan koneksi *port-to-port*, visualisasi topologi interaktif dengan *grouping* cabang otomatis, cetak stiker label QR, pencatatan mutasi & *maintenance*, manajemen hak akses berbasis peran (RBAC), serta *audit logs*.
+
+---
+
+## Arsitektur Sistem
+
+[![Architecture diagram](https://gitdiagram.com/diagram-badge.svg)](https://gitdiagram.com/deepstruct-ilyasa/simajar?utm_source=readme&utm_medium=badge)
+
+![Architecture diagram](/simajar/public/img/documentation/diagram-simajar.png)
+
+[![Architecture diagram of deepstruct-ilyasa/simajar](https://gitdiagram.com/deepstruct-ilyasa/simajar/diagram.png)](https://gitdiagram.com/deepstruct-ilyasa/simajar?utm_source=readme&utm_medium=picture)
 
 ---
 
@@ -10,12 +20,11 @@ Aplikasi berbasis web yang dibangun menggunakan **Node.js**, **Express**, **EJS*
 2. [Persyaratan Sistem (System Requirements)](#persyaratan-sistem-system-requirements)
 3. [Persiapan Environment (Prasyarat)](#persiapan-environment-prasyarat)
    - [A. Linux (Debian 12/13 & Ubuntu 22.04/24.04 LTS)](#a-linux-debian-1213--ubuntu-22042404-lts)
-   - [B. Windows 10 / 11 / Windows Server](#b-windows-10--11--windows-server)
 4. [Cara Instalasi & Menjalankan Aplikasi](#cara-instalasi--menjalankan-aplikasi)
 5. [Akun Login Default & Keamanan Awal](#akun-login-default--keamanan-awal)
 6. [Menjalankan di Background (Production)](#menjalankan-di-background-production)
-   - [Menggunakan Systemd (Linux)](#1-menggunakan-systemd-linux)
-   - [Menggunakan Nginx Reverse Proxy (Opsional)](#2-menggunakan-nginx-reverse-proxy-opsional)
+   - [1. Menggunakan Systemd (Linux)](#1-menggunakan-systemd-linux)
+   - [2. Menggunakan Nginx Reverse Proxy (Opsional)](#2-menggunakan-nginx-reverse-proxy-opsional)
 7. [Backup & Restore Data](#backup--restore-data)
 8. [Struktur Direktori Proyek](#struktur-direktori-proyek)
 9. [Troubleshooting Umum](#troubleshooting-umum)
@@ -24,12 +33,31 @@ Aplikasi berbasis web yang dibangun menggunakan **Node.js**, **Express**, **EJS*
 
 ## Fitur Utama
 
-- **Multi-Branch Context**: Mengelola perangkat dan topologi per lokasi cabang (*Head Office* / cabang spesifik) atau secara global seluruh cabang.
-- **Interactive Topology & Faceplate**: Visualisasi interaktif hubungan antar-perangkat beserta tampilan fisik *faceplate* port (*rackmount* 1/2 baris).
-- **Master Data Perangkat**: Pengelolaan data Cabang, Brand/Merk, Jenis Perangkat (termasuk kategori *Switch* & dukungan PoE), serta Model/Type.
-- **Port-to-Port Connection Tracking**: Dokumentasi detail kabel (UTP Cat6, Fiber Optik, dll.), *link speed*, informasi VLAN, hingga koneksi ke *end-device*.
-- **Role-Based Access Control (RBAC)**: Pengaturan hak akses berdasarkan peran (`administrator`, `branch_user`, `viewer`), pembatasan cabang, dan hak akses menu.
-- **Audit Logs**: Pencatatan seluruh aktivitas sistem (`CREATE`, `UPDATE`, `DELETE`, `CONNECT`, `DISCONNECT`) lengkap dengan waktu, pelaku, dan alamat IP client.
+### 1. Inventaris Aset Fisik & Siklus Hidup Perangkat
+- **Registrasi & Dokumentasi Foto Aset**: Pencatatan kode aset otomatis, Serial Number (SN), MAC Address, tanggal pembelian, vendor, masa garansi, nilai perolehan, serta unggah **Foto Fisik Perangkat** dan **Foto Stiker SN** lengkap dengan fitur *lightbox zoom* & unduh foto.
+- **Riwayat Mutasi & Penempatan**: Pelacakan perpindahan aset antar-cabang (`MUTASI_CABANG`), pindah ruangan/rak (`PINDAH_RUANG`), penarikan ke gudang (`DISMANTLE`), hingga penghapusan aset (`DISPOSAL`) beserta PIC pelaksana.
+- **Riwayat Service & Maintenance (RMA)**: Pencatatan keluhan kerusakan, tindakan perbaikan, pelaksana/vendor, biaya perbaikan, serta pembaruan status aset otomatis (`active`, `spare`, `maintenance`, `broken`).
+- **Integrasi Aset ke Topologi**: Menautkan aset fisik di gudang/cabang langsung ke perangkat aktif pada topologi jaringan.
+
+### 2. Generator & Cetak Stiker Label QR Aset
+- **Preview & Cetak Stiker Label QR**: Pembuatan stiker label inventaris otomatis berisi QR Code, nama instansi, kode aset, nama perangkat, dan Serial Number.
+- **Dukungan Multi-Ukuran Kertas Thermal**: Mendukung preset ukuran kertas label **`58 x 32 mm`**, **`50 x 30 mm`**, **`60 x 40 mm`**, dan **`80 x 50 mm`** dengan tampilan *live preview* presisi sebelum dicetak.
+
+### 3. Visualisasi Topologi Jaringan Interaktif & Multi-Branch Grouping
+- **Dynamic Branch Grouping Zones**: Pada mode filter **Semua Cabang**, perangkat dari masing-masing cabang otomatis dikelompokkan ke dalam zona lingkaran berbatas garis putus-putus dengan *badge* nama cabang dan warna adaptif (*Golden Angle HSL*) yang otomatis menyesuaikan ukuran saat node digeser.
+- **Kartu Node Kustom & Indikator Kapasitas Link**: Node menampilkan ikon kategori perangkat (*Router*, *Firewall*, *Switch*, *Access Point*, *Modem/ONT*, *Server*, *CCTV*, *DVR/NVR*, *VoIP*), *hostname*, dan IP Address. Garis koneksi dibedakan berdasarkan kecepatan link (`100M`, `1G`, `2.5G/10G`, `40G/100G`) serta garis putus-putus untuk *end-device*.
+- **Smart Port Orientation & Inspector Panel**: Label arah port (`Port A ↔ Port B`) otomatis menyesuaikan posisi visual kiri-kanan saat node dirotasi/digeser, dilengkapi *Inspector Panel* interaktif untuk melihat detail perangkat maupun spesifikasi kabel/VLAN.
+- **Export PNG Resolusi Tinggi (HD)**: Mengekspor keseluruhan topologi besar ke gambar PNG beresolusi tinggi (skala hingga $2\times$ HD) lengkap dengan *header* informasi cabang, waktu ekspor, lingkaran *grouping*, dan legenda kapasitas link tanpa buram saat di-*zoom*.
+
+### 4. Visual Faceplate & Port-to-Port Connection Tracking
+- **Interactive Visual Faceplate**: Tampilan fisik susunan port perangkat (*rackmount* 1 baris / 2 baris, port RJ45, SFP/SFP+, dukungan PoE) yang dapat diklik untuk menghubungkan atau memutus kabel secara visual.
+- **Dokumentasi Detail Koneksi**: Pencatatan jenis media kabel (UTP Cat6, Fiber Optik, DAC, dll.), *link speed*, informasi VLAN, catatan jalur, hingga koneksi ke *end-device* (PC, Printer, CCTV, IP Phone).
+
+### 5. Multi-Branch Context, RBAC & Pengalaman Pengguna
+- **Multi-Branch Scope**: Mendukung pengelolaan terpusat untuk *Head Office* maupun isolasi akses per cabang spesifik.
+- **Role-Based Access Control (RBAC)**: Pengaturan hak akses granular berbasis peran (`administrator`, `branch_user`, `viewer`), pembatasan akses cabang per pengguna, serta pengaturan izin baca/tulis (`asset.write`, dll.).
+- **Dual Theme (Dark & Light Mode) + PJAX Navigation**: Antarmuka responsif dengan peralihan tema gelap/terang secara *real-time* (termasuk penyesuaian otomatis warna kanvas topologi) dan indikator *loading* pada setiap aksi form.
+- **Audit Logs**: Pencatatan seluruh aktivitas sistem (`CREATE`, `UPDATE`, `DELETE`, `CONNECT`, `DISCONNECT`, `MUTASI`, `MAINTENANCE`) lengkap dengan waktu kejadian, pengguna, dan alamat IP client.
 
 ---
 
@@ -39,17 +67,17 @@ Aplikasi berbasis web yang dibangun menggunakan **Node.js**, **Express**, **EJS*
 
 | Komponen | Minimum | Rekomendasi |
 | :--- | :--- | :--- |
-| **Sistem Operasi** | Debian 12+, Ubuntu 22.04+, Windows 10+, macOS | Debian 13 / Ubuntu 24.04 LTS (64-bit) |
+| **Sistem Operasi** | Debian 12+, Ubuntu 22.04+ | Debian 13 / Ubuntu 24.04 LTS (64-bit) |
 | **Processor (CPU)** | 1 vCPU | 2 vCPU |
-| **Memori (RAM)** | 512 MB | $\ge$ 1 GB |
-| **Penyimpanan** | 1 GB ruang kosong | $\ge$ 5 GB (untuk foto fisik & SN perangkat) |
+| **Memori (RAM)** | 512 MB | $\ge 1\text{ GB}$ |
+| **Penyimpanan** | 1 GB ruang kosong | $\ge 5\text{ GB}$ (untuk dokumentasi foto fisik & SN) |
 | **Jaringan** | Port TCP `3500` terbuka (akses lokal/LAN) | Port `80`/`443` via Reverse Proxy |
 
 ### 2. Perangkat Lunak & Runtime Wajib
 
 - **Git**: Untuk mengunduh (*clone*) kode sumber dari repository.
 - **Node.js**:
-  - **Sangat Direkomendasikan — Node.js v20 LTS atau v22 LTS**: Library `better-sqlite3` sudah menyediakan *prebuilt binary* untuk versi ini, sehingga proses `npm install` berjalan cepat tanpa perlu mengompilasi kode C++.
+  - **Sangat Direkomendasikan — Node.js v20 LTS atau v22 LTS**: Pustaka `better-sqlite3` sudah menyediakan *prebuilt binary* untuk versi ini sehingga `npm install` berjalan cepat tanpa kompilasi C++.
   - **Node.js v24 / v26+**: Tetap didukung, namun **wajib** memasang paket *C/C++ build tools* (`make`, `g++`, `python3`) terlebih dahulu agar `node-gyp` dapat membangun modul SQLite.
 - **npm**: v10 atau lebih baru (otomatis terpasang bersama Node.js).
 
@@ -85,28 +113,14 @@ Aplikasi berbasis web yang dibangun menggunakan **Node.js**, **Express**, **EJS*
 
 ---
 
-### B. Windows 10 / 11 / Windows Server
-
-1. **Pasang Git for Windows**: Unduh dan install dari [git-scm.com](https://git-scm.com/download/win).
-2. **Pasang Node.js v22 LTS**: Unduh installer **LTS** dari [nodejs.org](https://nodejs.org/).
-   - Saat proses instalasi, biarkan pengaturan default (tidak perlu mencentang *Automatically install the necessary tools* jika menggunakan Node.js v22 LTS).
-3. **Verifikasi Instalasi**: Buka **Command Prompt (CMD)** atau **PowerShell**, lalu jalankan:
-   ```powershell
-   git --version
-   node -v
-   npm -v
-   ```
-
----
-
 ## Cara Instalasi & Menjalankan Aplikasi
 
 1. **Clone Repository**
-   Masuk ke direktori tujuan instalasi (misalnya `/var/www` di Linux atau `C:\apps` di Windows), lalu lakukan *clone*:
+   Masuk ke direktori tujuan instalasi (misalnya `/var/www` di Linux), lalu lakukan *clone*:
    ```bash
    cd /var/www
-   git clone https://github.com/deepstruct-ilyasa/netmanagement.git
-   cd netmanagement
+   git clone https://github.com/deepstruct-ilyasa/simajar.git
+   cd simajar
    ```
 
 2. **Install Dependencies**
@@ -126,9 +140,9 @@ Aplikasi berbasis web yang dibangun menggunakan **Node.js**, **Express**, **EJS*
    ```
 
    **Inisialisasi Otomatis pada Saat Pertama Kali Dijalankan:**
-   - Membuat direktori `database/` dan file database `database/netmanagement.db` (dengan mode *WAL* aktif).
-   - Membuat direktori `public/uploads/` untuk menyimpan foto fisik dan foto Serial Number perangkat.
-   - Membangun seluruh struktur tabel dan mengisi data master bawaan (*Branch `HO`*, *Device Types*, *Brands*, serta akun *Administrator*).
+   - Membuat direktori `database/` dan file database `database/simajar.db` (dengan mode *WAL* aktif).
+   - Membuat direktori `public/uploads/` untuk menyimpan foto fisik dan foto Serial Number perangkat/aset.
+   - Membangun seluruh struktur tabel dan mengisi data master bawaan (*Branch `HO`*, *Device Types*, *Asset Types*, *Brands*, serta akun *Administrator*).
 
 4. **Buka Aplikasi di Browser**
    - Akses dari komputer lokal: `http://localhost:3500`
@@ -160,20 +174,20 @@ Agar aplikasi tetap berjalan otomatis di latar belakang meskipun terminal ditutu
 
 1. **Buat File Konfigurasi Service**
    ```bash
-   sudo nano /etc/systemd/system/netmanagement.service
+   sudo nano /etc/systemd/system/simajar.service
    ```
 
 2. **Salin Konfigurasi Berikut** *(sesuaikan `WorkingDirectory` jika lokasi folder berbeda)*:
    ```ini
    [Unit]
-   Description=NetManagement Web Application
+   Description=SIMAJAR - Sistem Informasi Manajemen Aset Jaringan
    After=network.target
 
    [Service]
    Type=simple
    User=root
-   WorkingDirectory=/var/www/netmanagement
-   ExecStart=/usr/bin/node /var/www/netmanagement/app.js
+   WorkingDirectory=/var/www/simajar
+   ExecStart=/usr/bin/node /var/www/simajar/ilyasa-app.js
    Restart=always
    RestartSec=5
    Environment=NODE_ENV=production
@@ -185,14 +199,14 @@ Agar aplikasi tetap berjalan otomatis di latar belakang meskipun terminal ditutu
 3. **Aktifkan dan Jalankan Service**
    ```bash
    sudo systemctl daemon-reload
-   sudo systemctl enable --now netmanagement
-   sudo systemctl status netmanagement
+   sudo systemctl enable --now simajar
+   sudo systemctl status simajar
    ```
 
 4. **Perintah Manajemen Service Sehari-hari**
-   - Melihat log aplikasi: `sudo journalctl -u netmanagement -f`
-   - Restart setelah update kode (`git pull`): `sudo systemctl restart netmanagement`
-   - Menghentikan aplikasi: `sudo systemctl stop netmanagement`
+   - Melihat log aplikasi: `sudo journalctl -u simajar -f`
+   - Restart setelah update kode (`git pull`): `sudo systemctl restart simajar`
+   - Menghentikan aplikasi: `sudo systemctl stop simajar`
 
 ### 2. Menggunakan Nginx Reverse Proxy (Opsional)
 
@@ -201,7 +215,7 @@ Jika ingin mengakses aplikasi menggunakan domain atau tanpa mengetik `:3500` di 
 ```nginx
 server {
     listen 80;
-    server_name netmgmt.domain-anda.local;
+    server_name simajar.domain-anda.local;
 
     client_max_body_size 20M;
 
@@ -222,21 +236,21 @@ server {
 
 Seluruh data aplikasi tersimpan pada dua lokasi berikut (keduanya diabaikan oleh Git agar data produksi aman saat `git pull`):
 
-1. **Database SQLite**: Folder `database/` (`netmanagement.db`, `netmanagement.db-wal`, `netmanagement.db-shm`)
-2. **File Foto Perangkat**: Folder `public/uploads/`
+1. **Database SQLite**: Folder `database/` (`simajar.db`, `simajar.db-wal`, `simajar.db-shm`)
+2. **File Foto Perangkat & Aset**: Folder `public/uploads/`
 
 **Cara Melakukan Backup:**
 1. Hentikan service sementara agar transaksi database tersimpan utuh ke file utama:
    ```bash
-   sudo systemctl stop netmanagement
+   sudo systemctl stop simajar
    ```
 2. Arsipkan folder `database/` dan `public/uploads/`:
    ```bash
-   tar -czvf backup-netmgmt-$(date +%Y%m%d).tar.gz database/ public/uploads/
+   tar -czvf backup-simajar-$(date +%Y%m%d).tar.gz database/ public/uploads/
    ```
 3. Jalankan kembali aplikasi:
    ```bash
-   sudo systemctl start netmanagement
+   sudo systemctl start simajar
    ```
 
 ---
@@ -244,17 +258,25 @@ Seluruh data aplikasi tersimpan pada dua lokasi berikut (keduanya diabaikan oleh
 ## Struktur Direktori Proyek
 
 ```text
-netmanagement/
-├── controllers/          # Logika bisnis & handler request setiap fitur
+simajar/
+├── controllers/          # Logika bisnis & handler request (aset, perangkat, topologi, RBAC, log)
 ├── database/             # File database SQLite (otomatis dibuat saat runtime)
-├── middlewares/          # Autentikasi, validasi masa berlaku session, & konteks cabang
-├── public/               # Aset statis frontend & folder uploads/
+├── middlewares/          # Autentikasi, validasi session, RBAC permission, & konteks cabang
+├── public/               # Aset statis frontend (JS QRCode, Vis.js, CSS) & folder uploads/
+│   └── css/              # Komponen css
+│   └── img/              # Kumpulan profile user
+│   └── js/               # Komponen js (chart, html5, qrcode, loader, lucide, vis-network)
+│   └── uploads/          # Kumpulan image aset
 ├── routes/               # Definisi endpoint routing Express
 ├── utils/                # Fungsi pembantu (audit logger, helper, dll.)
-├── views/                # Template halaman antarmuka EJS
-│   └── partials/         # Komponen layout (header, sidebar, footer)
+├── views/                # Template halaman antarmuka EJS (dashboard, assets, topology, dll.)
+│   └── partials/         # Komponen layout (header, sidebar, footer, alert modal)
+│   └── assets/           # Komponen layout (assets, manufacture)
+│   └── audits/           # Komponen layout (audit stock opname)
+│   └── faceplates/       # Komponen layout (faceplate perangkat)
+│   └── profile/          # Komponen layout view profile
 ├── .gitignore            # Daftar file/folder yang dikecualikan dari Git
-├── app.js                # Entry point server Express (Port 3500)
+├── ilyasa-app.js                # Entry point server Express (Port 3500)
 ├── db.js                 # Koneksi SQLite, skema tabel, & data seed awal
 ├── package.json          # Metadata proyek & daftar dependensi
 └── README.md             # Dokumentasi instalasi & penggunaan
