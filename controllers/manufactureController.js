@@ -2,19 +2,157 @@ const db = require('../db');
 const { logAudit } = require('../utils/auditLogger');
 
 // =========================================================
-// 1. MASTER BRAND / MERK (/brands)
+// HELPER FILTER HAK AKSES CABANG (UNTUK HITUNGAN UNIT PERANGKAT)
+// =========================================================
+function buildDeviceBranchFilter(req, tableAlias = 'd') {
+  const selectedBranchId = req.selectedBranchId || 'all';
+  const accessibleBranches = req.accessibleBranches || [];
+
+  if (selectedBranchId === 'none' || accessibleBranches.length === 0) {
+    return { sql: 'AND 1 = 0', params: [] };
+  }
+
+  if (selectedBranchId !== 'all') {
+    return {
+      sql: `AND ${tableAlias}.branch_id = ?`,
+      params: [selectedBranchId]
+    };
+  }
+
+  const placeholders = accessibleBranches.map(() => '?').join(',');
+  return {
+    sql: `AND ${tableAlias}.branch_id IN (${placeholders})`,
+    params: accessibleBranches.map(b => b.id)
+  };
+}
+
+// =========================================================
+// 1. MASTER DEVICE TYPES / JENIS PERANGKAT (/device-types)
+// =========================================================
+exports.indexDeviceTypes = (req, res) => {
+  const errorMsg = req.query.error || null;
+  const successMsg = req.query.success || null;
+  const { sql: branchFilterSql, params: branchParams } = buildDeviceBranchFilter(req, 'd');
+
+  const rawTypes = db.prepare(`
+    SELECT dt.*,
+      (SELECT COUNT(*) FROM devices d WHERE d.device_type_id = dt.id ${branchFilterSql}) AS device_count
+    FROM device_types dt
+    ORDER BY dt.type_name ASC
+  `).all(...branchParams);
+
+  const branchBreakdownRows = db.prepare(`
+    SELECT
+      d.device_type_id,
+      b.branch_code,
+      b.branch_name,
+      COUNT(d.id) AS unit_count
+    FROM devices d
+    JOIN branches b ON d.branch_id = b.id
+    WHERE 1 = 1 ${branchFilterSql}
+    GROUP BY d.device_type_id, b.id, b.branch_code, b.branch_name
+    ORDER BY b.branch_code ASC
+  `).all(...branchParams);
+
+  const deviceTypes = rawTypes.map(dt => {
+    const branchItems = branchBreakdownRows.filter(r => r.device_type_id === dt.id);
+    return {
+      ...dt,
+      rowspan: Math.max(branchItems.length, 1),
+      branches: branchItems
+    };
+  });
+
+  res.render('assets/device-types', {
+    title: 'Master Jenis Perangkat',
+    activeMenu: 'device-types',
+    deviceTypes,
+    errorMsg,
+    successMsg
+  });
+};
+
+exports.storeDeviceType = (req, res) => {
+  const { type_name, is_switch } = req.body;
+  const switchFlag = is_switch === '1' ? 1 : 0;
+
+  if (!type_name || !type_name.trim()) {
+    return res.redirect('/device-types?error=' + encodeURIComponent('Nama jenis perangkat wajib diisi.'));
+  }
+
+  try {
+    const info = db.prepare('INSERT INTO device_types (type_name, is_switch) VALUES (?, ?)').run(type_name.trim(), switchFlag);
+    logAudit(req, {
+      action: 'CREATE',
+      entityType: 'device_type',
+      entityId: info.lastInsertRowid,
+      description: `Menambahkan jenis perangkat "${type_name.trim()}".`
+    });
+    res.redirect('/device-types?success=' + encodeURIComponent(`Jenis perangkat "${type_name.trim()}" berhasil ditambahkan.`));
+  } catch (err) {
+    res.redirect('/device-types?error=' + encodeURIComponent('Jenis perangkat sudah ada atau gagal disimpan.'));
+  }
+};
+
+exports.updateDeviceType = (req, res) => {
+  const { id } = req.params;
+  const { type_name, is_switch } = req.body;
+  const switchFlag = is_switch === '1' ? 1 : 0;
+
+  if (!type_name || !type_name.trim()) {
+    return res.redirect('/device-types?error=' + encodeURIComponent('Nama jenis perangkat wajib diisi.'));
+  }
+
+  try {
+    db.prepare('UPDATE device_types SET type_name = ?, is_switch = ? WHERE id = ?').run(type_name.trim(), switchFlag, id);
+    logAudit(req, {
+      action: 'UPDATE',
+      entityType: 'device_type',
+      entityId: id,
+      description: `Memperbarui jenis perangkat menjadi "${type_name.trim()}".`
+    });
+    res.redirect('/device-types?success=' + encodeURIComponent(`Jenis perangkat berhasil diperbarui menjadi "${type_name.trim()}".`));
+  } catch (err) {
+    res.redirect('/device-types?error=' + encodeURIComponent('Gagal memperbarui jenis perangkat (nama duplikat).'));
+  }
+};
+
+exports.destroyDeviceType = (req, res) => {
+  const { id } = req.params;
+  // Validasi tetap global lintas cabang agar tidak menghapus master yang dipakai cabang lain
+  const usage = db.prepare('SELECT COUNT(*) AS total FROM devices WHERE device_type_id = ?').get(id);
+  if (usage && usage.total > 0) {
+    return res.redirect('/device-types?error=' + encodeURIComponent(`Jenis perangkat tidak dapat dihapus karena masih digunakan oleh ${usage.total} perangkat.`));
+  }
+
+  const target = db.prepare('SELECT type_name FROM device_types WHERE id = ?').get(id);
+  db.prepare('DELETE FROM device_types WHERE id = ?').run(id);
+  if (target) {
+    logAudit(req, {
+      action: 'DELETE',
+      entityType: 'device_type',
+      entityId: id,
+      description: `Menghapus jenis perangkat "${target.type_name}".`
+    });
+  }
+  res.redirect('/device-types?success=' + encodeURIComponent('Jenis perangkat berhasil dihapus.'));
+};
+
+// =========================================================
+// 2. MASTER BRAND / MERK (/brands)
 // =========================================================
 exports.indexBrands = (req, res) => {
   const errorMsg = req.query.error || null;
   const successMsg = req.query.success || null;
+  const { sql: branchFilterSql, params: branchParams } = buildDeviceBranchFilter(req, 'd');
 
   const brands = db.prepare(`
     SELECT b.*,
       (SELECT COUNT(*) FROM device_models dm WHERE dm.brand_id = b.id) AS model_count,
-      (SELECT COUNT(*) FROM devices d WHERE d.brand_id = b.id) AS device_count
+      (SELECT COUNT(*) FROM devices d WHERE d.brand_id = b.id ${branchFilterSql}) AS device_count
     FROM brands b
     ORDER BY b.brand_name ASC
-  `).all();
+  `).all(...branchParams);
 
   res.render('assets/brands', {
     title: 'Master Brand / Merk',
@@ -70,6 +208,7 @@ exports.updateBrand = (req, res) => {
 
 exports.destroyBrand = (req, res) => {
   const { id } = req.params;
+  // Validasi tetap global lintas cabang agar tidak menghapus master yang dipakai cabang lain
   const usedDevices = db.prepare('SELECT COUNT(*) AS total FROM devices WHERE brand_id = ?').get(id);
   if (usedDevices && usedDevices.total > 0) {
     return res.redirect('/brands?error=' + encodeURIComponent(`Brand tidak dapat dihapus karena masih digunakan oleh ${usedDevices.total} perangkat.`));
@@ -89,11 +228,12 @@ exports.destroyBrand = (req, res) => {
 };
 
 // =========================================================
-// 2. MASTER MODEL / TYPE (/device-models)
+// 3. MASTER MODEL / TYPE (/device-models)
 // =========================================================
 exports.indexModels = (req, res) => {
   const errorMsg = req.query.error || null;
   const successMsg = req.query.success || null;
+  const { sql: branchFilterSql, params: branchParams } = buildDeviceBranchFilter(req, 'd');
 
   const brands = db.prepare('SELECT id, brand_name FROM brands ORDER BY brand_name ASC').all();
   const deviceTypes = db.prepare('SELECT id, type_name FROM device_types ORDER BY type_name ASC').all();
@@ -102,12 +242,12 @@ exports.indexModels = (req, res) => {
     SELECT dm.*,
       b.brand_name,
       dt.type_name,
-      (SELECT COUNT(*) FROM devices d WHERE d.model_id = dm.id) AS device_count
+      (SELECT COUNT(*) FROM devices d WHERE d.model_id = dm.id ${branchFilterSql}) AS device_count
     FROM device_models dm
     JOIN brands b ON dm.brand_id = b.id
     LEFT JOIN device_types dt ON dm.device_type_id = dt.id
     ORDER BY b.brand_name ASC, dm.model_name ASC
-  `).all();
+  `).all(...branchParams);
 
   res.render('assets/device-models', {
     title: 'Master Model / Type',
@@ -180,6 +320,7 @@ exports.updateModel = (req, res) => {
 
 exports.destroyModel = (req, res) => {
   const { id } = req.params;
+  // Validasi tetap global lintas cabang agar tidak menghapus master yang dipakai cabang lain
   const usedDevices = db.prepare('SELECT COUNT(*) AS total FROM devices WHERE model_id = ?').get(id);
   if (usedDevices && usedDevices.total > 0) {
     return res.redirect('/device-models?error=' + encodeURIComponent(`Model tidak dapat dihapus karena masih digunakan oleh ${usedDevices.total} perangkat.`));
