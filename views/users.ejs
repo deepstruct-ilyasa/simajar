@@ -9,9 +9,9 @@
       <p class="text-xs text-slate-400">Kelola role Administrator, User Cabang, dan Viewer beserta cakupan cabang & menunya.</p>
     </div>
     <% if (can('user.write')) { %>
-      <button onclick="openAddUserModal()" class="inline-flex items-center justify-center gap-2 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-semibold text-sm px-4 py-2.5 rounded-lg transition cursor-pointer">
+      <button onclick="openAddUserModal()" title="Tambah User"
+        class="inline-flex items-center justify-center gap-2 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-semibold text-sm px-4 py-2.5 rounded-lg transition cursor-pointer">
         <i data-lucide="user-plus" class="w-4 h-4"></i>
-        <span>Tambah User</span>
       </button>
     <% } %>
   </div>
@@ -181,7 +181,7 @@
           </div>
           <div id="add_branch_list" class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-36 overflow-y-auto pt-1">
             <% branches.forEach(b => { %>
-              <label class="flex items-center gap-2 text-xs text-slate-200 cursor-pointer p-1.5 rounded hover:bg-slate-800">
+              <label class="flex items-center gap-2 text-xs text-slate-200 cursor-pointer p-1.5 rounded hover:bg-slate-300 dark:hover:bg-slate-800">
                 <input type="checkbox" name="branch_ids" value="<%= b.id %>" class="rounded border-slate-600 text-emerald-500">
                 <span>[<%= b.branch_code %>] <%= b.branch_name %></span>
               </label>
@@ -193,27 +193,27 @@
         <div class="bg-slate-900/70 border border-slate-700 rounded-xl p-3.5 space-y-2">
           <span class="block text-xs font-semibold text-emerald-400">Menu yang Dapat Diakses:</span>
           <div class="grid grid-cols-2 gap-2 pt-1 text-xs text-slate-200">
-            <label class="flex items-center gap-2 cursor-pointer p-1.5 rounded hover:bg-slate-800">
+            <label class="flex items-center gap-2 cursor-pointer p-1.5 rounded hover:bg-slate-300 dark:hover:bg-slate-800">
               <input type="checkbox" name="allowed_menus" value="topology" class="add-menu-cb rounded border-slate-600 text-emerald-500">
               <span>Network Topology</span>
             </label>
-            <label class="flex items-center gap-2 cursor-pointer p-1.5 rounded hover:bg-slate-800">
+            <label class="flex items-center gap-2 cursor-pointer p-1.5 rounded hover:bg-slate-300 dark:hover:bg-slate-800">
               <input type="checkbox" name="allowed_menus" value="devices" class="add-menu-cb rounded border-slate-600 text-emerald-500">
               <span>Network Devices</span>
             </label>
-            <label class="flex items-center gap-2 cursor-pointer p-1.5 rounded hover:bg-slate-800">
+            <label class="flex items-center gap-2 cursor-pointer p-1.5 rounded hover:bg-slate-300 dark:hover:bg-slate-800">
               <input type="checkbox" name="allowed_menus" value="assets" class="add-menu-cb rounded border-slate-600 text-emerald-500">
               <span>Master Assets</span>
             </label>
-            <label class="flex items-center gap-2 cursor-pointer p-1.5 rounded hover:bg-slate-800">
+            <label class="flex items-center gap-2 cursor-pointer p-1.5 rounded hover:bg-slate-300 dark:hover:bg-slate-800">
               <input type="checkbox" name="allowed_menus" value="branches" class="add-menu-cb rounded border-slate-600 text-emerald-500">
               <span>Branches</span>
             </label>
-            <label class="flex items-center gap-2 cursor-pointer p-1.5 rounded hover:bg-slate-800">
+            <label class="flex items-center gap-2 cursor-pointer p-1.5 rounded hover:bg-slate-300 dark:hover:bg-slate-800">
               <input type="checkbox" name="allowed_menus" value="audit-logs" class="add-menu-cb rounded border-slate-600 text-emerald-500">
               <span>Audit Logs</span>
             </label>
-            <label class="flex items-center gap-2 cursor-pointer p-1.5 rounded hover:bg-slate-800">
+            <label class="flex items-center gap-2 cursor-pointer p-1.5 rounded hover:bg-slate-300 dark:hover:bg-slate-800">
               <input type="checkbox" name="allowed_menus" value="users" class="add-menu-cb rounded border-slate-600 text-emerald-500">
               <span>Users & Access</span>
             </label>

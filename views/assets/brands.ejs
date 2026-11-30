@@ -9,9 +9,9 @@
       <p class="text-xs text-slate-400">Kelola daftar pabrikan perangkat jaringan.</p>
     </div>
     <% if (can('brand.write')) { %>
-      <button onclick="openModal('modal-add-brand')" class="inline-flex items-center justify-center gap-2 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-semibold text-sm px-4 py-2.5 rounded-lg transition shadow-sm cursor-pointer">
+      <button onclick="openModal('modal-add-brand')" title="Tambah Brand / Merk"
+        class="inline-flex items-center justify-center gap-2 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-semibold text-sm px-4 py-2.5 rounded-lg transition shadow-sm cursor-pointer">
         <i data-lucide="plus" class="w-4 h-4"></i>
-        <span>Tambah Brand / Merk</span>
       </button>
     <% } %>
   </div>

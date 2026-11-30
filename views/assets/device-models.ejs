@@ -9,9 +9,9 @@
       <p class="text-xs text-slate-400">Kelola seri atau tipe perangkat untuk masing-masing brand.</p>
     </div>
     <% if (can('model.write')) { %>
-      <button onclick="openModal('modal-add-model')" class="inline-flex items-center justify-center gap-2 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-semibold text-sm px-4 py-2.5 rounded-lg transition shadow-sm cursor-pointer">
+      <button onclick="openModal('modal-add-model')" title="Tambah Model / Tipe"
+        class="inline-flex items-center justify-center gap-2 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-semibold text-sm px-4 py-2.5 rounded-lg transition shadow-sm cursor-pointer">
         <i data-lucide="plus" class="w-4 h-4"></i>
-        <span>Tambah</span>
       </button>
     <% } %>
   </div>

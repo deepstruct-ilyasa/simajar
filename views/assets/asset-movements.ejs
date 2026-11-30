@@ -9,10 +9,9 @@
       <p class="text-xs text-slate-400">Riwayat distribusi perangkat masuk gudang, pindah antar cabang/ruangan, penarikan, dan afkir.</p>
     </div>
     <% if (can('asset.write')) { %>
-      <button type="button" onclick="openModal('modal-new-movement')"
+      <button type="button" onclick="openModal('modal-new-movement')" title="Catat Mutasi Aset"
         class="inline-flex items-center justify-center gap-2 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-semibold text-sm px-4 py-2.5 rounded-lg transition shadow-sm cursor-pointer">
         <i data-lucide="arrow-left-right" class="w-4 h-4"></i>
-        <span>Catat Mutasi Aset</span>
       </button>
     <% } %>
   </div>

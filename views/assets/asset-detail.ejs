@@ -21,15 +21,13 @@
 
     <div class="flex flex-wrap items-center gap-2 text-xs">
       <% if (can('asset.write')) { %>
-        <button type="button" onclick="openModal('modal-move-asset')"
+        <button type="button" onclick="openModal('modal-move-asset')" title="Mutasi Lokasi"
           class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-400 border border-sky-500/30 font-semibold transition cursor-pointer">
           <i data-lucide="arrow-left-right" class="w-4 h-4"></i>
-          <span>Mutasi Lokasi</span>
         </button>
-        <button type="button" onclick="openModal('modal-maintenance-asset')"
+        <button type="button" onclick="openModal('modal-maintenance-asset')" title="Catat Service"
           class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-400 border border-amber-500/30 font-semibold transition cursor-pointer">
           <i data-lucide="wrench" class="w-4 h-4"></i>
-          <span>Catat Service</span>
         </button>
       <% } %>
     </div>

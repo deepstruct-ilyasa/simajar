@@ -56,8 +56,8 @@
     // Sinkronkan Ikon Tema saat halaman dimuat
     function updateThemeIcons() {
       const isDark = document.documentElement.classList.contains('dark');
-      const sunIcon = document.getElementById('icon-sun');
-      const moonIcon = document.getElementById('icon-moon');
+      const sunIcon = document.getElementById('sun');
+      const moonIcon = document.getElementById('moon');
       if (sunIcon && moonIcon) {
         if (isDark) {
           sunIcon.classList.remove('hidden');

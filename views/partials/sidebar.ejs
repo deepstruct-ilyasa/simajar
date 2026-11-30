@@ -24,9 +24,7 @@
       </div>
     </a>
     <button onclick="toggleSidebar()" class="lg:hidden text-slate-400 hover:text-white p-1 shrink-0 cursor-pointer">
-      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-      </svg>
+      <i data-lucide="x" class="w-5 h-5 shrink-0"></i>
     </button>
   </div>
 
@@ -67,20 +65,20 @@
 
     <% if (can('menu.topology')) { %>
       <a href="/topology" class="flex items-center font-bold gap-3 px-3 py-2.5 rounded-lg transition <%= activeMenu === 'topology' ? 'bg-emerald-500/15 font-bold text-emerald-400 border border-emerald-500/30' : 'text-slate-300 hover:bg-slate-700/50 hover:text-white font-bold' %>">
-        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/></svg>
+        <i data-lucide="network" class="w-5 h-5 shrink-0"></i>
         <span>Topologi Jaringan</span>
       </a>
     <% } %>
 
     <% if (can('menu.devices')) { %>
       <a href="/devices" class="flex items-center font-bold gap-3 px-3 py-2.5 rounded-lg transition <%= activeMenu === 'devices' ? 'font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30' : 'font-bold text-slate-300 hover:bg-slate-700/50 hover:text-white' %>">
-        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14M5 12a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v4a2 2 0 01-2 2M5 12a2 2 0 00-2 2v4a2 2 0 002 2h14a2 2 0 002-2v-4a2 2 0 00-2-2m-2-4h.01M17 16h.01"/></svg>
+        <i data-lucide="server" class="w-5 h-5 shrink-0"></i>
         <span>Perangkat Jaringan</span>
       </a>
     <% } %>
     <a href="/assets/validate"
       class="flex items-center font-bold gap-3 px-3 py-2.5 rounded-lg transition <%= activeMenu === 'asset-validate' ? 'font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30' : 'font-bold text-slate-300 hover:bg-slate-700/50 hover:text-white' %>">
-      <i data-lucide="scan-line" class="w-5 h-5 shrink-0"></i>
+      <i data-lucide="scan-qr-code" class="w-5 h-5 shrink-0"></i>
       <span>Validasi QR Aset</span>
     </a>
 
@@ -173,7 +171,7 @@
 
     <% if (can('menu.branches')) { %>
       <a href="/branches" class="flex items-center gap-3 px-3 py-2.5 rounded-lg transition font-bold <%= activeMenu === 'branches' ? 'bg-emerald-500/15 text-emerald-400 font-bold border border-emerald-500/30' : 'text-slate-300 hover:bg-slate-700/50 hover:text-white font-bold' %>">
-        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
+        <i data-lucide="building" class="w-5 h-5 shrink-0"></i>
         <span>Cabang</span>
       </a>
     <% } %>

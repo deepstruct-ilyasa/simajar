@@ -296,7 +296,7 @@
     <div class="px-6 py-4 border-b border-slate-700 flex items-center justify-between">
       <div>
         <h3 class="text-base font-semibold text-emerald-400">
-          <%= can('port.connect') ? 'Konfigurasi Port:' : 'Detail Port:' %> <span id="modal-port-title"></span>
+          <%= can('port.connect') ? 'Konfigurasi :' : 'Detail Port:' %> <span id="modal-port-title"></span>
         </h3>
         <p class="text-[11px] text-slate-400" id="modal-port-subtitle"></p>
       </div>
@@ -472,7 +472,7 @@
     const port = JSON.parse(btn.getAttribute('data-port'));
 
     document.getElementById('modal-port-title').textContent = port.port_name;
-    document.getElementById('modal-port-subtitle').textContent = `Antarmuka: ${port.port_type}`;
+    document.getElementById('modal-port-subtitle').textContent = `Interface: ${port.port_type}`;
     document.getElementById('port-connect-form').action = `/ports/${port.id}/connect`;
 
     const disconnectForm = document.getElementById('port-disconnect-form');

@@ -9,10 +9,9 @@
       <p class="text-xs text-slate-400">Pencatatan keluhan kerusakan perangkat, tindakan perbaikan internal/vendor, status RMA, dan estimasi biaya.</p>
     </div>
     <% if (can('asset.write')) { %>
-      <button type="button" onclick="openModal('modal-new-maintenance')"
+      <button type="button" onclick="openModal('modal-new-maintenance')" title="Catat Service / RMA"
         class="inline-flex items-center justify-center gap-2 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-semibold text-sm px-4 py-2.5 rounded-lg transition shadow-sm cursor-pointer">
         <i data-lucide="plus" class="w-4 h-4"></i>
-        <span>Catat Service / RMA</span>
       </button>
     <% } %>
   </div>

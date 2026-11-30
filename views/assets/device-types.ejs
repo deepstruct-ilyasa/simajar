@@ -9,9 +9,9 @@
       <p class="text-xs text-slate-400">Kelola kategori jenis perangkat jaringan beserta distribusi unit per cabang.</p>
     </div>
     <% if (can('device_type.write')) { %>
-      <button onclick="openModal('modal-add-type')" class="inline-flex items-center justify-center gap-2 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-semibold text-sm px-4 py-2.5 rounded-lg transition shadow-sm cursor-pointer">
+      <button onclick="openModal('modal-add-type')" title="Tambah Jenis Perangkat"
+        class="inline-flex items-center justify-center gap-2 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-semibold text-sm px-4 py-2.5 rounded-lg transition shadow-sm cursor-pointer">
         <i data-lucide="plus" class="w-4 h-4"></i>
-        <span>Tambah Jenis Perangkat</span>
       </button>
     <% } %>
   </div>
