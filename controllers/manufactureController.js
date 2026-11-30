@@ -2,6 +2,32 @@ const db = require('../db');
 const { logAudit } = require('../utils/auditLogger');
 
 // =========================================================
+// HELPER NORMALISASI IKON SVG & WARNA AKSEN TOPOLOGI
+// =========================================================
+function sanitizeAccentColor(rawColor) {
+  const val = String(rawColor || '').trim();
+  return /^#[0-9a-fA-F]{6}$/.test(val) ? val.toLowerCase() : '#64748b';
+}
+
+function normalizeInnerSvg(rawSvg) {
+  if (!rawSvg || !String(rawSvg).trim()) return null;
+  let cleaned = String(rawSvg).trim();
+
+  // Jika user menempelkan tag <svg ...>...</svg> lengkap, ambil bagian dalamnya saja
+  const outerMatch = cleaned.match(/^<svg\b[^>]*>([\s\S]*?)<\/svg>$/i);
+  if (outerMatch) {
+    cleaned = outerMatch[1].trim();
+  }
+
+  // Hapus tag <script> atau atribut event handler berbahaya
+  cleaned = cleaned
+    .replace(/<script\b[\s\S]*?<\/script>/gi, '')
+    .replace(/\son[a-z]+\s*=\s*["'][^"']*["']/gi, '');
+
+  return cleaned || null;
+}
+
+// =========================================================
 // HELPER FILTER HAK AKSES CABANG (UNTUK HITUNGAN UNIT PERANGKAT)
 // =========================================================
 function buildDeviceBranchFilter(req, tableAlias = 'd') {
@@ -73,15 +99,21 @@ exports.indexDeviceTypes = (req, res) => {
 };
 
 exports.storeDeviceType = (req, res) => {
-  const { type_name, is_switch } = req.body;
+  const { type_name, is_switch, topology_accent_color, topology_icon_svg } = req.body;
   const switchFlag = is_switch === '1' ? 1 : 0;
+  const accentColor = sanitizeAccentColor(topology_accent_color);
+  const iconSvg = normalizeInnerSvg(topology_icon_svg);
 
   if (!type_name || !type_name.trim()) {
     return res.redirect('/device-types?error=' + encodeURIComponent('Nama jenis perangkat wajib diisi.'));
   }
 
   try {
-    const info = db.prepare('INSERT INTO device_types (type_name, is_switch) VALUES (?, ?)').run(type_name.trim(), switchFlag);
+    const info = db.prepare(`
+      INSERT INTO device_types (type_name, is_switch, topology_accent_color, topology_icon_svg)
+      VALUES (?, ?, ?, ?)
+    `).run(type_name.trim(), switchFlag, accentColor, iconSvg);
+
     logAudit(req, {
       action: 'CREATE',
       entityType: 'device_type',
@@ -96,15 +128,22 @@ exports.storeDeviceType = (req, res) => {
 
 exports.updateDeviceType = (req, res) => {
   const { id } = req.params;
-  const { type_name, is_switch } = req.body;
+  const { type_name, is_switch, topology_accent_color, topology_icon_svg } = req.body;
   const switchFlag = is_switch === '1' ? 1 : 0;
+  const accentColor = sanitizeAccentColor(topology_accent_color);
+  const iconSvg = normalizeInnerSvg(topology_icon_svg);
 
   if (!type_name || !type_name.trim()) {
     return res.redirect('/device-types?error=' + encodeURIComponent('Nama jenis perangkat wajib diisi.'));
   }
 
   try {
-    db.prepare('UPDATE device_types SET type_name = ?, is_switch = ? WHERE id = ?').run(type_name.trim(), switchFlag, id);
+    db.prepare(`
+      UPDATE device_types
+      SET type_name = ?, is_switch = ?, topology_accent_color = ?, topology_icon_svg = ?
+      WHERE id = ?
+    `).run(type_name.trim(), switchFlag, accentColor, iconSvg, id);
+
     logAudit(req, {
       action: 'UPDATE',
       entityType: 'device_type',

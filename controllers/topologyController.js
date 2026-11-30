@@ -4,9 +4,10 @@ exports.index = (req, res) => {
   const selectedBranchId = req.selectedBranchId || req.query.branch_id || 'all';
   const branches = req.accessibleBranches || db.prepare('SELECT * FROM branches ORDER BY branch_name ASC').all();
 
-  // 1. Ambil daftar perangkat beserta jumlah port aktifnya sesuai Scope Cabang
+  // 1. Ambil daftar perangkat beserta jumlah port aktif & ikon topologinya sesuai Scope Cabang
   let deviceQuery = `
-    SELECT d.*, b.branch_code, b.branch_name, dt.type_name, dt.is_switch,
+    SELECT d.*, b.branch_code, b.branch_name,
+      dt.type_name, dt.is_switch, dt.topology_accent_color, dt.topology_icon_svg,
       (
         SELECT COUNT(*)
         FROM device_ports p
