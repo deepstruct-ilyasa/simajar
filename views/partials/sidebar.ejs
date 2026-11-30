@@ -76,6 +76,7 @@
         <span>Perangkat Jaringan</span>
       </a>
     <% } %>
+
     <a href="/assets/validate"
       class="flex items-center font-bold gap-3 px-3 py-2.5 rounded-lg transition <%= activeMenu === 'asset-validate' ? 'font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30' : 'font-bold text-slate-300 hover:bg-slate-700/50 hover:text-white' %>">
       <i data-lucide="scan-qr-code" class="w-5 h-5 shrink-0"></i>
@@ -163,10 +164,17 @@
       </a>
     <% } %>
 
-    <% if (can('menu.audit-logs') || can('menu.users') || can('menu.branches')) { %>
+    <% if (can('menu.audit-logs') || can('menu.users') || can('menu.branches') || can('menu.devices')) { %>
       <div class="px-3 pt-4 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
         Pengaturan & Sistem
       </div>
+    <% } %>
+
+    <% if (can('menu.devices')) { %>
+      <a href="/faceplates" class="flex items-center font-bold gap-3 px-3 py-2.5 rounded-lg transition <%= activeMenu === 'faceplates' ? 'font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30' : 'font-bold text-slate-300 hover:bg-slate-700/50 hover:text-white' %>">
+        <i data-lucide="notebook-tabs" class="w-5 h-5 shrink-0"></i>
+        <span>Katalog Faceplate</span>
+      </a>
     <% } %>
 
     <% if (can('menu.branches')) { %>

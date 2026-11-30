@@ -3,6 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const { requireAuth, optionalAuth } = require('./middlewares/authMiddleware');
 const branchContext = require('./middlewares/branchContext');
+const faceplateController = require('./controllers/faceplateController');
 
 const uploadDir = path.join(__dirname, 'public', 'uploads');
 if (!fs.existsSync(uploadDir)) {
@@ -11,6 +12,7 @@ if (!fs.existsSync(uploadDir)) {
 
 const authRoutes = require('./routes/authRoutes');
 const deviceRoutes = require('./routes/deviceRoutes');
+const faceplateRoutes = require('./routes/faceplateRoutes');
 const branchRoutes = require('./routes/branchRoutes');
 const topologyRoutes = require('./routes/topologyRoutes');
 const userRoutes = require('./routes/userRoutes');
@@ -82,6 +84,7 @@ app.use((req, res, next) => {
 });
 
 app.use(branchContext);
+app.use(faceplateController.injectFaceplateCatalog);
 
 // 3. Wajib mengarah ke Topology sebagai halaman utama setelah login
 app.get('/', (req, res) => {
@@ -105,6 +108,7 @@ app.post('/set-branch', (req, res) => {
 
 // 5. Protected Application Routes
 app.use('/', deviceRoutes);
+app.use('/', faceplateRoutes);
 app.use('/', branchRoutes);
 app.use('/', topologyRoutes);
 app.use('/', userRoutes);

@@ -59,13 +59,13 @@
   </div>
 
   <!-- =========================================================
-       VISUAL HARDWARE FACEPLATE (MODULAR PARTIAL)
+       VISUAL HARDWARE FACEPLATE (DINAMIS DARI CATALOG)
        ========================================================= -->
   <%
-    const validTemplates = [
-      'rackmount', 'non_rackmount', 'modem_ont',
-      'access_point', 'home_router', 'voip', 'dvr_nvr', 'cctv'
-    ];
+    const validTemplates = (typeof faceplateCatalog !== 'undefined' && Array.isArray(faceplateCatalog) && faceplateCatalog.length > 0)
+      ? faceplateCatalog.map(fp => fp.key)
+      : ['rackmount', 'non_rackmount', 'modem_ont', 'access_point', 'home_router', 'voip', 'dvr_nvr', 'cctv'];
+
     const tpl = validTemplates.includes(device.faceplate_template)
       ? device.faceplate_template
       : 'rackmount';

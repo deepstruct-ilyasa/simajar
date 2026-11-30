@@ -339,14 +339,9 @@
             <select name="faceplate_template" id="add_faceplate_template" onchange="onFaceplateTemplateChange('add')"
               title="Template Visual Sasis Perangkat"
               class="bg-slate-800 border border-emerald-500/40 rounded px-2.5 py-1 text-xs text-emerald-300 font-medium focus:outline-none focus:border-emerald-400">
-              <option value="rackmount">Rackmount</option>
-              <option value="non_rackmount">Non-Rackmount</option>
-              <option value="modem_ont">Modem / ONT</option>
-              <option value="access_point">Access Point</option>
-              <option value="home_router">Home Router</option>
-              <option value="voip">VoIP / IP Phone</option>
-              <option value="dvr_nvr">DVR / NVR</option>
-              <option value="cctv">CCTV / IP Camera</option>
+              <% (typeof faceplateCatalog !== 'undefined' ? faceplateCatalog : []).forEach(fp => { %>
+                <option value="<%= fp.key %>" data-default-layout="<%= fp.defaultLayout %>"><%= fp.label %></option>
+              <% }) %>
             </select>
 
             <select name="port_layout" id="add_port_layout" class="bg-slate-800 border border-slate-600 rounded px-2.5 py-1 text-xs text-slate-200">
@@ -540,14 +535,9 @@
             <select name="faceplate_template" id="edit_faceplate_template" onchange="onFaceplateTemplateChange('edit')"
               title="Template Visual Sasis Perangkat"
               class="bg-slate-800 border border-emerald-500/40 rounded px-2.5 py-1 text-xs text-emerald-300 font-medium focus:outline-none focus:border-emerald-400">
-              <option value="rackmount">Rackmount</option>
-              <option value="non_rackmount">Non-Rackmount</option>
-              <option value="modem_ont">Modem / ONT</option>
-              <option value="access_point">Access Point</option>
-              <option value="home_router">Home Router</option>
-              <option value="voip">VoIP / IP Phone</option>
-              <option value="dvr_nvr">DVR / NVR</option>
-              <option value="cctv">CCTV / IP Camera</option>
+              <% (typeof faceplateCatalog !== 'undefined' ? faceplateCatalog : []).forEach(fp => { %>
+                <option value="<%= fp.key %>" data-default-layout="<%= fp.defaultLayout %>"><%= fp.label %></option>
+              <% }) %>
             </select>
 
             <select name="port_layout" id="edit_port_layout" class="bg-slate-800 border border-slate-600 rounded px-2.5 py-1 text-xs text-slate-200">
@@ -811,21 +801,45 @@
 
   function detectDefaultTemplate(typeName) {
     const t = (typeName || '').toLowerCase();
+    const tplSelect = document.getElementById('add_faceplate_template');
+    const availableKeys = tplSelect
+      ? Array.from(tplSelect.options).map(o => o.value)
+      : [];
+
     if (t.includes('modem') || t.includes('ont') || t.includes('olt')) return 'modem_ont';
     if (t.includes('access point') || t.includes('wireless') || t === 'ap') return 'access_point';
     if (t.includes('voip') || t.includes('phone') || t.includes('telepon')) return 'voip';
     if (t.includes('nvr') || t.includes('dvr')) return 'dvr_nvr';
     if (t.includes('cctv') || t.includes('camera') || t.includes('kamera')) return 'cctv';
+    if ((t.includes('komputer') || t.includes('pc') || t.includes('workstation') || t.includes('cpu')) && availableKeys.includes('komputer')) {
+      return 'komputer';
+    }
+
+    // Cocokkan otomatis dengan custom faceplate key yang relevan dengan nama jenis aset
+    const slugType = t.replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+    const matchedCustom = availableKeys.find(k => k === slugType || slugType.includes(k) || k.includes(slugType));
+    if (matchedCustom) return matchedCustom;
+
     return 'rackmount';
   }
 
   function onFaceplateTemplateChange(prefix) {
-    const tpl = document.getElementById(`${prefix}_faceplate_template`).value;
+    const tplSelect = document.getElementById(`${prefix}_faceplate_template`);
     const layoutSelect = document.getElementById(`${prefix}_port_layout`);
-    if (['non_rackmount', 'modem_ont', 'access_point', 'home_router', 'voip', 'cctv'].includes(tpl)) {
-      layoutSelect.value = '1_row';
-    } else if (tpl === 'rackmount') {
-      layoutSelect.value = '2_row';
+    if (!tplSelect || !layoutSelect) return;
+
+    const selectedOpt = tplSelect.options[tplSelect.selectedIndex];
+    const defaultLayout = selectedOpt ? selectedOpt.getAttribute('data-default-layout') : null;
+
+    if (defaultLayout === '1_row' || defaultLayout === '2_row') {
+      layoutSelect.value = defaultLayout;
+    } else {
+      const tpl = tplSelect.value;
+      if (['non_rackmount', 'modem_ont', 'access_point', 'home_router', 'voip', 'cctv'].includes(tpl)) {
+        layoutSelect.value = '1_row';
+      } else if (tpl === 'rackmount') {
+        layoutSelect.value = '2_row';
+      }
     }
   }
 

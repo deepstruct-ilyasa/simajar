@@ -1,5 +1,12 @@
 const db = require('../db');
 const { logAudit } = require('../utils/auditLogger');
+const { getFaceplateCatalog } = require('../utils/faceplateCatalog');
+
+function resolveValidFaceplate(rawTemplate) {
+  const catalog = getFaceplateCatalog();
+  const validKeys = catalog.map((fp) => fp.key);
+  return validKeys.includes(rawTemplate) ? rawTemplate : 'rackmount';
+}
 
 exports.index = (req, res) => {
   const selectedBranchId = req.selectedBranchId || 'all';
@@ -121,6 +128,7 @@ exports.store = (req, res) => {
   }
 
   const isSwitch = existingAsset.is_switch === 1;
+  const validatedFaceplate = resolveValidFaceplate(faceplate_template);
 
   let newDeviceId;
   const insertTransaction = db.transaction(() => {
@@ -162,7 +170,7 @@ exports.store = (req, res) => {
       existingAsset.serial_number || null,
       room_location || null,
       port_layout || '2_row',
-      faceplate_template || 'rackmount',
+      validatedFaceplate,
       existingAsset.physical_photo || null,
       existingAsset.sn_photo || null
     );
@@ -225,6 +233,7 @@ exports.update = (req, res) => {
   } = req.body;
 
   const isSwitch = existingDevice.is_switch === 1;
+  const validatedFaceplate = resolveValidFaceplate(faceplate_template);
 
   const updateTransaction = db.transaction(() => {
     db.prepare(`
@@ -239,7 +248,7 @@ exports.update = (req, res) => {
       (isSwitch && switch_management === 'Unmanaged') ? null : (ip_address || null),
       room_location || null,
       port_layout || '2_row',
-      faceplate_template || 'rackmount',
+      validatedFaceplate,
       deviceId
     );
 

@@ -12,11 +12,11 @@
     <!-- Identitas Router -->
     <div class="w-32 flex flex-col justify-between border-r border-slate-700/80 pr-4 py-1 shrink-0">
       <div>
-        <div class="text-xs font-bold text-white truncate" title="<%= device.hostname %>">
+        <div class="text-xs font-bold text-zinc-200 truncate" title="<%= device.hostname %>">
           <%= device.hostname %>
         </div>
-        <div class="text-[11px] font-semibold text-emerald-400"><%= device.brand || '' %></div>
-        <div class="text-[11px] text-slate-400 truncate"><%= device.model || '' %></div>
+        <div class="text-[12px] font-bold text-emerald-400"><%= device.brand || '' %></div>
+        <div class="text-[12px] font-bold text-slate-400 truncate"><%= device.model || '' %></div>
       </div>
       <div class="flex items-center gap-2 text-[9px] font-mono text-slate-300 pt-2">
         <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
