@@ -125,8 +125,8 @@
     // =========================================================================
     // HELPER GLOBAL POPUP NOTIFIKASI & KONFIRMASI
     // =========================================================================
-    let _globalFeedbackOnClose = null;
-    let _globalConfirmCallback = null;
+    var _globalFeedbackOnClose = window._globalFeedbackOnClose || null;
+    var _globalConfirmCallback = window._globalConfirmCallback || null;
 
     window.showAppAlert = function (type, title, message, options = {}) {
       const modal = document.getElementById('global-feedback-modal');
@@ -271,7 +271,7 @@
     }
 
     // =========================================================================
-    // SMOOTH SIDEBAR NAVIGATION (PJAX — PINDAH MENU TANPA RELOAD SIDEBAR)
+    // SMOOTH SIDEBAR NAVIGATION (PJAX — PINDAH MENU & GANTI CABANG TANPA RELOAD)
     // =========================================================================
     (function initSmoothSidebarNavigation() {
       const sidebar = document.getElementById('sidebar');
@@ -300,7 +300,7 @@
           }
         });
 
-        // Sinkronkan state dropdown Manufactures
+        // Sinkronkan state dropdown Katalog Perangkat
         const masterPaths = ['/device-types', '/brands', '/device-models'];
         const isMaster = masterPaths.includes(targetPathname);
         const masterMenu = document.getElementById('master-dropdown-menu');
@@ -353,7 +353,7 @@
           return;
         }
 
-        // Batalkan request navigasi sebelumnya jika user klik menu lain sebelum selesai loading
+        // Batalkan request navigasi sebelumnya jika user klik menu/cabang lain sebelum selesai loading
         if (activeNavController) {
           activeNavController.abort();
         }
@@ -388,9 +388,19 @@
             try { window._onPageCleanup(); } catch (_) {}
             window._onPageCleanup = null;
           }
+          if (window._activeTopologyNetwork && typeof window._activeTopologyNetwork.destroy === 'function') {
+            try { window._activeTopologyNetwork.destroy(); } catch (_) {}
+            window._activeTopologyNetwork = null;
+          }
 
           // Pastikan tidak ada overflow-hidden tertinggal dari modal halaman sebelumnya
           document.body.classList.remove('overflow-hidden');
+
+          // Swap modal spesifik halaman di luar #app-main-wrapper jika ada
+          document.querySelectorAll('body > div[id^="modal-"]').forEach((el) => el.remove());
+          doc.querySelectorAll('body > div[id^="modal-"]').forEach((modalEl) => {
+            document.body.appendChild(modalEl.cloneNode(true));
+          });
 
           // Swap hanya konten di dalam #app-main-wrapper (sidebar & foto profil tetap diam)
           document.title = doc.title;
@@ -419,6 +429,14 @@
           window.location.href = url;
         }
       }
+
+      // Ekspos fungsi navigasi PJAX ke window agar bisa dipakai oleh sidebar & topologi
+      window.pjaxNavigate = function (url, options = true) {
+        const shouldPush = typeof options === 'object'
+          ? options.pushState !== false
+          : Boolean(options);
+        return navigateWithoutReload(url, shouldPush);
+      };
 
       sidebar.addEventListener('click', (e) => {
         const link = e.target.closest('a[href]');
