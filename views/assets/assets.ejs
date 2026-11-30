@@ -900,6 +900,7 @@
 <script src="/js/qrcode.min.js"></script>
 
 <script>
+(() => {
   const allAssetBrands = <%- JSON.stringify(typeof brands !== 'undefined' ? brands : []) %>;
   const allAssetModels = <%- JSON.stringify(typeof models !== 'undefined' ? models : []) %>;
   const ORG_NAME_FOR_STICKER = <%- JSON.stringify(settings.organization_name || 'IT ASSET') %>;
@@ -910,6 +911,26 @@
   const selectedAssetsMap = new Map();
   let preparedStickersList = [];
   let currentEditingAssetId = null;
+
+  const ASSET_STATE_KEY = 'netmgmt_assets_table_state';
+  let assetState = { page: 1, perPage: 8, status: 'all', search: '' };
+
+  const duplicateState = {
+    add: { asset_code: false, serial_number: false, mac_address: false },
+    edit: { serial_number: false, mac_address: false }
+  };
+  const conflictCacheMap = new Map();
+
+  const MAX_ASSET_PHOTO_BYTES = 2 * 1024 * 1024; // 2.00 MB (2.097.152 bytes)
+  const SAFE_TARGET_MAX_BYTES = Math.floor(1.98 * 1024 * 1024); // ~1.98 MB
+  const PREFERRED_MIN_BYTES = Math.floor(1.6 * 1024 * 1024); // ~1.60 MB
+
+  const LABEL_PRESETS = {
+    '58x32': { widthMm: 58, heightMm: 32, qrMm: 18, codePt: 6, textPt: 6, metaPt: 5.5, scalePreview: 1.35 },
+    '50x30': { widthMm: 50, heightMm: 30, qrMm: 16, codePt: 6, textPt: 5.3, metaPt: 5, scalePreview: 1.45 },
+    '60x40': { widthMm: 60, heightMm: 40, qrMm: 22, codePt: 7.8, textPt: 6.8, metaPt: 6.2, scalePreview: 1.3 },
+    '80x50': { widthMm: 80, heightMm: 50, qrMm: 28, codePt: 9.5, textPt: 8.2, metaPt: 7.5, scalePreview: 1.15 }
+  };
 
   function setButtonLoading(btn, text = 'Memproses...') {
     if (!btn || btn.dataset.isLoading === 'true') return;
@@ -995,7 +1016,6 @@
     onAssetDeviceTypeChange('add_asset', matchedBrandId, matchedModelId);
     openModal('modal-add-asset');
 
-    // Langsung cek duplikat SN prefill dari temuan audit
     const snInput = document.getElementById('add_asset_sn');
     const snErr = document.getElementById('err_add_asset_sn');
     if (snInput && snInput.value.trim() && snErr) {
@@ -1011,13 +1031,6 @@
   // =========================================================
   // DETEKSI DUPLIKAT REAL-TIME PADA FORM TAMBAH & EDIT ASET
   // =========================================================
-  const duplicateState = {
-    add: { asset_code: false, serial_number: false, mac_address: false },
-    edit: { serial_number: false, mac_address: false }
-  };
-
-  const conflictCacheMap = new Map();
-
   function openConflictAssetPreviewModal(conflictKey) {
     const c = conflictCacheMap.get(conflictKey);
     if (!c) return;
@@ -1181,10 +1194,6 @@
   // =========================================================
   // AUTO-COMPRESS FOTO LAMPIRAN ASET JIKA MELEBIHI 2 MB
   // =========================================================
-  const MAX_ASSET_PHOTO_BYTES = 2 * 1024 * 1024; // 2.00 MB (2.097.152 bytes)
-  const SAFE_TARGET_MAX_BYTES = Math.floor(1.98 * 1024 * 1024); // ~1.98 MB (aman di bawah 2 MB)
-  const PREFERRED_MIN_BYTES = Math.floor(1.6 * 1024 * 1024); // ~1.60 MB (jaga kualitas tetap tinggi)
-
   async function compressImageToLimit(file, maxBytes = SAFE_TARGET_MAX_BYTES) {
     if (!file || !file.type.startsWith('image/') || file.size <= MAX_ASSET_PHOTO_BYTES) {
       return file;
@@ -1308,23 +1317,6 @@
         }
       });
     });
-  }
-
-  function initAssetsPage() {
-    bindFormLoadingStates();
-    onAssetDeviceTypeChange('add_asset');
-    loadAssetState();
-    renderAssetsTable();
-    bindDuplicateCheckers();
-    autoSelectPrefillTaxonomy();
-    triggerFlashPopupModal();
-    bindAutoCompressToAssetFileInputs();
-  }
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initAssetsPage);
-  } else {
-    initAssetsPage();
   }
 
   // =========================================================
@@ -1503,9 +1495,6 @@
   // =========================================================
   // TABEL, FILTER STATUS, SEARCH & PAGINATION
   // =========================================================
-  const ASSET_STATE_KEY = 'netmgmt_assets_table_state';
-  let assetState = { page: 1, perPage: 8, status: 'all', search: '' };
-
   function loadAssetState() {
     const selectEl = document.getElementById('asset-per-page');
     const searchEl = document.getElementById('asset-search-input');
@@ -1840,13 +1829,6 @@
   // =========================================================
   // STIKER LABEL QR CODE (SATUAN & MASSAL - WYSIWYG)
   // =========================================================
-  const LABEL_PRESETS = {
-    '58x32': { widthMm: 58, heightMm: 32, qrMm: 18, codePt: 6, textPt: 6, metaPt: 5.5, scalePreview: 1.35 },
-    '50x30': { widthMm: 50, heightMm: 30, qrMm: 16, codePt: 6, textPt: 5.3, metaPt: 5, scalePreview: 1.45 },
-    '60x40': { widthMm: 60, heightMm: 40, qrMm: 22, codePt: 7.8, textPt: 6.8, metaPt: 6.2, scalePreview: 1.3 },
-    '80x50': { widthMm: 80, heightMm: 50, qrMm: 28, codePt: 9.5, textPt: 8.2, metaPt: 7.5, scalePreview: 1.15 }
-  };
-
   function escapeHtml(str) {
     return String(str || '')
       .replace(/&/g, '&amp;')
@@ -2109,6 +2091,45 @@
     `);
     win.document.close();
   }
+
+  // Ekspos fungsi handler inline HTML ke window agar aman untuk navigasi SPA
+  window.openBulkQrLabelModal = openBulkQrLabelModal;
+  window.openAddAssetModal = openAddAssetModal;
+  window.setAssetStatusFilter = setAssetStatusFilter;
+  window.onAssetSearch = onAssetSearch;
+  window.changeAssetPerPage = changeAssetPerPage;
+  window.toggleSelectAllVisible = toggleSelectAllVisible;
+  window.onAssetCheckboxChange = onAssetCheckboxChange;
+  window.openSingleQrLabelModal = openSingleQrLabelModal;
+  window.openEditAssetModal = openEditAssetModal;
+  window.openDeleteAssetModal = openDeleteAssetModal;
+  window.toggleAssetCodeInput = toggleAssetCodeInput;
+  window.onAssetDeviceTypeChange = onAssetDeviceTypeChange;
+  window.onAssetBrandChange = onAssetBrandChange;
+  window.zoomEditPhoto = zoomEditPhoto;
+  window.toggleZoomEditPhotoDeleteConfirm = toggleZoomEditPhotoDeleteConfirm;
+  window.stageDeleteEditPhoto = stageDeleteEditPhoto;
+  window.renderStickerPreviewList = renderStickerPreviewList;
+  window.printAllPreparedStickers = printAllPreparedStickers;
+  window.openConflictAssetPreviewModal = openConflictAssetPreviewModal;
+
+  function initAssetsPage() {
+    bindFormLoadingStates();
+    onAssetDeviceTypeChange('add_asset');
+    loadAssetState();
+    renderAssetsTable();
+    bindDuplicateCheckers();
+    autoSelectPrefillTaxonomy();
+    triggerFlashPopupModal();
+    bindAutoCompressToAssetFileInputs();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initAssetsPage);
+  } else {
+    initAssetsPage();
+  }
+})();
 </script>
 
 <%- include('../partials/footer') %>
