@@ -13,3 +13,7 @@ public/uploads/*
 # Foto profil user (sisakan folder kosongnya saja, favicon.ico tetap aman)
 public/img/profile/*
 !public/img/profile/.gitkeep
+
+# Arsip backup dan file restore/upload
+backups/
+!backups/.gitkeep
