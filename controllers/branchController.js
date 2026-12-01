@@ -6,7 +6,8 @@ exports.index = (req, res) => {
   let query = `
     SELECT b.*, COUNT(d.id) as device_count
     FROM branches b
-    LEFT JOIN devices d ON d.branch_id = b.id
+    LEFT JOIN assets a ON a.branch_id = b.id
+    LEFT JOIN devices d ON d.asset_id = a.id
   `;
   const params = [];
 
@@ -75,9 +76,9 @@ exports.update = (req, res) => {
 };
 
 exports.destroy = (req, res) => {
-  const usage = db.prepare('SELECT COUNT(*) as total FROM devices WHERE branch_id = ?').get(req.params.id);
+  const usage = db.prepare('SELECT COUNT(*) as total FROM assets WHERE branch_id = ?').get(req.params.id);
   if (usage.total > 0) {
-    return res.redirect('/branches?error=' + encodeURIComponent(`Tidak bisa dihapus! Masih ada ${usage.total} perangkat terdaftar di cabang ini.`));
+    return res.redirect('/branches?error=' + encodeURIComponent(`Tidak bisa dihapus! Masih ada ${usage.total} unit aset terdaftar di cabang ini.`));
   }
 
   const target = db.prepare('SELECT branch_code, branch_name FROM branches WHERE id = ?').get(req.params.id);
