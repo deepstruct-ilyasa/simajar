@@ -91,16 +91,16 @@
       <form action="/branches" method="POST" data-simajar-loading class="p-6 space-y-4 text-sm">
         <div>
           <label class="block text-slate-300 mb-1">Kode Cabang *</label>
-          <input type="text" name="branch_code" placeholder="Contoh: RS-KLT / CAB-02" required class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white uppercase focus:outline-none focus:border-emerald-400">
+          <input type="text" name="branch_code" placeholder="Contoh: RS-KLT / CAB-02" required class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white uppercase dark:focus:outline-none dark:focus:border-emerald-400">
           <p class="text-[11px] text-slate-400 mt-1">Digunakan sebagai prefix penamaan perangkat & label.</p>
         </div>
         <div>
           <label class="block text-slate-300 mb-1">Nama Cabang *</label>
-          <input type="text" name="branch_name" placeholder="Contoh: RSU Cabang Klaten" required class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-emerald-400">
+          <input type="text" name="branch_name" placeholder="Contoh: RSU Cabang Klaten" required class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white dark:focus:outline-none dark:focus:border-emerald-400">
         </div>
         <div>
           <label class="block text-slate-300 mb-1">Alamat Lengkap</label>
-          <textarea name="address" rows="2" placeholder="Jl. Raya..." class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-emerald-400"></textarea>
+          <textarea name="address" rows="2" placeholder="Jl. Raya..." class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white dark:focus:outline-none dark:focus:border-emerald-400"></textarea>
         </div>
         <div class="pt-2 flex justify-end gap-3">
           <button type="button" onclick="closeModal('modal-add-branch')" class="px-4 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200">Batal</button>
@@ -124,15 +124,15 @@
       <form id="edit-branch-form" method="POST" data-simajar-loading class="p-6 space-y-4 text-sm">
         <div>
           <label class="block text-slate-300 mb-1">Kode Cabang *</label>
-          <input type="text" name="branch_code" id="edit-branch-code" required class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white uppercase focus:outline-none focus:border-emerald-400">
+          <input type="text" name="branch_code" id="edit-branch-code" required class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white uppercase dark:focus:outline-none dark:focus:border-emerald-400">
         </div>
         <div>
           <label class="block text-slate-300 mb-1">Nama Cabang *</label>
-          <input type="text" name="branch_name" id="edit-branch-name" required class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-emerald-400">
+          <input type="text" name="branch_name" id="edit-branch-name" required class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white dark:focus:outline-none dark:focus:border-emerald-400">
         </div>
         <div>
           <label class="block text-slate-300 mb-1">Alamat Lengkap</label>
-          <textarea name="address" id="edit-branch-address" rows="2" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-emerald-400"></textarea>
+          <textarea name="address" id="edit-branch-address" rows="2" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white dark:focus:outline-none dark:focus:border-emerald-400"></textarea>
         </div>
         <div class="pt-2 flex justify-end gap-3">
           <button type="button" onclick="closeModal('modal-edit-branch')" class="px-4 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200">Batal</button>

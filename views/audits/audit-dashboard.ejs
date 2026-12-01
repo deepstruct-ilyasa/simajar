@@ -51,7 +51,7 @@
 
         <!-- 1. Dropdown Cabang (Opsi "Semua Cabang" hanya tampil jika cabang yang diizinkan > 1) -->
         <select name="branch_id" onchange="submitAuditDashboardFilter()"
-          class="w-full sm:w-auto bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-emerald-400 cursor-pointer disabled:opacity-60 disabled:cursor-wait">
+          class="w-full sm:w-auto bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white dark:focus:outline-none dark:focus:border-emerald-400 cursor-pointer disabled:opacity-60 disabled:cursor-wait">
           <% if (branches && branches.length > 1) { %>
             <option value="all" <%= selectedBranchId === 'all' ? 'selected' : '' %>>Semua Cabang</option>
           <% } %>
@@ -68,7 +68,7 @@
 
         <!-- 2. Dropdown Mode Rekapitulasi -->
         <select name="mode" onchange="submitAuditDashboardFilter()"
-          class="w-full sm:w-auto bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 font-semibold focus:outline-none focus:border-emerald-400 cursor-pointer disabled:opacity-60 disabled:cursor-wait">
+          class="w-full sm:w-auto bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 font-semibold dark:focus:outline-none dark:focus:border-emerald-400 cursor-pointer disabled:opacity-60 disabled:cursor-wait">
           <option value="year" <%= filterMode === 'year' ? 'selected' : '' %>>Per Tahun</option>
           <option value="month" <%= filterMode === 'month' ? 'selected' : '' %>>Per Bulan</option>
           <option value="session" <%= filterMode === 'session' ? 'selected' : '' %>>Per Sesi</option>
@@ -77,7 +77,7 @@
         <% if (filterMode === 'session') { %>
           <!-- 3A. Dropdown Pilih Sesi Audit -->
           <select name="session_id" onchange="submitAuditDashboardFilter()"
-            class="w-full sm:w-auto sm:max-w-xs bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-emerald-400 cursor-pointer disabled:opacity-60 disabled:cursor-wait">
+            class="w-full sm:w-auto sm:max-w-xs bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white dark:focus:outline-none dark:focus:border-emerald-400 cursor-pointer disabled:opacity-60 disabled:cursor-wait">
             <% if (!availableSessions || availableSessions.length === 0) { %>
               <option value="">-- Tidak ada sesi audit --</option>
             <% } else { %>
@@ -101,7 +101,7 @@
           <!-- 3B. Dropdown Bulan (Khusus Mode Per Bulan) -->
           <% if (filterMode === 'month') { %>
             <select name="month" onchange="submitAuditDashboardFilter()"
-              class="w-full sm:w-auto bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-emerald-400 cursor-pointer disabled:opacity-60 disabled:cursor-wait">
+              class="w-full sm:w-auto bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white dark:focus:outline-none dark:focus:border-emerald-400 cursor-pointer disabled:opacity-60 disabled:cursor-wait">
               <% monthNamesFull.forEach(m => { %>
                 <option value="<%= m.val %>" <%= selectedMonth === m.val ? 'selected' : '' %>><%= m.label %></option>
               <% }) %>
@@ -110,7 +110,7 @@
 
           <!-- Dropdown Tahun -->
           <select name="year" onchange="submitAuditDashboardFilter()"
-            class="w-full sm:w-auto bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-emerald-400 cursor-pointer disabled:opacity-60 disabled:cursor-wait">
+            class="w-full sm:w-auto bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white dark:focus:outline-none dark:focus:border-emerald-400 cursor-pointer disabled:opacity-60 disabled:cursor-wait">
             <% const curYr = new Date().getFullYear(); %>
             <% [curYr, curYr - 1, curYr - 2].forEach(y => { %>
               <option value="<%= y %>" <%= String(selectedYear) === String(y) ? 'selected' : '' %>><%= y %></option>

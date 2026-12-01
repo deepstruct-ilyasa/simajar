@@ -35,7 +35,7 @@
           <input type="text" id="device-search-input"
             placeholder="Cari hostname, kode aset, cabang, IP, brand..."
             oninput="handleSearchChange()"
-            class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-lg pl-9 pr-8 py-2 text-xs text-slate-800 dark:text-white placeholder-slate-400 focus:outline-none focus:border-emerald-500 dark:focus:border-emerald-400 transition shadow-2xs">
+            class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-lg pl-9 pr-8 py-2 text-xs text-slate-800 dark:text-white placeholder-slate-400 dark:focus:outline-none dark:focus:border-emerald-500 dark:dark:focus:border-emerald-400 transition shadow-2xs">
           <button type="button" id="clear-search-btn" onclick="clearDeviceSearch()"
             title="Hapus pencarian"
             class="hidden text-slate-400 hover:text-slate-700 dark:hover:text-white absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer">
@@ -45,7 +45,7 @@
         <div class="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-400 shrink-0">
           <select id="devices-per-page" onchange="handlePerPageChange()"
             aria-label="Jumlah data per halaman"
-            class="bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-lg px-0.5 py-2 text-slate-800 dark:text-white font-medium focus:outline-none focus:border-emerald-500 dark:focus:border-emerald-400 cursor-pointer shadow-2xs">
+            class="bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-lg px-0.5 py-2 text-slate-800 dark:text-white font-medium dark:focus:outline-none dark:focus:border-emerald-500 dark:dark:focus:border-emerald-400 cursor-pointer shadow-2xs">
             <option value="8" selected>8</option>
             <option value="25">25</option>
             <option value="50">50</option>
@@ -272,7 +272,7 @@
               placeholder="Ketik kode aset, jenis, merk/model, cabang, atau SN..."
               onfocus="openSpareAssetDropdown()"
               oninput="filterSpareAssetOptions(this.value)"
-              class="w-full bg-slate-900 border border-slate-600 rounded-lg pl-8 pr-14 py-2 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-emerald-400 transition">
+              class="w-full bg-slate-900 border border-slate-600 rounded-lg pl-8 pr-14 py-2 text-xs text-white placeholder-slate-400 dark:focus:outline-none dark:focus:border-emerald-400 transition">
 
             <button type="button" id="clear-spare-asset-btn" onclick="clearSelectedSpareAsset()"
               title="Hapus pilihan aset"
@@ -293,7 +293,7 @@
         </div>
 
         <!-- Ringkasan Spesifikasi Fisik Otomatis dari Master Assets -->
-        <div id="add_asset_spec_card" class="hidden bg-slate-900/90 border border-slate-700 rounded-lg p-3 grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+        <div id="add_asset_spec_card" class="hidden bg-slate-900 dark:bg-slate-900 border border-slate-700 rounded-lg p-3 grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
           <div>
             <span class="text-[10px] text-slate-400 block uppercase">Cabang</span>
             <span id="spec_branch" class="text-slate-200 font-semibold">-</span>
@@ -317,15 +317,15 @@
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div>
           <label class="block text-slate-300 text-xs mb-1">Nama / Hostname *</label>
-          <input type="text" name="hostname" placeholder="RSB-IGD-SW-01" required class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-emerald-400">
+          <input type="text" name="hostname" placeholder="RSB-IGD-SW-01" required class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white text-xs dark:focus:outline-none dark:focus:border-emerald-400">
         </div>
         <div>
           <label class="block text-slate-300 text-xs mb-1">Lokasi Ruangan</label>
-          <input type="text" name="room_location" placeholder="Ruang Server Lt.2" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-emerald-400">
+          <input type="text" name="room_location" placeholder="Ruang Server Lt.2" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white text-xs dark:focus:outline-none dark:focus:border-emerald-400">
         </div>
         <div>
           <label class="block text-slate-300 text-xs mb-1">IP Address</label>
-          <input type="text" name="ip_address" id="add_ip_address" placeholder="10.10.1.2" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-emerald-400">
+          <input type="text" name="ip_address" id="add_ip_address" placeholder="10.10.1.2" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white text-xs dark:focus:outline-none dark:focus:border-emerald-400">
         </div>
       </div>
 
@@ -421,14 +421,14 @@
       <!-- Info Port & Opsi Sinkronisasi dari Master Model -->
       <div class="bg-slate-900/60 border border-slate-700 rounded-lg p-3.5 space-y-2 text-xs">
         <div class="flex items-center justify-between">
-          <span class="font-semibold text-slate-300 uppercase tracking-wider">Spesifikasi Teknis & Port (Master Model)</span>
+          <span class="font-semibold text-slate-300 uppercase tracking-wider">Spesifikasi Teknis & Port</span>
           <a href="/device-models" class="text-[11px] text-sky-400 hover:underline">Edit di Master Model &rarr;</a>
         </div>
-        <div id="edit_switch_spec_row" class="hidden text-amber-300 font-medium">
+        <div id="edit_switch_spec_row" class="hidden text-amber-500 dark:text-amber-300 font-medium">
           Tipe Switch: <span id="edit_switch_spec_info">-</span>
         </div>
         <div id="edit_ports_summary" class="text-emerald-300 font-medium">-</div>
-        <label class="flex items-center gap-2 pt-2 border-t border-slate-800 text-amber-300 cursor-pointer">
+        <label class="flex items-center gap-2 pt-2 border-t border-slate-800 text-amber-500 dark:text-amber-300 cursor-pointer">
           <input type="checkbox" name="resync_from_model" id="edit_resync_from_model" value="1" class="rounded bg-slate-800 border-slate-600 text-emerald-500">
           <span>Sinkronkan ulang jumlah port & faceplate mengikuti Master Model terbaru</span>
         </label>

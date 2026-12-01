@@ -9,7 +9,7 @@
       <div class="relative w-28 h-28 mx-auto group">
         <% if (profileUser.profile_photo) { %>
           <button type="button" onclick="openPhotoLightboxModal()" title="Klik untuk memperbesar, mengunduh, atau menghapus foto"
-            class="relative w-28 h-28 rounded-2xl overflow-hidden border-2 border-emerald-500/50 shadow-md block cursor-pointer focus:outline-none focus:ring-2 focus:ring-emerald-400">
+            class="relative w-28 h-28 rounded-2xl overflow-hidden border-2 border-emerald-500/50 shadow-md block cursor-pointer dark:focus:outline-none dark:focus:ring-2 dark:focus:ring-emerald-400">
             <img id="avatar-preview-img" src="<%= profileUser.profile_photo %>?v=<%= Date.now() %>" alt="<%= profileUser.full_name %>"
               class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200">
             <div class="absolute inset-0 bg-slate-950/55 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-1 text-white">
@@ -76,7 +76,7 @@
           <div>
             <label for="full_name" class="block text-slate-300 font-medium mb-1.5">Nama Lengkap</label>
             <input type="text" id="full_name" name="full_name" value="<%= profileUser.full_name %>"
-              class="w-full bg-slate-900 border border-slate-600 rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-emerald-400">
+              class="w-full bg-slate-900 border border-slate-600 rounded-xl px-3.5 py-2.5 text-white dark:focus:outline-none dark:focus:border-emerald-400">
           </div>
         </div>
 
@@ -147,7 +147,7 @@
             <label for="current_password" class="block text-slate-300 font-medium mb-1.5">Password Saat Ini</label>
             <div class="relative">
               <input type="password" id="current_password" name="current_password" placeholder="Masukkan password lama"
-                class="w-full bg-slate-900 border border-slate-600 rounded-xl pl-3.5 pr-10 py-2.5 text-white focus:outline-none focus:border-sky-400">
+                class="w-full bg-slate-900 border border-slate-600 rounded-xl pl-3.5 pr-10 py-2.5 text-white dark:focus:outline-none dark:focus:border-sky-400">
               <button type="button" onclick="togglePwdField('current_password')"
                 class="text-slate-400 hover:text-white absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer">
                 <i data-lucide="eye" class="w-4 h-4"></i>
@@ -160,7 +160,7 @@
               <label for="new_password" class="block text-slate-300 font-medium mb-1.5">Password Baru</label>
               <div class="relative">
                 <input type="password" id="new_password" name="new_password" placeholder="Minimal 6 karakter"
-                  class="w-full bg-slate-900 border border-slate-600 rounded-xl pl-3.5 pr-10 py-2.5 text-white focus:outline-none focus:border-sky-400">
+                  class="w-full bg-slate-900 border border-slate-600 rounded-xl pl-3.5 pr-10 py-2.5 text-white dark:focus:outline-none dark:focus:border-sky-400">
                 <button type="button" onclick="togglePwdField('new_password')"
                   class="text-slate-400 hover:text-white absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer">
                   <i data-lucide="eye" class="w-4 h-4"></i>
@@ -172,7 +172,7 @@
               <label for="confirm_password" class="block text-slate-300 font-medium mb-1.5">Konfirmasi Password Baru</label>
               <div class="relative">
                 <input type="password" id="confirm_password" name="confirm_password" placeholder="Ulangi password baru"
-                  class="w-full bg-slate-900 border border-slate-600 rounded-xl pl-3.5 pr-10 py-2.5 text-white focus:outline-none focus:border-sky-400">
+                  class="w-full bg-slate-900 border border-slate-600 rounded-xl pl-3.5 pr-10 py-2.5 text-white dark:focus:outline-none dark:focus:border-sky-400">
                 <button type="button" onclick="togglePwdField('confirm_password')"
                   class="text-slate-400 hover:text-white absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer">
                   <i data-lucide="eye" class="w-4 h-4"></i>

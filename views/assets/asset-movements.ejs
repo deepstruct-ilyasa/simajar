@@ -86,9 +86,9 @@
           <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
           <input type="text" id="mov-search-input" oninput="onMovSearch(this.value)"
             placeholder="Cari kode aset, SN, cabang, lokasi, petugas..."
-            class="w-full bg-slate-900 border border-slate-600 rounded-lg pl-9 pr-3 py-2 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-emerald-400">
+            class="w-full bg-slate-900 border border-slate-600 rounded-lg pl-9 pr-3 py-2 text-xs text-white placeholder-slate-400 dark:focus:outline-none dark:focus:border-emerald-400">
         </div>
-        <select id="mov-per-page" onchange="changeMovPerPage(this.value)" class="bg-slate-900 border border-slate-600 rounded-lg px-2 py-2 text-xs text-white focus:outline-none focus:border-emerald-400">
+        <select id="mov-per-page" onchange="changeMovPerPage(this.value)" class="bg-slate-900 border border-slate-600 rounded-lg px-2 py-2 text-xs text-white dark:focus:outline-none dark:focus:border-emerald-400">
           <option value="8">8</option>
           <option value="25">25</option>
           <option value="50">50</option>
@@ -231,7 +231,7 @@
                 placeholder="Ketik cabang, kode aset, perangkat, atau SN..."
                 onfocus="openAccessibleAssetDropdown()"
                 oninput="filterAccessibleAssetOptions(this.value)"
-                class="w-full bg-slate-900 border border-slate-600 rounded-lg pl-8 pr-14 py-2 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-emerald-400 transition">
+                class="w-full bg-slate-900 border border-slate-600 rounded-lg pl-8 pr-14 py-2 text-xs text-white placeholder-slate-400 dark:focus:outline-none dark:focus:border-emerald-400 transition">
 
               <button type="button" id="clear-accessible-asset-btn" onclick="clearSelectedAccessibleAsset()"
                 title="Hapus pilihan aset"
@@ -255,7 +255,7 @@
         <div class="grid grid-cols-2 gap-2.5 sm:gap-3">
           <div>
             <label class="block text-slate-300 text-xs mb-1">Jenis Mutasi *</label>
-            <select name="movement_type" required class="w-full bg-slate-900 border border-slate-600 rounded-lg px-2.5 py-2 text-white text-xs focus:outline-none focus:border-emerald-400">
+            <select name="movement_type" required class="w-full bg-slate-900 border border-slate-600 rounded-lg px-2.5 py-2 text-white text-xs dark:focus:outline-none dark:focus:border-emerald-400">
               <option value="MUTASI_CABANG">Mutasi Cabang / Lokasi</option>
               <option value="DISMANTLE">Dismantle (Tarik ke Gudang)</option>
               <option value="DISPOSAL">Disposal (Afkir / Hapus Buku)</option>
@@ -263,7 +263,7 @@
           </div>
           <div>
             <label class="block text-slate-300 text-xs mb-1">Cabang Tujuan *</label>
-            <select name="to_branch_id" required class="w-full bg-slate-900 border border-slate-600 rounded-lg px-2.5 py-2 text-white text-xs focus:outline-none focus:border-emerald-400">
+            <select name="to_branch_id" required class="w-full bg-slate-900 border border-slate-600 rounded-lg px-2.5 py-2 text-white text-xs dark:focus:outline-none dark:focus:border-emerald-400">
               <% (typeof allBranches !== 'undefined' ? allBranches : branches).forEach(b => { %>
                 <option value="<%= b.id %>">[<%= b.branch_code %>] <%= b.branch_name %></option>
               <% }) %>
@@ -274,13 +274,13 @@
         <div>
           <label class="block text-slate-300 text-xs mb-1">Lokasi / Ruangan Tujuan *</label>
           <input type="text" name="to_location" required placeholder="Contoh: Ruang Server Lt.2 / Gudang IT"
-            class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-emerald-400">
+            class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white text-xs dark:focus:outline-none dark:focus:border-emerald-400">
         </div>
 
         <div>
           <label class="block text-slate-300 text-xs mb-1">Keterangan / Alasan Mutasi</label>
           <textarea name="notes" rows="2" placeholder="Contoh: Penggantian switch core lantai 1"
-            class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-emerald-400"></textarea>
+            class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white text-xs dark:focus:outline-none dark:focus:border-emerald-400"></textarea>
         </div>
       </div>
 

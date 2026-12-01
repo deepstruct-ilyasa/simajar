@@ -20,7 +20,7 @@
         <label for="branch_filter" class="text-slate-500 dark:text-slate-400 font-medium shrink-0">Cabang:</label>
         <select id="branch_filter" name="branch_id"
           onchange="syncBranchFromTopology(this.value)"
-          class="w-full sm:w-auto max-w-full min-w-0 flex-1 truncate bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-1.5 text-slate-800 dark:text-white focus:outline-none focus:border-emerald-500">
+          class="w-full sm:w-auto max-w-full min-w-0 flex-1 truncate bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-1.5 text-slate-800 dark:text-white dark:focus:outline-none dark:focus:border-emerald-500">
           <% if (branches.length > 1) { %>
             <option value="all" <%= selectedBranchId === 'all' ? 'selected' : '' %>>Semua Cabang</option>
           <% } %>

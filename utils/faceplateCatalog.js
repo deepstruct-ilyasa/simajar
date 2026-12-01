@@ -88,6 +88,16 @@ const BUILTIN_FACEPLATE_META = {
     sampleBrand: 'Hikvision',
     sampleModel: 'DS-2CD1023G0E-I',
     isPoe: 1
+  },
+  server_voip: {
+    label: 'Server VoIP',
+    category: 'Voice',
+    description: 'Template faceplate custom Gateway VoIP.',
+    defaultLayout: '1_row',
+    rj45Count: 3,
+    sampleBrand: 'Generic',
+    sampleModel: 'Gateway VoIP',
+    isPoe: 0
   }
 };
 
@@ -257,7 +267,9 @@ function getFaceplateCatalog() {
   if (!fs.existsSync(FACEPLATES_DIR)) return [];
 
   const customMeta = readCustomMeta();
-  const files = fs.readdirSync(FACEPLATES_DIR).filter((f) => f.endsWith('.ejs'));
+  const files = fs.readdirSync(FACEPLATES_DIR).filter(
+    (f) => f.endsWith('.ejs') && f !== 'faceplates.ejs'
+  );
   const builtinKeys = Object.keys(BUILTIN_FACEPLATE_META);
 
   files.sort((a, b) => {
@@ -323,8 +335,8 @@ function saveCustomFaceplate(payload, isEdit = false) {
   if (!key || key.length < 2) {
     throw new Error('Key / nama file faceplate minimal 2 karakter (huruf kecil, angka, atau underscore).');
   }
-  if (BUILTIN_FACEPLATE_META[key]) {
-    throw new Error(`Key "${key}" adalah template bawaan sistem dan tidak dapat ditimpa.`);
+  if (key === 'faceplates' || BUILTIN_FACEPLATE_META[key]) {
+    throw new Error(`Key "${key}" dicadangkan atau merupakan template bawaan sistem dan tidak dapat ditimpa.`);
   }
 
   const label = String(payload.label || '').trim();
@@ -383,7 +395,7 @@ function saveCustomFaceplate(payload, isEdit = false) {
 
 function deleteCustomFaceplate(rawKey) {
   const key = sanitizeTemplateKey(rawKey);
-  if (!key || BUILTIN_FACEPLATE_META[key]) {
+  if (!key || key === 'faceplates' || BUILTIN_FACEPLATE_META[key]) {
     throw new Error('Template bawaan sistem tidak dapat dihapus.');
   }
 

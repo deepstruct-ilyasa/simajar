@@ -427,7 +427,7 @@
             <label class="block text-slate-300 font-medium mb-1">Kode Inventaris / Serial Number</label>
             <div class="flex items-stretch gap-2">
               <input type="text" id="audit-code-input" required autocomplete="off" placeholder="Kode Inventaris / Serial Number"
-                class="min-w-0 flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-white font-mono focus:outline-none focus:border-emerald-500">
+                class="min-w-0 flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-white font-mono dark:focus:outline-none dark:focus:border-emerald-500">
               <button type="button" id="btn-audit-cam-start" onclick="startAuditCamera()" title="Buka Kamera"
                 class="w-11 shrink-0 inline-flex items-center justify-center rounded-xl bg-emerald-500 hover:bg-emerald-600 text-slate-950 transition cursor-pointer">
                 <i data-lucide="camera" class="w-5 h-5"></i>
@@ -442,7 +442,7 @@
           <div class="col-span-1 sm:col-span-3">
             <label class="block text-slate-300 font-medium mb-1">Kondisi Fisik Aktual</label>
             <select id="audit-condition-input"
-              class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-white focus:outline-none focus:border-emerald-500">
+              class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-white dark:focus:outline-none dark:focus:border-emerald-500">
               <option value="baik">Baik / Normal</option>
               <option value="rusak_ringan">Rusak Ringan</option>
               <option value="rusak_berat">Rusak Berat / Mati</option>
@@ -453,7 +453,7 @@
             <label class="block text-slate-300 font-medium mb-1">Catatan Temuan (Opsional)</label>
             <div class="flex flex-col sm:flex-row items-stretch gap-2">
               <input type="text" id="audit-notes-input" placeholder="Misal: Terdapat kerusakan pada perangkat"
-                class="min-w-0 flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-white focus:outline-none focus:border-emerald-500">
+                class="min-w-0 flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-white dark:focus:outline-none dark:focus:border-emerald-500">
               <button type="submit" id="btn-audit-submit-desktop"
                 class="hidden sm:inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold transition cursor-pointer shrink-0 disabled:opacity-60 disabled:cursor-not-allowed">
                 <i data-lucide="loader-2" id="spinner-audit-desktop" class="w-4 h-4 animate-spin hidden"></i>
@@ -719,19 +719,19 @@
         <div>
           <label class="block font-medium text-slate-300 mb-1">Nama / Deskripsi Perangkat <span class="text-rose-400">*</span></label>
           <input type="text" name="unregistered_name" required placeholder="Misal: Switch 8 Port TP-Link Ruang Poli"
-            class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-sky-500">
+            class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-white dark:focus:outline-none dark:focus:border-sky-500">
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="block font-medium text-slate-300 mb-1">Jenis Perangkat</label>
             <input type="text" name="unregistered_type" placeholder="Router / Switch / AP"
-              class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-white focus:outline-none focus:border-sky-500">
+              class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-white dark:focus:outline-none dark:focus:border-sky-500">
           </div>
           <div>
             <label class="block font-medium text-slate-300 mb-1">Merk &amp; Model</label>
             <input type="text" name="unregistered_brand_model" placeholder="MikroTik RB750Gr3"
-              class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-white focus:outline-none focus:border-sky-500">
+              class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-white dark:focus:outline-none dark:focus:border-sky-500">
           </div>
         </div>
 
@@ -739,12 +739,12 @@
           <div>
             <label class="block font-medium text-slate-300 mb-1">Serial Number (Jika ada)</label>
             <input type="text" name="unregistered_sn" id="unregistered-sn-input" placeholder="SN pada stiker pabrikan"
-              class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-white font-mono focus:outline-none focus:border-sky-500">
+              class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-white font-mono dark:focus:outline-none dark:focus:border-sky-500">
           </div>
           <div>
             <label class="block font-medium text-slate-300 mb-1">Lokasi / Ruangan Ditemukan</label>
             <input type="text" name="unregistered_location" placeholder="Rak Server / Nurse Station"
-              class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-white focus:outline-none focus:border-sky-500">
+              class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-white dark:focus:outline-none dark:focus:border-sky-500">
           </div>
         </div>
 
@@ -767,7 +767,7 @@
         <div>
           <label class="block font-medium text-slate-300 mb-1">Catatan Tambahan</label>
           <textarea name="notes" rows="2" placeholder="Keterangan asal-usul perangkat jika diketahui..."
-            class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-white focus:outline-none focus:border-sky-500"></textarea>
+            class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-white dark:focus:outline-none dark:focus:border-sky-500"></textarea>
         </div>
 
         <div class="pt-3 border-t border-slate-700 flex justify-end gap-2">

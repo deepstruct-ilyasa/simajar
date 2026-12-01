@@ -160,13 +160,13 @@
         <div>
           <label class="block font-medium text-slate-300 mb-1.5">Nama / Judul Sesi Audit <span class="text-rose-400">*</span></label>
           <input type="text" name="title" required placeholder="Contoh: Stock Opname Aset Jaringan Q4 2026"
-            class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-emerald-500">
+            class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-white dark:focus:outline-none dark:focus:border-emerald-500">
         </div>
 
         <div>
           <label class="block font-medium text-slate-300 mb-1.5">Cabang Target Audit <span class="text-rose-400">*</span></label>
           <select name="branch_id" id="audit-branch-select" onchange="onAuditBranchChange()" required
-            class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-emerald-500">
+            class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-white dark:focus:outline-none dark:focus:border-emerald-500">
             <option value="">-- Pilih Cabang --</option>
             <% branches.forEach(b => { %>
               <option value="<%= b.id %>">[<%= b.branch_code %>] <%= b.branch_name %></option>
@@ -186,7 +186,7 @@
           </div>
           <input type="text" name="audit_code" id="audit-code-field"
             placeholder="Otomatis terisi saat cabang dipilih atau ketik format bebas..."
-            class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-white font-mono uppercase focus:outline-none focus:border-emerald-500">
+            class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-white font-mono uppercase dark:focus:outline-none dark:focus:border-emerald-500">
         </div>
 
         <div>
@@ -204,7 +204,7 @@
                     data-role="<%= u.role %>"
                     data-all-branches="<%= u.all_branches ? '1' : '0' %>"
                     data-branch-ids="<%= (u.branch_ids || []).join(',') %>"
-                    class="audit-assignee-checkbox w-4 h-4 rounded border-slate-600 text-emerald-500 focus:ring-emerald-500">
+                    class="audit-assignee-checkbox w-4 h-4 rounded border-slate-600 text-emerald-500 dark:focus:ring-emerald-500">
                   <div class="truncate">
                     <span class="font-semibold text-slate-200 block truncate"><%= u.full_name %></span>
                     <span class="text-[10px] text-slate-400">@<%= u.username %></span>
@@ -233,7 +233,7 @@
         <div>
           <label class="block font-medium text-slate-300 mb-1.5">Catatan / Instruksi Audit</label>
           <textarea name="notes" rows="2" placeholder="Catatan tambahan untuk tim auditor..."
-            class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-white focus:outline-none focus:border-emerald-500"></textarea>
+            class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-white dark:focus:outline-none dark:focus:border-emerald-500"></textarea>
         </div>
 
         <div class="pt-3 border-t border-slate-700 flex items-center justify-end gap-2">

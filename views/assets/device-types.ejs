@@ -23,10 +23,10 @@
         <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
         <input type="text" id="dt-search-input" oninput="onDtSearch(this.value)"
           placeholder="Cari jenis perangkat atau cabang..."
-          class="w-full bg-slate-900 border border-slate-600 rounded-lg pl-9 pr-3 py-2 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-emerald-400">
+          class="w-full bg-slate-900 border border-slate-600 rounded-lg pl-9 pr-3 py-2 text-xs text-white placeholder-slate-400 dark:focus:outline-none dark:focus:border-emerald-400">
       </div>
       <div class="flex items-center gap-2 text-xs shrink-0">
-        <select id="dt-per-page" onchange="changeDtPerPage(this.value)" class="bg-slate-900 border border-slate-600 rounded-lg px-2 py-1.5 text-white focus:outline-none focus:border-emerald-400">
+        <select id="dt-per-page" onchange="changeDtPerPage(this.value)" class="bg-slate-900 border border-slate-600 rounded-lg px-2 py-1.5 text-white dark:focus:outline-none dark:focus:border-emerald-400">
           <option value="8">8</option>
           <option value="25">25</option>
           <option value="50">50</option>
@@ -205,10 +205,10 @@
 <!-- MODAL TAMBAH DEVICE TYPE -->
 <div id="modal-add-type" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4">
   <div onclick="closeModal('modal-add-type')" class="fixed inset-0 bg-slate-950/75 backdrop-blur-sm"></div>
-  <div class="relative bg-slate-800 border border-slate-700 rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6 shadow-2xl z-10 space-y-4">
-    <div class="flex items-center justify-between border-b border-slate-700 pb-3">
-      <h3 class="text-base font-semibold text-emerald-400">Tambah Jenis Perangkat</h3>
-      <button type="button" onclick="closeModal('modal-add-type')" class="text-slate-400 hover:text-white cursor-pointer">
+  <div class="relative bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6 shadow-2xl z-10 space-y-4">
+    <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-700 pb-3">
+      <h3 class="text-base font-semibold text-emerald-600 dark:text-emerald-400">Tambah Jenis Perangkat</h3>
+      <button type="button" onclick="closeModal('modal-add-type')" class="text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer">
         <i data-lucide="x" class="w-5 h-5"></i>
       </button>
     </div>
@@ -216,38 +216,38 @@
     <form action="/device-types" method="POST" data-loading-text="Menyimpan..." class="space-y-4 text-sm">
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div class="sm:col-span-2">
-          <label class="block text-slate-300 mb-1">Nama Jenis Perangkat *</label>
+          <label class="block text-slate-700 dark:text-slate-300 mb-1">Nama Jenis Perangkat *</label>
           <input type="text" name="type_name" id="add_type_name" required oninput="updateIconPreview('add')"
             placeholder="Contoh: Router, Switch, Access Point, PBX"
-            class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-emerald-400">
+            class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-slate-900 dark:text-white placeholder-slate-400 dark:focus:outline-none dark:focus:border-emerald-500 dark:dark:focus:border-emerald-400">
         </div>
 
         <div>
-          <label class="block text-slate-300 mb-1">Warna Aksen Node</label>
+          <label class="block text-slate-700 dark:text-slate-300 mb-1">Warna Border Node</label>
           <div class="flex items-center gap-2">
             <input type="color" id="add_accent_picker" value="#38bdf8"
               oninput="syncAccentColor('add', this.value)"
-              class="h-9 w-12 rounded-lg bg-slate-900 border border-slate-600 cursor-pointer p-0.5">
+              class="h-9 w-12 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 cursor-pointer p-0.5">
             <input type="text" name="topology_accent_color" id="add_accent_text" value="#38bdf8"
               oninput="syncAccentText('add', this.value)"
-              class="w-full bg-slate-900 border border-slate-600 rounded-lg px-2.5 py-2 text-xs font-mono text-white focus:outline-none focus:border-emerald-400">
+              class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-lg px-2.5 py-2 text-xs font-mono text-slate-900 dark:text-white dark:focus:outline-none dark:focus:border-emerald-500 dark:dark:focus:border-emerald-400">
           </div>
         </div>
       </div>
 
-      <label class="flex items-start gap-2.5 bg-slate-900/70 border border-slate-700 rounded-xl p-3 cursor-pointer">
-        <input type="checkbox" name="is_switch" value="1" class="mt-0.5 rounded border-slate-600 text-emerald-500">
+      <label class="flex items-start gap-2.5 bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700 rounded-xl p-3 cursor-pointer">
+        <input type="checkbox" name="is_switch" value="1" class="mt-0.5 rounded border-slate-400 dark:border-slate-600 text-emerald-500">
         <div class="text-xs">
-          <span class="block font-semibold text-slate-200">Tandai sebagai Kategori Switch</span>
-          <span class="text-slate-400">Mengaktifkan opsi Managed/Unmanaged dan dukungan daya PoE saat input perangkat.</span>
+          <span class="block font-semibold text-slate-800 dark:text-slate-200">Tandai sebagai Kategori Switch</span>
+          <span class="text-slate-500 dark:text-slate-400">Mengaktifkan opsi Managed/Unmanaged dan dukungan daya PoE saat input perangkat.</span>
         </div>
       </label>
 
       <!-- Preset Galeri Ikon Topologi -->
       <div class="space-y-2">
         <div class="flex items-center justify-between">
-          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400">Pilih Preset Ikon Topologi</label>
-          <span class="text-[11px] text-slate-400">Klik preset untuk mengisi otomatis</span>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Pilih Preset Ikon Topologi</label>
+          <span class="text-[11px] text-slate-500 dark:text-slate-400">Klik preset untuk mengisi otomatis</span>
         </div>
         <div id="add_preset_grid" class="grid grid-cols-5 sm:grid-cols-10 gap-2"></div>
       </div>
@@ -255,19 +255,19 @@
       <!-- Editor SVG + Live Preview Kartu Topologi -->
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-start">
         <div class="sm:col-span-2">
-          <label class="block text-xs text-slate-300 mb-1">Markup Inner SVG (ViewBox <code class="text-emerald-400">0 0 64 64</code>)</label>
+          <label class="block text-xs text-slate-700 dark:text-slate-300 mb-1">Markup Inner SVG (ViewBox <code class="text-emerald-600 dark:text-emerald-400">0 0 64 64</code>)</label>
           <textarea name="topology_icon_svg" id="add_icon_svg" rows="6" oninput="updateIconPreview('add')"
             placeholder="Tempel tag <path>, <circle>, <rect>, atau <g> untuk kanvas 64x64..."
-            class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-xs font-mono text-slate-200 focus:outline-none focus:border-emerald-400"></textarea>
+            class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-xs font-mono text-slate-800 dark:text-slate-200 dark:focus:outline-none dark:focus:border-emerald-500 dark:dark:focus:border-emerald-400"></textarea>
         </div>
-        <div class="bg-slate-900/80 border border-slate-700 rounded-xl p-3 flex flex-col items-center justify-center">
-          <span class="text-[10px] uppercase tracking-wider text-slate-400 mb-2">Preview Node</span>
+        <div class="bg-slate-100 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700 rounded-xl p-3 flex flex-col items-center justify-center transition-colors">
+          <span class="text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">Preview Node</span>
           <div id="add_preview_box" class="flex items-center justify-center"></div>
         </div>
       </div>
 
-      <div class="pt-2 flex justify-end gap-2 border-t border-slate-700">
-        <button type="button" onclick="closeModal('modal-add-type')" class="px-4 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 cursor-pointer">Batal</button>
+      <div class="pt-2 flex justify-end gap-2 border-t border-slate-200 dark:border-slate-700">
+        <button type="button" onclick="closeModal('modal-add-type')" class="px-4 py-2 rounded-lg bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-800 dark:text-slate-200 cursor-pointer">Batal</button>
         <button type="submit" class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-semibold cursor-pointer">Simpan</button>
       </div>
     </form>
@@ -277,10 +277,10 @@
 <!-- MODAL EDIT DEVICE TYPE -->
 <div id="modal-edit-type" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4">
   <div onclick="closeModal('modal-edit-type')" class="fixed inset-0 bg-slate-950/75 backdrop-blur-sm"></div>
-  <div class="relative bg-slate-800 border border-slate-700 rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6 shadow-2xl z-10 space-y-4">
-    <div class="flex items-center justify-between border-b border-slate-700 pb-3">
-      <h3 class="text-base font-semibold text-emerald-400">Edit Jenis Perangkat</h3>
-      <button type="button" onclick="closeModal('modal-edit-type')" class="text-slate-400 hover:text-white cursor-pointer">
+  <div class="relative bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6 shadow-2xl z-10 space-y-4">
+    <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-700 pb-3">
+      <h3 class="text-base font-semibold text-emerald-600 dark:text-emerald-400">Edit Jenis Perangkat</h3>
+      <button type="button" onclick="closeModal('modal-edit-type')" class="text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer">
         <i data-lucide="x" class="w-5 h-5"></i>
       </button>
     </div>
@@ -288,37 +288,37 @@
     <form id="edit-type-form" method="POST" data-loading-text="Memperbarui..." class="space-y-4 text-sm">
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div class="sm:col-span-2">
-          <label class="block text-slate-300 mb-1">Nama Jenis Perangkat *</label>
+          <label class="block text-slate-700 dark:text-slate-300 mb-1">Nama Jenis Perangkat *</label>
           <input type="text" name="type_name" id="edit_type_name" required oninput="updateIconPreview('edit')"
-            class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-emerald-400">
+            class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-slate-900 dark:text-white dark:focus:outline-none dark:focus:border-emerald-500 dark:dark:focus:border-emerald-400">
         </div>
 
         <div>
-          <label class="block text-slate-300 mb-1">Warna Aksen Node</label>
+          <label class="block text-slate-700 dark:text-slate-300 mb-1">Warna Aksen Node</label>
           <div class="flex items-center gap-2">
             <input type="color" id="edit_accent_picker" value="#64748b"
               oninput="syncAccentColor('edit', this.value)"
-              class="h-9 w-12 rounded-lg bg-slate-900 border border-slate-600 cursor-pointer p-0.5">
+              class="h-9 w-12 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 cursor-pointer p-0.5">
             <input type="text" name="topology_accent_color" id="edit_accent_text" value="#64748b"
               oninput="syncAccentText('edit', this.value)"
-              class="w-full bg-slate-900 border border-slate-600 rounded-lg px-2.5 py-2 text-xs font-mono text-white focus:outline-none focus:border-emerald-400">
+              class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-lg px-2.5 py-2 text-xs font-mono text-slate-900 dark:text-white dark:focus:outline-none dark:focus:border-emerald-500 dark:dark:focus:border-emerald-400">
           </div>
         </div>
       </div>
 
-      <label class="flex items-start gap-2.5 bg-slate-900/70 border border-slate-700 rounded-xl p-3 cursor-pointer">
-        <input type="checkbox" name="is_switch" id="edit_is_switch" value="1" class="mt-0.5 rounded border-slate-600 text-emerald-500">
+      <label class="flex items-start gap-2.5 bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700 rounded-xl p-3 cursor-pointer">
+        <input type="checkbox" name="is_switch" id="edit_is_switch" value="1" class="mt-0.5 rounded border-slate-400 dark:border-slate-600 text-emerald-500">
         <div class="text-xs">
-          <span class="block font-semibold text-slate-200">Tandai sebagai Kategori Switch</span>
-          <span class="text-slate-400">Mengaktifkan opsi Managed/Unmanaged dan dukungan daya PoE saat input perangkat.</span>
+          <span class="block font-semibold text-slate-800 dark:text-slate-200">Tandai sebagai Kategori Switch</span>
+          <span class="text-slate-500 dark:text-slate-400">Mengaktifkan opsi Managed/Unmanaged dan dukungan daya PoE saat input perangkat.</span>
         </div>
       </label>
 
       <!-- Preset Galeri Ikon Topologi -->
       <div class="space-y-2">
         <div class="flex items-center justify-between">
-          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400">Pilih Preset Ikon Topologi</label>
-          <span class="text-[11px] text-slate-400">Klik preset untuk mengganti ikon</span>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Pilih Preset Ikon Topologi</label>
+          <span class="text-[11px] text-slate-500 dark:text-slate-400">Klik preset untuk mengganti ikon</span>
         </div>
         <div id="edit_preset_grid" class="grid grid-cols-5 sm:grid-cols-10 gap-2"></div>
       </div>
@@ -326,19 +326,19 @@
       <!-- Editor SVG + Live Preview Kartu Topologi -->
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-start">
         <div class="sm:col-span-2">
-          <label class="block text-xs text-slate-300 mb-1">Markup Inner SVG (ViewBox <code class="text-emerald-400">0 0 64 64</code>)</label>
+          <label class="block text-xs text-slate-700 dark:text-slate-300 mb-1">Markup Inner SVG (ViewBox <code class="text-emerald-600 dark:text-emerald-400">0 0 64 64</code>)</label>
           <textarea name="topology_icon_svg" id="edit_icon_svg" rows="4" oninput="updateIconPreview('edit')"
             placeholder="Tempel tag <path>, <circle>, <rect>, atau <g> untuk kanvas 64x64..."
-            class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-xs font-mono text-slate-200 focus:outline-none focus:border-emerald-400"></textarea>
+            class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-xs font-mono text-slate-800 dark:text-slate-200 dark:focus:outline-none dark:focus:border-emerald-500 dark:dark:focus:border-emerald-400"></textarea>
         </div>
-        <div class="bg-slate-900/80 border border-slate-700 rounded-xl p-3 flex flex-col items-center justify-center">
-          <span class="text-[10px] uppercase tracking-wider text-slate-400 mb-2">Preview Node</span>
+        <div class="bg-slate-100 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700 rounded-xl p-3 flex flex-col items-center justify-center transition-colors">
+          <span class="text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">Preview Node</span>
           <div id="edit_preview_box" class="flex items-center justify-center"></div>
         </div>
       </div>
 
-      <div class="pt-2 flex justify-end gap-2 border-t border-slate-700">
-        <button type="button" onclick="closeModal('modal-edit-type')" class="px-4 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 cursor-pointer">Batal</button>
+      <div class="pt-2 flex justify-end gap-2 border-t border-slate-200 dark:border-slate-700">
+        <button type="button" onclick="closeModal('modal-edit-type')" class="px-4 py-2 rounded-lg bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-800 dark:text-slate-200 cursor-pointer">Batal</button>
         <button type="submit" class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-semibold cursor-pointer">Update</button>
       </div>
     </form>
@@ -413,6 +413,31 @@
     }
   ];
 
+  function isDarkModeActive() {
+    // 1. Cek warna background aktual yang dirender browser pada modal atau body
+    const probe = document.querySelector('#modal-add-type > div.relative, #modal-edit-type > div.relative') || document.body;
+    if (probe) {
+      const bg = window.getComputedStyle(probe).backgroundColor;
+      const rgb = bg.match(/\d+/g);
+      if (rgb && rgb.length >= 3) {
+        const [r, g, b] = rgb.map(Number);
+        const a = rgb[3] !== undefined ? Number(rgb[3]) : 1;
+        // Jika background tidak transparan (a > 0), hitung tingkat kecerahan (luminance)
+        if (a > 0) {
+          const brightness = (r * 299 + g * 587 + b * 114) / 1000;
+          return brightness < 128; // < 128 berarti gelap, >= 128 berarti terang
+        }
+      }
+    }
+
+    // 2. Fallback cek localStorage jika modal belum terbuka
+    const savedTheme = (localStorage.getItem('theme') || localStorage.getItem('simajar_theme') || '').toLowerCase();
+    if (savedTheme === 'light') return false;
+    if (savedTheme === 'dark') return true;
+
+    return document.documentElement.classList.contains('dark');
+  }
+
   function renderPresetButtons(prefix) {
     const grid = document.getElementById(`${prefix}_preset_grid`);
     if (!grid) return;
@@ -422,12 +447,12 @@
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.title = `Gunakan ikon ${preset.label}`;
-      btn.className = 'flex flex-col items-center justify-center gap-1 p-1.5 rounded-lg bg-slate-900 hover:bg-slate-700 border border-slate-700 hover:border-emerald-400 transition cursor-pointer';
+      btn.className = 'flex flex-col items-center justify-center gap-1 p-1.5 rounded-lg bg-slate-100 dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 hover:border-emerald-500 dark:hover:border-emerald-400 transition cursor-pointer';
       btn.innerHTML = `
         <div class="w-7 h-7 flex items-center justify-center">
           <svg viewBox="0 0 64 64" class="w-full h-full">${preset.svg}</svg>
         </div>
-        <span class="text-[9px] text-slate-300 truncate w-full text-center">${preset.label}</span>
+        <span class="text-[9px] text-slate-700 dark:text-slate-300 truncate w-full text-center">${preset.label}</span>
       `;
       btn.addEventListener('click', () => {
         syncAccentColor(prefix, preset.color);
@@ -459,16 +484,21 @@
     const box = document.getElementById(`${prefix}_preview_box`);
     if (!box) return;
 
+    const isDark = isDarkModeActive();
     const nameVal = (document.getElementById(`${prefix}_type_name`)?.value || 'Perangkat').trim() || 'Perangkat';
     const rawColor = (document.getElementById(`${prefix}_accent_text`)?.value || '#64748b').trim();
     const borderColor = /^#[0-9A-Fa-f]{6}$/.test(rawColor) ? rawColor : '#64748b';
     const rawSvg = (document.getElementById(`${prefix}_icon_svg`)?.value || '').trim();
 
-    const fallbackSvg = `
-      <rect x="7" y="12" width="50" height="40" rx="9" fill="#334155" stroke="#94a3b8" stroke-width="3"/>
-      <circle cx="18" cy="24" r="3" fill="#34d399"/>
-      <rect x="15" y="34" width="34" height="8" rx="2" fill="#0f172a"/>
-    `;
+    const cardBg = isDark ? '#1e293b' : '#ffffff';
+    const titleFill = isDark ? '#f8fafc' : '#0f172a';
+    const badgeBg = isDark ? '#0f172a' : '#f1f5f9';
+    const ipFill = isDark ? '#34d399' : '#059669';
+    const headerOpacity = isDark ? '0.25' : '0.14';
+
+    const fallbackSvg = isDark
+      ? `<rect x="7" y="12" width="50" height="40" rx="9" fill="#334155" stroke="#94a3b8" stroke-width="3"/><circle cx="18" cy="24" r="3" fill="#34d399"/><rect x="15" y="34" width="34" height="8" rx="2" fill="#0f172a"/>`
+      : `<rect x="7" y="12" width="50" height="40" rx="9" fill="#e2e8f0" stroke="#64748b" stroke-width="3"/><circle cx="18" cy="24" r="3" fill="#059669"/><rect x="15" y="34" width="34" height="8" rx="2" fill="#cbd5e1"/>`;
 
     const safeTitle = nameVal
       .replace(/&/g, '&amp;')
@@ -477,20 +507,42 @@
 
     box.innerHTML = `
       <svg xmlns="http://www.w3.org/2000/svg" width="136" height="96" viewBox="0 0 136 96">
-        <rect x="2" y="2" width="132" height="92" rx="12" fill="#1e293b" stroke="${borderColor}" stroke-width="2.5"/>
-        <path d="M14 2 H122 Q134 2 134 10 V12 H2 V10 Q2 2 14 2 Z" fill="${borderColor}" opacity="0.25"/>
+        <rect x="2" y="2" width="132" height="92" rx="12" fill="${cardBg}" stroke="${borderColor}" stroke-width="2.5"/>
+        <path d="M14 2 H122 Q134 2 134 10 V12 H2 V10 Q2 2 14 2 Z" fill="${borderColor}" opacity="${headerOpacity}"/>
         <g transform="translate(46, 9) scale(0.68)">
           ${rawSvg || fallbackSvg}
         </g>
-        <text x="68" y="65" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11" font-weight="700" fill="#f8fafc">
+        <text x="68" y="65" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11" font-weight="700" fill="${titleFill}">
           ${safeTitle.slice(0, 18)}
         </text>
-        <rect x="22" y="72" width="92" height="16" rx="4" fill="#0f172a"/>
-        <text x="68" y="83" text-anchor="middle" font-family="ui-monospace, monospace" font-size="9.5" font-weight="600" fill="#34d399">
+        <rect x="22" y="72" width="92" height="16" rx="4" fill="${badgeBg}"/>
+        <text x="68" y="83" text-anchor="middle" font-family="ui-monospace, monospace" font-size="9.5" font-weight="600" fill="${ipFill}">
           10.10.1.1
         </text>
       </svg>
     `;
+  }
+
+  function refreshAllNodePreviews() {
+    updateIconPreview('add');
+    updateIconPreview('edit');
+  }
+
+  function observeThemeChangesForPreview() {
+    const observer = new MutationObserver(() => {
+      // Beri jeda 1 frame agar CSS transisi tema selesai diterapkan sebelum dibaca
+      requestAnimationFrame(refreshAllNodePreviews);
+    });
+    const opts = { attributes: true, attributeFilter: ['class', 'data-theme', 'style'] };
+    observer.observe(document.documentElement, opts);
+    if (document.body) observer.observe(document.body, opts);
+
+    // Tangkap juga klik pada tombol toggle tema di header/navbar
+    document.addEventListener('click', (e) => {
+      if (e.target.closest('[id*="theme"], [data-theme-toggle], button[onclick*="Theme"], button[onclick*="theme"]')) {
+        setTimeout(refreshAllNodePreviews, 50);
+      }
+    });
   }
 
   function openAddTypeModal() {
@@ -715,6 +767,7 @@
 
   document.addEventListener('DOMContentLoaded', () => {
     bindFormLoadingStates();
+    observeThemeChangesForPreview();
     loadDtState();
     renderDtTable();
 

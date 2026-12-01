@@ -1,4 +1,6 @@
-<%- include('partials/header', { pageTitle: 'Daftar Faceplate' }) %>
+<%- include('../partials/header', { pageTitle: 'Daftar Template Faceplate' }) %>
+
+<% const displayFaceplates = (faceplates || []).filter(f => f.key !== 'faceplates'); %>
 
 <main class="p-4 sm:p-6 flex-1 w-full space-y-5">
 
@@ -8,12 +10,9 @@
       <div class="flex items-center gap-2 flex-wrap">
         <i data-lucide="cpu" class="w-4 h-4 text-emerald-500"></i>
         <h2 class="text-base font-bold text-slate-800 dark:text-white">Daftar Faceplate Perangkat</h2>
-        <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">
-          <%= faceplates.length %> File
-        </span>
       </div>
       <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
-        Pratinjau langsung seluruh template di <code class="font-mono text-emerald-600 dark:text-emerald-400">views/faceplates/</code>. Setiap template baru otomatis tersinkron ke form Perangkat.
+        Pratinjau langsung seluruh template. Setiap template baru otomatis tersinkron ke form Perangkat.
       </p>
     </div>
 
@@ -32,9 +31,9 @@
   <div class="flex flex-wrap items-center gap-1.5" id="fp-category-filters">
     <button type="button" onclick="filterFaceplates('all', this)"
       class="fp-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500 text-slate-950 transition cursor-pointer">
-      Semua (<%= faceplates.length %>)
+      Semua (<%= displayFaceplates.length %>)
     </button>
-    <% const categories = [...new Set(faceplates.map(f => f.category))]; %>
+    <% const categories = [...new Set(displayFaceplates.map(f => f.category))]; %>
     <% categories.forEach(cat => { %>
       <button type="button" onclick="filterFaceplates('<%= cat %>', this)"
         class="fp-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition cursor-pointer">
@@ -91,7 +90,7 @@
 
   <!-- Daftar Kartu Faceplate -->
   <div class="space-y-5" id="faceplate-catalog-list">
-    <% faceplates.forEach((fp, idx) => { %>
+    <% displayFaceplates.forEach((fp, idx) => { %>
       <div class="fp-card bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-sm overflow-hidden"
         data-category="<%= fp.category %>">
 
@@ -153,8 +152,8 @@
         </div>
 
         <!-- Area Live Render Partial Faceplate -->
-        <div class="p-4 sm:p-6 bg-slate-900/95 overflow-x-auto">
-          <%- include('faceplates/' + fp.key, {
+        <div class="p-4 sm:p-6 overflow-x-auto">
+          <%- include('./' + fp.key, {
             device: fp.dummyDevice,
             portGroups: fp.dummyPortGroups,
             isTwoRow: fp.isTwoRow,
@@ -164,16 +163,16 @@
         </div>
 
         <!-- Panel Source Code EJS (Hidden Default) -->
-        <div id="fp-code-<%= idx %>" class="hidden border-t border-slate-700 bg-slate-950">
-          <div class="px-4 py-2.5 border-b border-slate-800 flex items-center justify-between text-xs">
-            <span class="font-mono text-slate-400"><%= fp.filepath %></span>
+        <div id="fp-code-<%= idx %>" class="hidden border-t border-slate-700 bg-slate-300 dark:bg-slate-950">
+          <div class="px-4 py-2.5 border-b border-slate-500 dark:border-slate-800 flex items-center justify-between text-xs">
+            <span class="font-mono text-slate-700 dark:text-emerald-300"><%= fp.filepath %></span>
             <button type="button" onclick="copyFaceplateCode('fp-pre-<%= idx %>', this)"
               class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border border-emerald-500/30 font-semibold transition cursor-pointer">
               <i data-lucide="copy" class="w-3.5 h-3.5"></i>
               <span>Salin Code</span>
             </button>
           </div>
-          <pre id="fp-pre-<%= idx %>" class="p-4 text-[11px] font-mono text-slate-300 overflow-x-auto max-h-96 leading-relaxed"><%= fp.rawCode %></pre>
+          <pre id="fp-pre-<%= idx %>" class="p-4 text-[11px] font-mono font-bold text-emerald-700 dark:text-emerald-300 overflow-x-auto max-h-96 leading-relaxed"><%= fp.rawCode %></pre>
         </div>
 
       </div>
@@ -211,28 +210,28 @@
             <input type="text" name="label" id="fp_input_label" required
               oninput="autoSlugFaceplateKey(this.value)"
               placeholder="Contoh: Komputer / PC"
-              class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-emerald-400">
+              class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white dark:focus:outline-none dark:focus:border-emerald-400">
           </div>
 
           <div>
             <label class="block text-slate-300 mb-1 font-semibold">Key / Nama File (.ejs) *</label>
             <input type="text" name="key" id="fp_input_key" required pattern="[a-z0-9_]+"
               placeholder="contoh: komputer"
-              class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-emerald-300 font-mono focus:outline-none focus:border-emerald-400">
+              class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-emerald-300 font-mono dark:focus:outline-none dark:focus:border-emerald-400">
           </div>
 
           <div>
             <label class="block text-slate-300 mb-1 font-semibold">Kategori</label>
             <input type="text" name="category" id="fp_input_category" value="End-Device"
               placeholder="End-Device / Server / Network"
-              class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-emerald-400">
+              class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white dark:focus:outline-none dark:focus:border-emerald-400">
           </div>
 
           <div class="grid grid-cols-2 gap-2">
             <div>
               <label class="block text-slate-300 mb-1 font-semibold">Layout Default</label>
               <select name="defaultLayout" id="fp_input_layout"
-                class="w-full bg-slate-900 border border-slate-600 rounded-lg px-2 py-2 text-white">
+                class="w-full bg-slate-900 border border-slate-600 rounded-lg px-2 py-2 text-white dark:focus:outline-none dark:focus:border-emerald-400">
                 <option value="1_row">1 Baris</option>
                 <option value="2_row">2 Baris</option>
               </select>
@@ -240,7 +239,7 @@
             <div>
               <label class="block text-slate-300 mb-1 font-semibold">Port Simulasi</label>
               <input type="number" name="rj45Count" id="fp_input_rj45" value="4" min="1" max="24"
-                class="w-full bg-slate-900 border border-slate-600 rounded-lg px-2.5 py-2 text-white">
+                class="w-full bg-slate-900 border border-slate-600 rounded-lg px-2.5 py-2 text-white dark:focus:outline-none dark:focus:border-emerald-400">
             </div>
           </div>
         </div>
@@ -250,7 +249,7 @@
             <label class="block text-slate-300 mb-1">Deskripsi Singkat</label>
             <input type="text" name="description" id="fp_input_desc"
               placeholder="Penjelasan singkat bentuk fisik perangkat ini..."
-              class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-emerald-400">
+              class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white dark:focus:outline-none dark:focus:border-emerald-400">
           </div>
           <div class="grid grid-cols-2 gap-2">
             <div>
@@ -267,17 +266,13 @@
         </div>
 
         <!-- Panduan Struktur Coding & Generator Prompt AI -->
-        <div class="bg-slate-900/90 border border-sky-500/30 rounded-xl p-3.5 space-y-2.5">
+        <div class="dark:bg-slate-900/90 border border-sky-500/30 rounded-xl p-3.5 space-y-2.5">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2">
               <i data-lucide="sparkles" class="w-4 h-4 text-sky-400"></i>
-              <span class="font-semibold text-sky-300">Panduan Struktur Kode & Prompt Generator AI</span>
+              <span class="font-bold text-sky-700 dark:text-sky-300">Panduan Struktur Kode & Prompt Generator AI</span>
             </div>
             <div class="flex items-center gap-2">
-              <button type="button" onclick="toggleAiGuideBox()"
-                class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-600 font-semibold transition cursor-pointer">
-                <span id="ai-guide-toggle-text">Sembunyikan Panduan</span>
-              </button>
               <button type="button" onclick="copyAiMasterPrompt(this)"
                 class="inline-flex items-center gap-1.5 px-3 py-1 rounded bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold transition cursor-pointer">
                 <i data-lucide="copy" class="w-3.5 h-3.5"></i>
@@ -287,13 +282,13 @@
           </div>
 
           <div id="ai-guide-details" class="space-y-2 text-[11px] text-slate-300 border-t border-slate-800 pt-2.5">
-            <p class="text-slate-400">
-              Ingin membuat faceplate dengan bantuan AI (Gemini / ChatGPT)? Klik <strong class="text-sky-300">Salin Prompt untuk AI</strong> di atas, tempel ke AI, lalu tuliskan jenis perangkat yang Anda inginkan di bagian paling bawah prompt.
+            <p class="text-black dark:text-slate-400">
+              Ingin membuat faceplate dengan bantuan AI (Gemini / ChatGPT)? Klik <strong class="text-sky-700 dark:text-sky-300">Salin Prompt untuk AI</strong> di atas, tempel ke AI, lalu tuliskan jenis perangkat yang Anda inginkan di bagian paling bawah prompt.
             </p>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-              <div class="bg-slate-950/80 border border-slate-800 rounded-lg p-2.5 space-y-1">
-                <div class="font-semibold text-emerald-400">1. Variabel Wajib yang Tersedia di EJS:</div>
-                <ul class="list-disc list-inside text-slate-300 space-y-0.5 font-mono text-[10px]">
+              <div class="bg-slate-300 dark:bg-slate-950 border border-slate-800 rounded-lg p-2.5 space-y-1">
+                <div class="font-bold text-emerald-400">1. Variabel Wajib yang Tersedia di EJS:</div>
+                <ul class="list-disc list-inside text-slate-300 space-y-0.5 text-[11px]">
                   <li>device.hostname, device.brand, device.model, device.is_poe</li>
                   <li>portGroups.RJ45 (Array port tembaga LAN)</li>
                   <li>portGroups['SFP'], portGroups['SFP+'], portGroups['QSFP+'], portGroups['QSFP28']</li>
@@ -301,13 +296,13 @@
                   <li>getPortStyle(port) &rarr; { box, led, speedBadge }</li>
                 </ul>
               </div>
-              <div class="bg-slate-950/80 border border-slate-800 rounded-lg p-2.5 space-y-1">
-                <div class="font-semibold text-amber-400">2. Aturan Tombol Port Interaktif:</div>
-                <ul class="list-disc list-inside text-slate-300 space-y-0.5 text-[10px]">
-                  <li>Setiap port wajib memakai tag <code class="text-emerald-300">&lt;button type="button"&gt;</code></li>
-                  <li>Wajib sertakan atribut <code class="text-emerald-300">data-port="&lt;%= JSON.stringify(port) %&gt;"</code></li>
-                  <li>Wajib sertakan event <code class="text-emerald-300">onclick="openPortModal(this)"</code></li>
-                  <li>Gunakan kelas Tailwind CSS tanpa tag <code class="text-rose-300">&lt;html&gt;</code> atau <code class="text-rose-300">&lt;body&gt;</code></li>
+              <div class="bg-slate-300 dark:bg-slate-950 border border-slate-800 rounded-lg p-2.5 space-y-1">
+                <div class="font-bold text-amber-900 dark:text-amber-400">2. Aturan Tombol Port Interaktif:</div>
+                <ul class="list-disc list-inside text-slate-300 space-y-0.5 text-[11px]">
+                  <li>Setiap port wajib memakai tag <code class="font-bold text-emerald-500 dark:text-emerald-300">&lt;button type="button"&gt;</code></li>
+                  <li>Wajib sertakan atribut <code class="font-bold text-emerald-500 dark:text-emerald-300">data-port="&lt;%= JSON.stringify(port) %&gt;"</code></li>
+                  <li>Wajib sertakan event <code class="font-bold text-emerald-500 dark:text-emerald-300">onclick="openPortModal(this)"</code></li>
+                  <li>Gunakan kelas Tailwind CSS tanpa tag <code class="font-bold text-rose-500 dark:text-rose-300">&lt;html&gt;</code> atau <code class="font-bold text-rose-500 dark:text-rose-300">&lt;body&gt;</code></li>
                 </ul>
               </div>
             </div>
@@ -328,7 +323,7 @@
 
           <textarea name="rawCode" id="fp_input_code" rows="13" required spellcheck="false"
             placeholder="Tempel hasil kode EJS + Tailwind CSS dari AI atau ketik manual di sini..."
-            class="w-full bg-slate-950 border border-slate-700 rounded-lg p-3 font-mono text-[11px] text-emerald-200 leading-relaxed focus:outline-none focus:border-emerald-400"></textarea>
+            class="w-full bg-slate-300 dark:bg-slate-950 border border-slate-700 rounded-lg p-3 font-mono text-[11px] text-bold text-emerald-500 dark:text-emerald-200 leading-relaxed dark:focus:outline-none dark:focus:border-emerald-700"></textarea>
 
           <!-- Kotak Hasil Live Preview -->
           <div id="fp-live-preview-wrapper" class="hidden space-y-1.5 pt-2 border-t border-slate-800">
@@ -381,14 +376,6 @@
     if (isEditMode) return;
     const slug = val.toLowerCase().trim().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
     document.getElementById('fp_input_key').value = slug;
-  }
-
-  function toggleAiGuideBox() {
-    const details = document.getElementById('ai-guide-details');
-    const label = document.getElementById('ai-guide-toggle-text');
-    if (!details || !label) return;
-    const isHidden = details.classList.toggle('hidden');
-    label.textContent = isHidden ? 'Tampilkan Panduan' : 'Sembunyikan Panduan';
   }
 
   async function copyAiMasterPrompt(btn) {
@@ -584,5 +571,4 @@
     }
   });
 </script>
-
-<%- include('partials/footer') %>
+<%- include('../partials/footer') %>

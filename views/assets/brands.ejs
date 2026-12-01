@@ -23,10 +23,10 @@
         <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
         <input type="text" id="brand-search-input" oninput="onBrandSearch(this.value)"
           placeholder="Cari nama brand / merk..."
-          class="w-full bg-slate-900 border border-slate-600 rounded-lg pl-9 pr-3 py-2 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-emerald-400">
+          class="w-full bg-slate-900 border border-slate-600 rounded-lg pl-9 pr-3 py-2 text-xs text-white placeholder-slate-400 dark:focus:outline-none dark:focus:border-emerald-400">
       </div>
       <div class="flex items-center gap-2 text-xs shrink-0">
-        <select id="brand-per-page" onchange="changeBrandPerPage(this.value)" class="bg-slate-900 border border-slate-600 rounded-lg px-2 py-1.5 text-white focus:outline-none focus:border-emerald-400">
+        <select id="brand-per-page" onchange="changeBrandPerPage(this.value)" class="bg-slate-900 border border-slate-600 rounded-lg px-2 py-1.5 text-white dark:focus:outline-none dark:focus:border-emerald-400">
           <option value="8">8</option>
           <option value="25">25</option>
           <option value="50">50</option>
@@ -126,7 +126,7 @@
     <form action="/brands" method="POST" data-loading-text="Menyimpan..." class="space-y-4 text-sm">
       <div>
         <label class="block text-slate-300 mb-1">Nama Brand / Merk *</label>
-        <input type="text" name="brand_name" required placeholder="Contoh: MikroTik, Ruijie, UniFi" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-emerald-400">
+        <input type="text" name="brand_name" required placeholder="Contoh: MikroTik, Ruijie, UniFi" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white dark:focus:outline-none dark:focus:border-emerald-400">
       </div>
       <div class="pt-2 flex justify-end gap-2">
         <button type="button" onclick="closeModal('modal-add-brand')" class="px-4 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 cursor-pointer">Batal</button>
@@ -149,7 +149,7 @@
     <form id="edit-brand-form" method="POST" data-loading-text="Memperbarui..." class="space-y-4 text-sm">
       <div>
         <label class="block text-slate-300 mb-1">Nama Brand / Merk *</label>
-        <input type="text" name="brand_name" id="edit_brand_name" required class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-emerald-400">
+        <input type="text" name="brand_name" id="edit_brand_name" required class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white dark:focus:outline-none dark:focus:border-emerald-400">
       </div>
       <div class="pt-2 flex justify-end gap-2">
         <button type="button" onclick="closeModal('modal-edit-brand')" class="px-4 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 cursor-pointer">Batal</button>

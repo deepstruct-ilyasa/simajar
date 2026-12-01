@@ -18,7 +18,7 @@ exports.requireDeviceWrite = (req, res, next) => {
 };
 
 exports.index = (req, res) => {
-  res.render('faceplates', {
+  res.render('faceplates/faceplates', {
     title: 'Daftar Faceplate',
     activeMenu: 'faceplates',
     faceplates: res.locals.faceplateCatalog || getFaceplateCatalog(),
