@@ -45,10 +45,10 @@
 
     <div class="bg-slate-800 border border-slate-700 rounded-xl p-4">
       <div class="flex items-center justify-between text-slate-400 text-xs mb-1">
-        <span>Terpasang (Active)</span>
+        <span>Digunakan (Use)</span>
         <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
       </div>
-      <div class="text-2xl font-bold text-emerald-400"><%= stats.active %> <span class="text-xs font-normal text-slate-400">Unit</span></div>
+      <div class="text-2xl font-bold text-emerald-400"><%= stats.use %> <span class="text-xs font-normal text-slate-400">Unit</span></div>
       <div class="text-[11px] text-slate-400 mt-1">Operasional di jaringan</div>
     </div>
 
@@ -80,9 +80,9 @@
           class="asset-status-pill px-3 py-1.5 rounded-lg font-semibold bg-emerald-500 text-slate-950 cursor-pointer transition">
           Semua
         </button>
-        <button type="button" onclick="setAssetStatusFilter('active')" data-status-btn="active"
+        <button type="button" onclick="setAssetStatusFilter('use')" data-status-btn="use"
           class="asset-status-pill px-3 py-1.5 rounded-lg font-medium bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 cursor-pointer transition">
-          Active
+          Use
         </button>
         <button type="button" onclick="setAssetStatusFilter('spare')" data-status-btn="spare"
           class="asset-status-pill px-3 py-1.5 rounded-lg font-medium bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 cursor-pointer transition">
@@ -200,7 +200,7 @@
               <td class="py-3.5 px-4 text-center">
                 <%
                   const statusMap = {
-                    active: { label: 'ACTIVE', cls: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30' },
+                    use: { label: 'USE', cls: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30' },
                     spare: { label: 'SPARE', cls: 'bg-amber-500/15 text-amber-400 border-amber-500/30' },
                     maintenance: { label: 'SERVICE', cls: 'bg-sky-500/15 text-sky-400 border-sky-500/30' },
                     broken: { label: 'RUSAK', cls: 'bg-rose-500/15 text-rose-400 border-rose-500/30' },
@@ -564,7 +564,7 @@
           <div>
             <label class="block text-slate-300 text-xs mb-1">Status Aset</label>
             <select name="status" id="edit_asset_status" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-2.5 sm:px-3 py-2 text-white text-xs focus:outline-none focus:border-emerald-400">
-              <option value="active">Active (Terpasang)</option>
+              <option value="use">Use (Digunakan / Terpasang)</option>
               <option value="spare">Spare (Gudang IT)</option>
               <option value="maintenance">Service / RMA</option>
               <option value="broken">Rusak</option>
@@ -1036,7 +1036,7 @@
     if (!c) return;
 
     const statusLabels = {
-      active: 'ACTIVE (Terpasang)',
+      use: 'USE (Digunakan / Terpasang)',
       spare: 'SPARE (Gudang)',
       maintenance: 'SERVICE / RMA',
       broken: 'RUSAK',

@@ -145,7 +145,7 @@ exports.store = (req, res) => {
 
   let newDeviceId;
   const insertTransaction = db.transaction(() => {
-    db.prepare(`UPDATE assets SET status = 'active' WHERE id = ?`).run(targetAssetId);
+    db.prepare(`UPDATE assets SET status = 'use' WHERE id = ?`).run(targetAssetId);
 
     db.prepare(`
       INSERT INTO asset_movements (

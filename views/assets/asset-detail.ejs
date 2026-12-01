@@ -12,9 +12,19 @@
         <div class="flex items-center gap-2">
           <h2 class="text-base font-bold font-mono text-emerald-400"><%= asset.asset_code %></h2>
         </div>
-        <span class="px-2 py-0.5 rounded text-[11px] font-bold uppercase bg-slate-900 border border-slate-600 text-slate-200">
-          <%= asset.status %>
-        </span>
+          <%
+            const detailStatusMap = {
+              use: { label: 'USE', cls: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30' },
+              spare: { label: 'SPARE', cls: 'bg-amber-500/15 text-amber-400 border-amber-500/30' },
+              maintenance: { label: 'SERVICE', cls: 'bg-sky-500/15 text-sky-400 border-sky-500/30' },
+              broken: { label: 'RUSAK', cls: 'bg-rose-500/15 text-rose-400 border-rose-500/30' },
+              disposed: { label: 'AFKIR', cls: 'bg-slate-700 text-slate-400 border-slate-600' }
+            };
+            const detailSt = detailStatusMap[asset.status] || detailStatusMap.spare;
+          %>
+          <span class="px-2.5 py-0.5 rounded-md text-[11px] font-bold uppercase border <%= detailSt.cls %>">
+            <%= detailSt.label %>
+          </span>
         <p class="text-xs text-slate-400"><%= asset.type_name %> — <%= asset.brand_name || '-' %> <%= asset.model_name || '' %></p>
       </div>
     </div>
@@ -48,11 +58,11 @@
             <span class="text-slate-400 block">Status Operasional Jaringan</span>
             <% if (asset.linked_hostname) { %>
               <a href="/devices/<%= asset.linked_device_id %>/visual" class="text-emerald-400 hover:underline font-semibold inline-flex items-center gap-1">
-                <span>Terpasang pada: <%= asset.linked_hostname %></span>
+                <span>Digunakan pada: <%= asset.linked_hostname %></span>
                 <i data-lucide="external-link" class="w-3 h-3"></i>
               </a>
             <% } else { %>
-              <span class="text-amber-400">Belum terpasang di topologi.</span>
+              <span class="text-amber-400">Belum digunakan di data perangkat jaringan.</span>
             <% } %>
           </div>
           <div>

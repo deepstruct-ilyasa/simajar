@@ -238,7 +238,7 @@ exports.listAssets = (req, res) => {
 
   const stats = {
     total: assets.length,
-    active: assets.filter(a => a.status === 'active').length,
+    use: assets.filter(a => a.status === 'use').length,
     spare: assets.filter(a => a.status === 'spare').length,
     issue: assets.filter(a => ['maintenance', 'broken'].includes(a.status)).length,
     totalValue: assets.reduce((sum, a) => sum + (Number(a.purchase_price) || 0), 0)
@@ -703,7 +703,7 @@ exports.updateAsset = async (req, res) => {
 
     const linkedDevice = db.prepare(`SELECT * FROM devices WHERE asset_id = ?`).get(assetId);
     const requestedStatus = status || oldAsset.status;
-    const newStatus = (!linkedDevice && requestedStatus === 'active') ? 'spare' : requestedStatus;
+    const newStatus = (!linkedDevice && requestedStatus === 'use') ? 'spare' : requestedStatus;
 
     const parsedBrandId = brand_id ? Number(brand_id) : null;
     const parsedModelId = model_id ? Number(model_id) : null;
@@ -747,7 +747,7 @@ exports.updateAsset = async (req, res) => {
       );
 
       // Jika status aset berubah dari active menjadi spare/maintenance/broken/disposed, otomatis lepas dari topologi/devices
-      if (linkedDevice && newStatus !== 'active') {
+      if (linkedDevice && newStatus !== 'use') {
         db.prepare(`
           INSERT INTO asset_movements (
             asset_id, movement_type, from_branch_id, to_branch_id,
@@ -957,7 +957,7 @@ exports.addMaintenance = (req, res) => {
       );
 
       if (asset_status_after) {
-        const finalAfterStatus = (!linkedDevice && asset_status_after === 'active') ? 'spare' : asset_status_after;
+        const finalAfterStatus = (!linkedDevice && asset_status_after === 'use') ? 'spare' : asset_status_after;
         const nextCond = finalAfterStatus === 'broken' ? 'damaged' : asset.condition;
         db.prepare(`UPDATE assets SET status = ?, condition = ? WHERE id = ?`).run(
           finalAfterStatus,
@@ -965,7 +965,7 @@ exports.addMaintenance = (req, res) => {
           assetId
         );
 
-        if (linkedDevice && finalAfterStatus !== 'active') {
+        if (linkedDevice && finalAfterStatus !== 'use') {
           db.prepare(`DELETE FROM devices WHERE id = ?`).run(linkedDevice.id);
         }
       }

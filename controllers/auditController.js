@@ -502,7 +502,7 @@ exports.createAudit = (req, res) => {
     const targetAssets = db.prepare(`
       SELECT id, branch_id, status, condition
       FROM assets
-      WHERE branch_id = ? AND LOWER(COALESCE(status, 'active')) != 'disposed'
+      WHERE branch_id = ? AND LOWER(COALESCE(status, 'use')) != 'disposed'
     `).all(branchId);
 
     const insertItem = db.prepare(`
