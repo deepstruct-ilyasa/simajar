@@ -251,14 +251,29 @@ exports.restore = async (req, res) => {
       throw new Error('Arsip ZIP tidak valid: file database/simajar.db tidak ditemukan.');
     }
 
-    const testDb = new Database(extractedDb, { readonly: true });
-    const integrity = testDb.pragma('integrity_check', { simple: true });
-    testDb.close();
-    if (integrity !== 'ok') {
-      throw new Error('Database di dalam arsip ZIP rusak (integrity_check gagal).');
+    // Validasi integritas SQLite & salin secara atomik ke database produksi aktif tanpa mematikan server
+    const sourceDb = new Database(extractedDb, { readonly: true });
+    try {
+      const integrity = sourceDb.pragma('integrity_check', { simple: true });
+      if (integrity !== 'ok') {
+        throw new Error('Database di dalam arsip ZIP rusak (integrity_check gagal).');
+      }
+
+      // Buat safety backup otomatis sebelum database ditimpa
+      await buildBackupArchive('pre-restore-safety', req.user.full_name);
+
+      // Flush WAL aktif jika ada, lalu timpa isi database secara atomik via SQLite Online Backup API
+      try { db.pragma('wal_checkpoint(TRUNCATE)'); } catch (_) {}
+      await sourceDb.backup(DB_PATH);
+    } finally {
+      sourceDb.close();
     }
 
-    await buildBackupArchive('pre-restore-safety', req.user.full_name);
+    // Pulihkan folder media jika tersedia di arsip
+    const extractedUploads = path.join(extractDir, 'public', 'uploads');
+    const extractedImg = path.join(extractDir, 'public', 'img');
+    if (fs.existsSync(extractedUploads)) copyDirRecursive(extractedUploads, UPLOADS_DIR);
+    if (fs.existsSync(extractedImg)) copyDirRecursive(extractedImg, IMG_DIR);
 
     logAudit(req, {
       action: 'UPDATE',
@@ -266,30 +281,15 @@ exports.restore = async (req, res) => {
       description: `Melakukan restore sistem dari ${req.file ? req.file.originalname : req.body.existing_filename}`
     });
 
-    try { db.close(); } catch (_) {}
-    for (const suffix of ['-wal', '-shm']) {
-      if (fs.existsSync(DB_PATH + suffix)) fs.unlinkSync(DB_PATH + suffix);
-    }
-
-    fs.copyFileSync(extractedDb, DB_PATH);
-
-    const extractedUploads = path.join(extractDir, 'public', 'uploads');
-    const extractedImg = path.join(extractDir, 'public', 'img');
-    if (fs.existsSync(extractedUploads)) copyDirRecursive(extractedUploads, UPLOADS_DIR);
-    if (fs.existsSync(extractedImg)) copyDirRecursive(extractedImg, IMG_DIR);
-
+    // Bersihkan folder ekstraksi sementara & file upload temp
     fs.rmSync(extractDir, { recursive: true, force: true });
     if (isUploadedTemp && fs.existsSync(sourceZipPath)) fs.unlinkSync(sourceZipPath);
 
-    respondAction(req, res, {
+    return respondAction(req, res, {
       ok: true,
-      restarting: true,
-      message: 'Restore berhasil! Aplikasi sedang memuat ulang koneksi database...'
+      restarting: false,
+      message: 'Restore database & media berhasil dipulihkan!'
     });
-
-    setTimeout(() => {
-      process.exit(0);
-    }, 800);
   } catch (err) {
     console.error('Restore error:', err);
     if (fs.existsSync(extractDir)) fs.rmSync(extractDir, { recursive: true, force: true });
