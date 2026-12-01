@@ -1,9 +1,34 @@
 const db = require('../db');
 const { logAudit } = require('../utils/auditLogger');
+const { getFaceplateCatalog } = require('../utils/faceplateCatalog');
 
-// =========================================================
-// HELPER NORMALISASI IKON SVG & WARNA AKSEN TOPOLOGI
-// =========================================================
+function resolveValidFaceplate(rawTemplate) {
+  const catalog = getFaceplateCatalog();
+  const validKeys = catalog.map((fp) => fp.key);
+  return validKeys.includes(rawTemplate) ? rawTemplate : 'rackmount';
+}
+
+function parseModelPortPayload(body) {
+  const validMgmt = ['Managed', 'Unmanaged', 'Smart Managed'];
+  const rawMgmt = String(body.switch_management || '').trim();
+  return {
+    switch_management: validMgmt.includes(rawMgmt) ? rawMgmt : 'Managed',
+    is_poe: body.is_poe === '1' ? 1 : 0,
+    port_layout: body.port_layout === '1_row' ? '1_row' : '2_row',
+    faceplate_template: resolveValidFaceplate(body.faceplate_template),
+    rj45_count: Math.max(0, parseInt(body.rj45_count, 10) || 0),
+    rj45_capacity: body.rj45_capacity || '1G',
+    sfp_count: Math.max(0, parseInt(body.sfp_count, 10) || 0),
+    sfp_capacity: body.sfp_capacity || '1G',
+    sfp_plus_count: Math.max(0, parseInt(body.sfp_plus_count, 10) || 0),
+    sfp_plus_capacity: body.sfp_plus_capacity || '10G',
+    qsfp_plus_count: Math.max(0, parseInt(body.qsfp_plus_count, 10) || 0),
+    qsfp_plus_capacity: body.qsfp_plus_capacity || '40G',
+    qsfp28_count: Math.max(0, parseInt(body.qsfp28_count, 10) || 0),
+    qsfp28_capacity: body.qsfp28_capacity || '100G'
+  };
+}
+
 function sanitizeAccentColor(rawColor) {
   const val = String(rawColor || '').trim();
   return /^#[0-9a-fA-F]{6}$/.test(val) ? val.toLowerCase() : '#64748b';
@@ -13,13 +38,11 @@ function normalizeInnerSvg(rawSvg) {
   if (!rawSvg || !String(rawSvg).trim()) return null;
   let cleaned = String(rawSvg).trim();
 
-  // Jika user menempelkan tag <svg ...>...</svg> lengkap, ambil bagian dalamnya saja
   const outerMatch = cleaned.match(/^<svg\b[^>]*>([\s\S]*?)<\/svg>$/i);
   if (outerMatch) {
     cleaned = outerMatch[1].trim();
   }
 
-  // Hapus tag <script> atau atribut event handler berbahaya
   cleaned = cleaned
     .replace(/<script\b[\s\S]*?<\/script>/gi, '')
     .replace(/\son[a-z]+\s*=\s*["'][^"']*["']/gi, '');
@@ -27,10 +50,8 @@ function normalizeInnerSvg(rawSvg) {
   return cleaned || null;
 }
 
-// =========================================================
-// HELPER FILTER HAK AKSES CABANG (UNTUK HITUNGAN UNIT PERANGKAT)
-// =========================================================
-function buildDeviceBranchFilter(req, tableAlias = 'd') {
+// Helper filter hak akses cabang melalui tabel assets (Single Source of Truth)
+function buildAssetBranchFilter(req, tableAlias = 'a') {
   const selectedBranchId = req.selectedBranchId || 'all';
   const accessibleBranches = req.accessibleBranches || [];
 
@@ -58,25 +79,26 @@ function buildDeviceBranchFilter(req, tableAlias = 'd') {
 exports.indexDeviceTypes = (req, res) => {
   const errorMsg = req.query.error || null;
   const successMsg = req.query.success || null;
-  const { sql: branchFilterSql, params: branchParams } = buildDeviceBranchFilter(req, 'd');
+  const { sql: branchFilterSql, params: branchParams } = buildAssetBranchFilter(req, 'a');
 
   const rawTypes = db.prepare(`
     SELECT dt.*,
-      (SELECT COUNT(*) FROM devices d WHERE d.device_type_id = dt.id ${branchFilterSql}) AS device_count
+      (SELECT COUNT(*) FROM devices d JOIN assets a ON d.asset_id = a.id WHERE a.device_type_id = dt.id ${branchFilterSql}) AS device_count
     FROM device_types dt
     ORDER BY dt.type_name ASC
   `).all(...branchParams);
 
   const branchBreakdownRows = db.prepare(`
     SELECT
-      d.device_type_id,
+      a.device_type_id,
       b.branch_code,
       b.branch_name,
       COUNT(d.id) AS unit_count
     FROM devices d
-    JOIN branches b ON d.branch_id = b.id
+    JOIN assets a ON d.asset_id = a.id
+    JOIN branches b ON a.branch_id = b.id
     WHERE 1 = 1 ${branchFilterSql}
-    GROUP BY d.device_type_id, b.id, b.branch_code, b.branch_name
+    GROUP BY a.device_type_id, b.id, b.branch_code, b.branch_name
     ORDER BY b.branch_code ASC
   `).all(...branchParams);
 
@@ -158,10 +180,9 @@ exports.updateDeviceType = (req, res) => {
 
 exports.destroyDeviceType = (req, res) => {
   const { id } = req.params;
-  // Validasi tetap global lintas cabang agar tidak menghapus master yang dipakai cabang lain
-  const usage = db.prepare('SELECT COUNT(*) AS total FROM devices WHERE device_type_id = ?').get(id);
+  const usage = db.prepare('SELECT COUNT(*) AS total FROM assets WHERE device_type_id = ?').get(id);
   if (usage && usage.total > 0) {
-    return res.redirect('/device-types?error=' + encodeURIComponent(`Jenis perangkat tidak dapat dihapus karena masih digunakan oleh ${usage.total} perangkat.`));
+    return res.redirect('/device-types?error=' + encodeURIComponent(`Jenis perangkat tidak dapat dihapus karena masih digunakan oleh ${usage.total} aset.`));
   }
 
   const target = db.prepare('SELECT type_name FROM device_types WHERE id = ?').get(id);
@@ -183,12 +204,12 @@ exports.destroyDeviceType = (req, res) => {
 exports.indexBrands = (req, res) => {
   const errorMsg = req.query.error || null;
   const successMsg = req.query.success || null;
-  const { sql: branchFilterSql, params: branchParams } = buildDeviceBranchFilter(req, 'd');
+  const { sql: branchFilterSql, params: branchParams } = buildAssetBranchFilter(req, 'a');
 
   const brands = db.prepare(`
     SELECT b.*,
       (SELECT COUNT(*) FROM device_models dm WHERE dm.brand_id = b.id) AS model_count,
-      (SELECT COUNT(*) FROM devices d WHERE d.brand_id = b.id ${branchFilterSql}) AS device_count
+      (SELECT COUNT(*) FROM devices d JOIN assets a ON d.asset_id = a.id WHERE a.brand_id = b.id ${branchFilterSql}) AS device_count
     FROM brands b
     ORDER BY b.brand_name ASC
   `).all(...branchParams);
@@ -231,7 +252,6 @@ exports.updateBrand = (req, res) => {
 
   try {
     db.prepare('UPDATE brands SET brand_name = ? WHERE id = ?').run(brand_name.trim(), id);
-    db.prepare('UPDATE devices SET brand = ? WHERE brand_id = ?').run(brand_name.trim(), id);
 
     logAudit(req, {
       action: 'UPDATE',
@@ -247,10 +267,9 @@ exports.updateBrand = (req, res) => {
 
 exports.destroyBrand = (req, res) => {
   const { id } = req.params;
-  // Validasi tetap global lintas cabang agar tidak menghapus master yang dipakai cabang lain
-  const usedDevices = db.prepare('SELECT COUNT(*) AS total FROM devices WHERE brand_id = ?').get(id);
-  if (usedDevices && usedDevices.total > 0) {
-    return res.redirect('/brands?error=' + encodeURIComponent(`Brand tidak dapat dihapus karena masih digunakan oleh ${usedDevices.total} perangkat.`));
+  const usedAssets = db.prepare('SELECT COUNT(*) AS total FROM assets WHERE brand_id = ?').get(id);
+  if (usedAssets && usedAssets.total > 0) {
+    return res.redirect('/brands?error=' + encodeURIComponent(`Brand tidak dapat dihapus karena masih digunakan oleh ${usedAssets.total} aset.`));
   }
 
   const target = db.prepare('SELECT brand_name FROM brands WHERE id = ?').get(id);
@@ -272,16 +291,17 @@ exports.destroyBrand = (req, res) => {
 exports.indexModels = (req, res) => {
   const errorMsg = req.query.error || null;
   const successMsg = req.query.success || null;
-  const { sql: branchFilterSql, params: branchParams } = buildDeviceBranchFilter(req, 'd');
+  const { sql: branchFilterSql, params: branchParams } = buildAssetBranchFilter(req, 'a');
 
   const brands = db.prepare('SELECT id, brand_name FROM brands ORDER BY brand_name ASC').all();
-  const deviceTypes = db.prepare('SELECT id, type_name FROM device_types ORDER BY type_name ASC').all();
+  const deviceTypes = db.prepare('SELECT id, type_name, is_switch FROM device_types ORDER BY type_name ASC').all();
 
   const models = db.prepare(`
     SELECT dm.*,
       b.brand_name,
       dt.type_name,
-      (SELECT COUNT(*) FROM devices d WHERE d.model_id = dm.id ${branchFilterSql}) AS device_count
+      COALESCE(dt.is_switch, 0) AS is_switch,
+      (SELECT COUNT(*) FROM devices d JOIN assets a ON d.asset_id = a.id WHERE a.model_id = dm.id ${branchFilterSql}) AS device_count
     FROM device_models dm
     JOIN brands b ON dm.brand_id = b.id
     LEFT JOIN device_types dt ON dm.device_type_id = dt.id
@@ -307,10 +327,33 @@ exports.storeModel = (req, res) => {
 
   try {
     const typeIdVal = device_type_id ? parseInt(device_type_id, 10) : null;
+    const typeRow = typeIdVal ? db.prepare('SELECT is_switch FROM device_types WHERE id = ?').get(typeIdVal) : null;
+    const isSwitchType = !typeRow || typeRow.is_switch === 1;
+    const portCfg = parseModelPortPayload(req.body);
+
     const info = db.prepare(`
-      INSERT INTO device_models (brand_id, device_type_id, model_name)
-      VALUES (?, ?, ?)
-    `).run(brand_id, typeIdVal, model_name.trim());
+      INSERT INTO device_models (
+        brand_id, device_type_id, model_name,
+        switch_management, is_poe,
+        port_layout, faceplate_template,
+        rj45_count, rj45_capacity,
+        sfp_count, sfp_capacity,
+        sfp_plus_count, sfp_plus_capacity,
+        qsfp_plus_count, qsfp_plus_capacity,
+        qsfp28_count, qsfp28_capacity
+      )
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(
+      brand_id, typeIdVal, model_name.trim(),
+      isSwitchType ? portCfg.switch_management : null,
+      isSwitchType ? portCfg.is_poe : 0,
+      portCfg.port_layout, portCfg.faceplate_template,
+      portCfg.rj45_count, portCfg.rj45_capacity,
+      portCfg.sfp_count, portCfg.sfp_capacity,
+      portCfg.sfp_plus_count, portCfg.sfp_plus_capacity,
+      portCfg.qsfp_plus_count, portCfg.qsfp_plus_capacity,
+      portCfg.qsfp28_count, portCfg.qsfp28_capacity
+    );
 
     logAudit(req, {
       action: 'CREATE',
@@ -326,24 +369,85 @@ exports.storeModel = (req, res) => {
 
 exports.updateModel = (req, res) => {
   const { id } = req.params;
-  const { brand_id, device_type_id, model_name } = req.body;
+  const { brand_id, device_type_id, model_name, sync_existing_devices } = req.body;
   if (!brand_id || !model_name || !model_name.trim()) {
     return res.redirect('/device-models?error=' + encodeURIComponent('Brand dan nama model wajib diisi.'));
   }
 
   try {
     const typeIdVal = device_type_id ? parseInt(device_type_id, 10) : null;
-    db.prepare(`
-      UPDATE device_models
-      SET brand_id = ?, device_type_id = ?, model_name = ?
-      WHERE id = ?
-    `).run(brand_id, typeIdVal, model_name.trim(), id);
+    const typeRow = typeIdVal ? db.prepare('SELECT is_switch FROM device_types WHERE id = ?').get(typeIdVal) : null;
+    const isSwitchType = !typeRow || typeRow.is_switch === 1;
+    const portCfg = parseModelPortPayload(req.body);
 
-    const brandRow = db.prepare('SELECT brand_name FROM brands WHERE id = ?').get(brand_id);
-    if (brandRow) {
-      db.prepare('UPDATE devices SET brand_id = ?, brand = ?, model = ? WHERE model_id = ?')
-        .run(brand_id, brandRow.brand_name, model_name.trim(), id);
-    }
+    const updateTx = db.transaction(() => {
+      db.prepare(`
+        UPDATE device_models
+        SET brand_id = ?, device_type_id = ?, model_name = ?,
+            switch_management = ?, is_poe = ?,
+            port_layout = ?, faceplate_template = ?,
+            rj45_count = ?, rj45_capacity = ?,
+            sfp_count = ?, sfp_capacity = ?,
+            sfp_plus_count = ?, sfp_plus_capacity = ?,
+            qsfp_plus_count = ?, qsfp_plus_capacity = ?,
+            qsfp28_count = ?, qsfp28_capacity = ?
+        WHERE id = ?
+      `).run(
+        brand_id, typeIdVal, model_name.trim(),
+        isSwitchType ? portCfg.switch_management : null,
+        isSwitchType ? portCfg.is_poe : 0,
+        portCfg.port_layout, portCfg.faceplate_template,
+        portCfg.rj45_count, portCfg.rj45_capacity,
+        portCfg.sfp_count, portCfg.sfp_capacity,
+        portCfg.sfp_plus_count, portCfg.sfp_plus_capacity,
+        portCfg.qsfp_plus_count, portCfg.qsfp_plus_capacity,
+        portCfg.qsfp28_count, portCfg.qsfp28_capacity,
+        id
+      );
+
+      // Sinkronkan brand_id pada assets yang menggunakan model ini
+      db.prepare('UPDATE assets SET brand_id = ? WHERE model_id = ?').run(brand_id, id);
+
+      if (sync_existing_devices === '1') {
+        const linkedDevices = db.prepare(`
+          SELECT d.id
+          FROM devices d
+          JOIN assets a ON d.asset_id = a.id
+          WHERE a.model_id = ?
+        `).all(id);
+
+        for (const dev of linkedDevices) {
+          const syncGroup = (portType, prefixName, targetCount, capacity) => {
+            const currentPorts = db.prepare(
+              'SELECT * FROM device_ports WHERE device_id = ? AND port_type = ? ORDER BY port_number ASC'
+            ).all(dev.id, portType);
+
+            if (targetCount > currentPorts.length) {
+              const ins = db.prepare(
+                'INSERT INTO device_ports (device_id, port_number, port_name, port_type, port_capacity) VALUES (?, ?, ?, ?, ?)'
+              );
+              for (let i = currentPorts.length + 1; i <= targetCount; i++) {
+                ins.run(dev.id, i, `${prefixName} ${i}`, portType, capacity);
+              }
+            } else if (targetCount < currentPorts.length) {
+              const delStmt = db.prepare('DELETE FROM device_ports WHERE id = ?');
+              for (const p of currentPorts.slice(targetCount)) delStmt.run(p.id);
+            }
+
+            db.prepare('UPDATE device_ports SET port_capacity = ? WHERE device_id = ? AND port_type = ?')
+              .run(capacity, dev.id, portType);
+          };
+
+          syncGroup('RJ45', 'Port', portCfg.rj45_count, portCfg.rj45_capacity);
+          syncGroup('SFP', 'SFP', portCfg.sfp_count, portCfg.sfp_capacity);
+          syncGroup('SFP+', 'SFP+', portCfg.sfp_plus_count, portCfg.sfp_plus_capacity);
+          syncGroup('QSFP+', 'QSFP+', portCfg.qsfp_plus_count, portCfg.qsfp_plus_capacity);
+          syncGroup('QSFP28', 'QSFP28', portCfg.qsfp28_count, portCfg.qsfp28_capacity);
+        }
+      }
+    });
+
+    updateTx();
 
     logAudit(req, {
       action: 'UPDATE',
@@ -359,10 +463,9 @@ exports.updateModel = (req, res) => {
 
 exports.destroyModel = (req, res) => {
   const { id } = req.params;
-  // Validasi tetap global lintas cabang agar tidak menghapus master yang dipakai cabang lain
-  const usedDevices = db.prepare('SELECT COUNT(*) AS total FROM devices WHERE model_id = ?').get(id);
-  if (usedDevices && usedDevices.total > 0) {
-    return res.redirect('/device-models?error=' + encodeURIComponent(`Model tidak dapat dihapus karena masih digunakan oleh ${usedDevices.total} perangkat.`));
+  const usedAssets = db.prepare('SELECT COUNT(*) AS total FROM assets WHERE model_id = ?').get(id);
+  if (usedAssets && usedAssets.total > 0) {
+    return res.redirect('/device-models?error=' + encodeURIComponent(`Model tidak dapat dihapus karena masih digunakan oleh ${usedAssets.total} aset.`));
   }
 
   const target = db.prepare('SELECT model_name FROM device_models WHERE id = ?').get(id);

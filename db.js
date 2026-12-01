@@ -63,40 +63,25 @@ const DEFAULT_DEVICE_TYPE_ICONS = {
   Firewall: {
     color: '#f87171',
     svg: `<g transform="translate(4, 4) scale(0.1093)">
-  <g>
-    <g>
-      <path fill="#DD2645" d="M112.06,215.486c11.732,0,21.326-9.595,21.326-21.324v-38.384c0-11.73-9.594-21.324-21.326-21.324 H32.093c-11.73,0.001-21.324,9.595-21.324,21.325v38.384c0,11.729,9.594,21.324,21.324,21.324h79.966V215.486z"/>
-      <path fill="#DD2645" d="M133.385,194.163c0,11.729,9.594,21.324,21.324,21.324l32.03-0.002 c13.506-21.198,29.826-41.833,46.552-61.363c4.424-5.167,9.775-11.855,14.864-19.666h-93.446c-11.73,0-21.324,9.594-21.324,21.324 V194.163z"/>
-      <path fill="#DD2645" d="M306.56,167.653c-3.624,19.21-6.221,34.927-7.964,47.833h58.695 c11.729,0,21.324-9.595,21.324-21.324v-38.384c0-11.73-9.595-21.324-21.324-21.324h-48.613 C309.395,144.492,308.847,155.544,306.56,167.653z"/>
-      <path fill="#DD2645" d="M378.615,155.779v38.384c0,11.729,9.594,21.324,21.324,21.324h79.966 c11.732,0,21.326-9.595,21.326-21.324v-38.384c0-11.73-9.594-21.324-21.326-21.324h-79.966 C388.209,134.455,378.615,144.049,378.615,155.779z"/>
-      <path fill="#DD2645" d="M479.904,215.486h-79.966h-42.647h-58.695c-5.555,41.161-2.434,53.783,3.625,60.209 c0,0,4.338-34.888,47.011-48.957c0,0-3.716,39.366,11.177,69.779h39.528h79.966c11.73,0,21.326-9.595,21.326-21.324v-38.381 C501.23,225.081,491.635,215.486,479.904,215.486z"/>
-      <path fill="#DD2645" d="M153.999,296.53c3.373-27.175,15.857-54.549,32.744-81.044h-32.035h-42.649H32.093 c-11.73,0-21.324,9.595-21.324,21.326v38.382c0,11.729,9.594,21.324,21.324,21.324h79.966c11.732,0,21.326,9.596,21.326,21.324 C133.385,306.35,142.593,296.91,153.999,296.53z"/>
-      <path fill="#DD2645" d="M133.385,356.225V317.84c0-11.727-9.594-21.324-21.326-21.324H32.093 c-11.73,0-21.324,9.596-21.324,21.324v38.384c0,11.729,9.594,21.326,21.324,21.326h79.966 C123.79,377.55,133.385,367.953,133.385,356.225z"/>
-      <path fill="#DD2645" d="M133.385,317.84v38.384c0,11.729,9.594,21.326,21.324,21.326H176.8 c-20.266-26.059-26.226-53.439-22.8-81.021C142.593,296.91,133.385,306.35,133.385,317.84z"/>
-      <path fill="#DD2645" d="M378.615,317.84v38.384c0,11.729,9.594,21.326,21.324,21.326h79.966 c11.732,0,21.326-9.597,21.326-21.326V317.84c0-11.727-9.594-21.324-21.326-21.324h-79.966 C388.209,296.517,378.615,306.113,378.615,317.84z"/>
-      <path fill="#DD2645" d="M479.904,377.55h-79.966h-37.871c-15.345,21.892-46.985,43.567-106.067,59.706 c0,11.731,9.594,21.326,21.324,21.326h202.581c11.732,0,21.326-9.595,21.326-21.326v-38.382 C501.23,387.145,491.635,377.55,479.904,377.55z"/>
-      <path fill="#DD2645" d="M255.997,437.256c-37.357-18.66-62.903-38.755-79.198-59.706h-22.091h-42.649H32.093 c-11.73,0-21.324,9.592-21.324,21.324v38.382c0,11.731,9.594,21.326,21.324,21.326h202.581 C246.406,458.582,255.999,448.987,255.997,437.256z"/>
-    </g>
-    <path fill="#EDA23F" d="M176.799,377.55c16.295,20.951,41.842,41.046,79.2,59.706 c59.082-16.139,90.722-37.813,106.069-59.706c19.971-28.491,12.35-57.346,1.717-74.847c-1.219-2.009-2.344-4.073-3.376-6.186 c-14.893-30.412-11.177-69.779-11.177-69.779c-42.673,14.069-47.011,48.957-47.011,48.957c-6.059-6.425-9.18-19.048-3.625-60.209 c1.743-12.907,4.339-28.623,7.964-47.833c2.286-12.109,2.836-23.161,2.111-33.197c-4.033-56.671-48.4-81.037-48.4-81.037 c13.761,30.059,1.772,59.729-12.117,81.036c-5.089,7.811-10.438,14.499-14.864,19.666c-16.725,19.529-33.047,40.165-46.547,61.364 c-16.888,26.495-29.371,53.868-32.744,81.044C150.574,324.112,156.533,351.491,176.799,377.55z"/>
-  </g>
-  <g>
-    <path fill="#000003" d="M512,155.779c0-17.696-14.397-32.093-32.096-32.093h-79.966c-8.18,0-15.649,3.08-21.324,8.136 c-5.674-5.055-13.144-8.136-21.324-8.136h-39.043c-3.382-21.65-12.056-38.165-20.431-49.665 c-14.716-20.21-31.649-29.649-32.363-30.041c-4.071-2.236-9.117-1.61-12.517,1.552c-3.401,3.162-4.393,8.147-2.46,12.37 c8.969,19.594,6.171,41.644-8.264,65.783h-87.506c-8.18,0-15.649,3.08-21.324,8.136c-5.675-5.055-13.145-8.136-21.326-8.136H32.093 C14.397,123.685,0,138.082,0,155.779v38.384c0,8.18,3.08,15.65,8.137,21.324C3.08,221.161,0,228.631,0,236.811v38.382 c0,8.18,3.08,15.65,8.136,21.324C3.08,302.19,0,309.661,0,317.84v38.384c0,8.18,3.08,15.651,8.137,21.325 C3.08,383.224,0,390.694,0,398.874v38.382c0,17.697,14.397,32.096,32.093,32.096h202.581c7.929,0,15.427-2.881,21.319-8.142 c5.676,5.059,13.148,8.142,21.33,8.142h202.581c17.698,0,32.096-14.398,32.096-32.096v-38.382c0-8.18-3.08-15.65-8.137-21.324 c5.055-5.675,8.137-13.145,8.137-21.325v-38.384c0-8.18-3.08-15.65-8.137-21.324c5.055-5.674,8.137-13.144,8.137-21.324v-38.383 c0-8.18-3.08-15.651-8.137-21.325c5.055-5.674,8.137-13.145,8.137-21.324v-38.384H512z M399.938,145.225h79.966 c5.82,0,10.556,4.733,10.556,10.554v38.384c0,5.819-4.734,10.553-10.556,10.553h-79.966c-5.819,0-10.554-4.733-10.554-10.553 v-38.384C389.385,149.959,394.118,145.225,399.938,145.225z M490.46,236.811v38.382c0,5.819-4.734,10.554-10.556,10.554h-79.966 h-32.494c-10.24-26.231-7.521-57.645-7.488-57.996c0.047-0.501,0.052-0.999,0.029-1.495h39.953h79.966 C485.724,226.256,490.46,230.991,490.46,236.811z M490.46,317.84v38.384c0,5.82-4.734,10.556-10.556,10.556h-79.966 c-5.819,0-10.554-4.734-10.554-10.556V317.84c0-5.819,4.734-10.554,10.554-10.554h79.966 C485.724,307.287,490.46,312.021,490.46,317.84z M308.142,226.256h16.816c-7.688,4.867-13.633,10.383-18.217,15.902 C307.002,237.474,307.474,232.16,308.142,226.256z M367.845,155.779v38.384c0,5.819-4.734,10.554-10.554,10.554h-46.224 c1.604-10.411,3.623-22.077,6.075-35.066c1.631-8.638,2.425-16.775,2.558-24.425h37.59 C363.11,145.225,367.845,149.959,367.845,155.779z M277.075,82.454c13.315,16.357,26.403,43.462,18.902,83.201 c-3.648,19.321-6.3,35.324-8.087,48.672c-0.002,0.024-0.006,0.046-0.01,0.07c-5.959,44.552-2.241,59.407,6.504,68.686 c2.861,3.036,7.211,4.194,11.178,2.897c3.966-1.297,6.818-4.718,7.334-8.858c0.14-0.977,3.216-20.543,25.22-33.635 c0.437,15.186,2.929,37.595,12.362,57.202c0.173,0.412,0.38,0.807,0.601,1.192c1.087,2.177,2.234,4.328,3.503,6.417 c4.652,7.655,14.493,27.918,5.424,50.689c-11.055,27.756-46.59,50.803-102.872,66.774c-53.302-27.365-84.061-59.708-91.438-96.167 c-7.166-35.414,7.643-72.913,29.763-107.796c0.288-0.396,0.555-0.807,0.785-1.241c13.537-21.147,29.708-41.307,45.226-59.429 c6.023-7.032,11.12-13.83,15.419-20.392c0.204-0.281,0.391-0.571,0.565-0.871C271.651,117.911,276.824,98.659,277.075,82.454z M21.54,356.225V317.84c0-5.819,4.734-10.554,10.554-10.554h79.966c5.82,0,10.556,4.734,10.556,10.554v38.384 c0,5.82-4.734,10.556-10.556,10.556H32.093C26.274,366.78,21.54,362.046,21.54,356.225z M21.54,275.193v-38.382 c0-5.82,4.734-10.556,10.554-10.556h79.966h42.649h13.084c-10.698,19.25-18.975,39.251-22.92,59.491H112.06H32.093 C26.274,285.747,21.54,281.013,21.54,275.193z M144.155,356.225v-24.647c0.138,0.763,0.275,1.525,0.429,2.288 c2.3,11.366,6.407,22.362,12.241,32.915h-2.117C148.889,366.78,144.155,362.046,144.155,356.225z M154.709,145.225H226.7 c-0.527,0.63-1.048,1.259-1.589,1.891c-15.055,17.58-30.662,37.012-44.214,57.6H154.71c-5.819,0-10.554-4.733-10.554-10.553 v-38.384C144.155,149.959,148.889,145.225,154.709,145.225z M21.54,155.779c0-5.819,4.734-10.553,10.554-10.553h79.966 c5.82,0,10.556,4.733,10.556,10.553v38.384c0,5.819-4.734,10.554-10.556,10.554H32.093c-5.819,0-10.554-4.733-10.554-10.554 V155.779z M234.674,447.812H32.093c-5.819,0-10.554-4.734-10.554-10.556v-38.382c0-5.819,4.734-10.554,10.554-10.554h79.966h42.649 h16.972c1.552,1.857,3.148,3.701,4.822,5.522c16.298,17.735,38.838,34.231,67.043,49.113 C241.665,445.872,238.395,447.812,234.674,447.812z M490.46,437.256c0,5.82-4.734,10.556-10.556,10.556H277.323 c-3.004,0-5.711-1.268-7.635-3.288c46.48-14.005,79.223-32.839,97.789-56.203h32.461h79.966c5.82,0,10.556,4.734,10.556,10.554 L490.46,437.256L490.46,437.256z"/>
-    <path fill="#000003" d="M231.353,225.196c-4.968-3.277-11.646-1.907-14.922,3.057l-0.457,0.693 c-3.242,4.987-1.826,11.657,3.161,14.899c1.814,1.178,3.847,1.742,5.859,1.742c3.525,0,6.978-1.728,9.041-4.901l0.373-0.565 C237.685,235.153,236.317,228.473,231.353,225.196z"/>
-    <path fill="#000003" d="M206.559,313.374c-0.579-13.17,3.67-29.015,12.632-47.098c2.641-5.329,0.462-11.791-4.867-14.432 c-5.328-2.642-11.791-0.461-14.432,4.868c-10.597,21.381-15.594,40.762-14.852,57.609c0.913,20.79,11.189,40.456,30.54,58.453 c2.074,1.93,4.705,2.883,7.332,2.883c2.887,0,5.766-1.155,7.889-3.436c4.051-4.355,3.803-11.171-0.554-15.221 C215.186,342.991,207.215,328.313,206.559,313.374z"/>
-  </g>
+  <path fill="#DD2645" d="M112.06,215.486c11.732,0,21.326-9.595,21.326-21.324v-38.384c0-11.73-9.594-21.324-21.326-21.324 H32.093c-11.73,0.001-21.324,9.595-21.324,21.325v38.384c0,11.729,9.594,21.324,21.324,21.324h79.966V215.486z"/>
+  <path fill="#DD2645" d="M133.385,194.163c0,11.729,9.594,21.324,21.324,21.324l32.03-0.002 c13.506-21.198,29.826-41.833,46.552-61.363c4.424-5.167,9.775-11.855,14.864-19.666h-93.446c-11.73,0-21.324,9.594-21.324,21.324 V194.163z"/>
+  <path fill="#DD2645" d="M306.56,167.653c-3.624,19.21-6.221,34.927-7.964,47.833h58.695 c11.729,0,21.324-9.595,21.324-21.324v-38.384c0-11.73-9.595-21.324-21.324-21.324h-48.613 C309.395,144.492,308.847,155.544,306.56,167.653z"/>
+  <path fill="#DD2645" d="M378.615,155.779v38.384c0,11.729,9.594,21.324,21.324,21.324h79.966 c11.732,0,21.326-9.595,21.326-21.324v-38.384c0-11.73-9.594-21.324-21.326-21.324h-79.966 C388.209,134.455,378.615,144.049,378.615,155.779z"/>
+  <path fill="#EDA23F" d="M176.799,377.55c16.295,20.951,41.842,41.046,79.2,59.706 c59.082-16.139,90.722-37.813,106.069-59.706c19.971-28.491,12.35-57.346,1.717-74.847c-1.219-2.009-2.344-4.073-3.376-6.186 c-14.893-30.412-11.177-69.779-11.177-69.779c-42.673,14.069-47.011,48.957-47.011,48.957c-6.059-6.425-9.18-19.048-3.625-60.209 c1.743-12.907,4.339-28.623,7.964-47.833c2.286-12.109,2.836-23.161,2.111-33.197c-4.033-56.671-48.4-81.037-48.4-81.037 c13.761,30.059,1.772,59.729-12.117,81.036c-5.089,7.811-10.438,14.499-14.864,19.666c-16.725,19.529-33.047,40.165-46.547,61.364 c-16.888,26.495-29.371,53.868-32.744,81.044C150.574,324.112,156.533,351.491,176.799,377.55z"/>
 </g>`
   },
   Modem: {
     color: '#2d717b',
     svg: `<g transform="translate(4, 4) scale(0.1127)">
-    <path fill="#5C605F" d="M180,362.8c3.2,8,2.4,16-2.4,17.6l-23.2,8.8c-4,1.6-10.4-3.2-13.6-11.2l-88-252.8 c-3.2-8-2.4-16,2.4-17.6l8-3.2c4-1.6,10.4,3.2,13.6,11.2L180,362.8z"/>
-    <path fill="#5C605F" d="M292.8,362.8c-3.2,8-2.4,16,2.4,17.6l23.2,8.8c4,1.6,10.4-3.2,13.6-11.2l88.8-252 c3.2-8,2.4-16-2.4-17.6l-8-3.2c-4-1.6-10.4,3.2-13.6,11.2L292.8,362.8z"/>
-    <path fill="#5C605F" d="M256.8,322c0,8.8-4,14.4-8,14.4H224c-4.8,0-8-6.4-8-14.4l8-266.4c0-8.8,4-15.2,8-15.2h8 c4.8,0,8,6.4,8,14.4L256.8,322z"/>
-    <path fill="#AFBCB8" d="M496,440.4c0,8.8-7.2,16-16.8,16H16.8c-9.6,0-16.8-6.4-16.8-16V338.8c0-9.6,7.2-18.4,16.8-18.4H480 c8.8,0,16.8,8.8,16.8,18.4v101.6H496z"/>
-    <rect y="352.4" fill="#363F3E" width="496" height="72"/>
-    <circle fill="#FF48A4" cx="69.6" cy="390" r="11.2"/>
-    <circle fill="#4AFFA8" cx="120.8" cy="390" r="11.2"/>
-    <circle fill="#E8C018" cx="171.2" cy="390" r="11.2"/></g>`
+  <path fill="#5C605F" d="M180,362.8c3.2,8,2.4,16-2.4,17.6l-23.2,8.8c-4,1.6-10.4-3.2-13.6-11.2l-88-252.8 c-3.2-8-2.4-16,2.4-17.6l8-3.2c4-1.6,10.4,3.2,13.6,11.2L180,362.8z"/>
+  <path fill="#5C605F" d="M292.8,362.8c-3.2,8-2.4,16,2.4,17.6l23.2,8.8c4,1.6,10.4-3.2,13.6-11.2l88.8-252 c3.2-8,2.4-16-2.4-17.6l-8-3.2c-4-1.6-10.4,3.2-13.6,11.2L292.8,362.8z"/>
+  <path fill="#5C605F" d="M256.8,322c0,8.8-4,14.4-8,14.4H224c-4.8,0-8-6.4-8-14.4l8-266.4c0-8.8,4-15.2,8-15.2h8 c4.8,0,8,6.4,8,14.4L256.8,322z"/>
+  <path fill="#AFBCB8" d="M496,440.4c0,8.8-7.2,16-16.8,16H16.8c-9.6,0-16.8-6.4-16.8-16V338.8c0-9.6,7.2-18.4,16.8-18.4H480 c8.8,0,16.8,8.8,16.8,18.4v101.6H496z"/>
+  <rect y="352.4" fill="#363F3E" width="496" height="72"/>
+  <circle fill="#FF48A4" cx="69.6" cy="390" r="11.2"/>
+  <circle fill="#4AFFA8" cx="120.8" cy="390" r="11.2"/>
+  <circle fill="#E8C018" cx="171.2" cy="390" r="11.2"/>
+</g>`
   },
   CCTV: {
     color: '#94a3b8',
@@ -121,45 +106,10 @@ const DEFAULT_DEVICE_TYPE_ICONS = {
     color: '#fb7185',
     svg: `<g transform="translate(4, 4) scale(1.0769)">
   <path style="fill:#38454F;" d="M50.594,45H1.406C0.63,45,0,44.37,0,43.594V32.406C0,31.63,0.63,31,1.406,31h49.187 C51.37,31,52,31.63,52,32.406v11.187C52,44.37,51.37,45,50.594,45z"/>
-  <path style="fill:#28384C;" d="M6,49L6,49c-1.657,0-3-1.343-3-3v-1h6v1C9,47.657,7.657,49,6,49z"/>
-  <path style="fill:#28384C;" d="M46,49L46,49c-1.657,0-3-1.343-3-3v-1h6v1C49,47.657,47.657,49,46,49z"/>
-  <circle style="fill:#546A79;" cx="48" cy="36" r="1"/>
-  <circle style="fill:#546A79;" cx="44" cy="36" r="1"/>
-  <circle style="fill:#546A79;" cx="46" cy="40" r="1"/>
-  <circle style="fill:#546A79;" cx="42" cy="40" r="1"/>
-  <circle style="fill:#546A79;" cx="40" cy="36" r="1"/>
-  <circle style="fill:#546A79;" cx="38" cy="40" r="1"/>
-  <circle style="fill:#546A79;" cx="36" cy="36" r="1"/>
-  <circle style="fill:#546A79;" cx="34" cy="40" r="1"/>
-  <circle style="fill:#546A79;" cx="32" cy="36" r="1"/>
-  <circle style="fill:#546A79;" cx="30" cy="40" r="1"/>
   <path style="fill:#546A79;" d="M50.594,31H1.406C0.63,31,0,30.37,0,29.594V18.406C0,17.63,0.63,17,1.406,17h49.187 C51.37,17,52,17.63,52,18.406v11.187C52,30.37,51.37,31,50.594,31z"/>
   <path style="fill:#38454F;" d="M50.594,17H1.406C0.63,17,0,16.37,0,15.594V4.406C0,3.63,0.63,3,1.406,3h49.187 C51.37,3,52,3.63,52,4.406v11.187C52,16.37,51.37,17,50.594,17z"/>
-  <circle style="fill:#38454F;" cx="48" cy="22" r="1"/>
-  <circle style="fill:#38454F;" cx="44" cy="22" r="1"/>
-  <circle style="fill:#38454F;" cx="46" cy="26" r="1"/>
-  <circle style="fill:#38454F;" cx="42" cy="26" r="1"/>
-  <circle style="fill:#38454F;" cx="40" cy="22" r="1"/>
-  <circle style="fill:#38454F;" cx="38" cy="26" r="1"/>
-  <circle style="fill:#38454F;" cx="36" cy="22" r="1"/>
-  <circle style="fill:#38454F;" cx="34" cy="26" r="1"/>
-  <circle style="fill:#38454F;" cx="32" cy="22" r="1"/>
-  <circle style="fill:#38454F;" cx="30" cy="26" r="1"/>
-  <circle style="fill:#546A79;" cx="48" cy="8" r="1"/>
-  <circle style="fill:#546A79;" cx="44" cy="8" r="1"/>
-  <circle style="fill:#546A79;" cx="46" cy="12" r="1"/>
-  <circle style="fill:#546A79;" cx="42" cy="12" r="1"/>
-  <circle style="fill:#546A79;" cx="40" cy="8" r="1"/>
-  <circle style="fill:#546A79;" cx="38" cy="12" r="1"/>
-  <circle style="fill:#546A79;" cx="36" cy="8" r="1"/>
-  <circle style="fill:#546A79;" cx="34" cy="12" r="1"/>
-  <circle style="fill:#546A79;" cx="32" cy="8" r="1"/>
-  <circle style="fill:#546A79;" cx="30" cy="12" r="1"/>
-  <circle style="fill:#283238;" cx="8" cy="10" r="3"/>
   <circle style="fill:#81EA1C;" cx="8" cy="10" r="2"/>
-  <circle style="fill:#283238;" cx="8" cy="24" r="3"/>
   <circle style="fill:#81EA1C;" cx="8" cy="24" r="2"/>
-  <circle style="fill:#283238;" cx="8" cy="38" r="3"/>
   <circle style="fill:#81EA1C;" cx="8" cy="38" r="2"/>
 </g>`
   },
@@ -167,45 +117,10 @@ const DEFAULT_DEVICE_TYPE_ICONS = {
     color: '#fb7185',
     svg: `<g transform="translate(4, 4) scale(1.0769)">
   <path style="fill:#38454F;" d="M50.594,45H1.406C0.63,45,0,44.37,0,43.594V32.406C0,31.63,0.63,31,1.406,31h49.187 C51.37,31,52,31.63,52,32.406v11.187C52,44.37,51.37,45,50.594,45z"/>
-  <path style="fill:#28384C;" d="M6,49L6,49c-1.657,0-3-1.343-3-3v-1h6v1C9,47.657,7.657,49,6,49z"/>
-  <path style="fill:#28384C;" d="M46,49L46,49c-1.657,0-3-1.343-3-3v-1h6v1C49,47.657,47.657,49,46,49z"/>
-  <circle style="fill:#546A79;" cx="48" cy="36" r="1"/>
-  <circle style="fill:#546A79;" cx="44" cy="36" r="1"/>
-  <circle style="fill:#546A79;" cx="46" cy="40" r="1"/>
-  <circle style="fill:#546A79;" cx="42" cy="40" r="1"/>
-  <circle style="fill:#546A79;" cx="40" cy="36" r="1"/>
-  <circle style="fill:#546A79;" cx="38" cy="40" r="1"/>
-  <circle style="fill:#546A79;" cx="36" cy="36" r="1"/>
-  <circle style="fill:#546A79;" cx="34" cy="40" r="1"/>
-  <circle style="fill:#546A79;" cx="32" cy="36" r="1"/>
-  <circle style="fill:#546A79;" cx="30" cy="40" r="1"/>
   <path style="fill:#546A79;" d="M50.594,31H1.406C0.63,31,0,30.37,0,29.594V18.406C0,17.63,0.63,17,1.406,17h49.187 C51.37,17,52,17.63,52,18.406v11.187C52,30.37,51.37,31,50.594,31z"/>
   <path style="fill:#38454F;" d="M50.594,17H1.406C0.63,17,0,16.37,0,15.594V4.406C0,3.63,0.63,3,1.406,3h49.187 C51.37,3,52,3.63,52,4.406v11.187C52,16.37,51.37,17,50.594,17z"/>
-  <circle style="fill:#38454F;" cx="48" cy="22" r="1"/>
-  <circle style="fill:#38454F;" cx="44" cy="22" r="1"/>
-  <circle style="fill:#38454F;" cx="46" cy="26" r="1"/>
-  <circle style="fill:#38454F;" cx="42" cy="26" r="1"/>
-  <circle style="fill:#38454F;" cx="40" cy="22" r="1"/>
-  <circle style="fill:#38454F;" cx="38" cy="26" r="1"/>
-  <circle style="fill:#38454F;" cx="36" cy="22" r="1"/>
-  <circle style="fill:#38454F;" cx="34" cy="26" r="1"/>
-  <circle style="fill:#38454F;" cx="32" cy="22" r="1"/>
-  <circle style="fill:#38454F;" cx="30" cy="26" r="1"/>
-  <circle style="fill:#546A79;" cx="48" cy="8" r="1"/>
-  <circle style="fill:#546A79;" cx="44" cy="8" r="1"/>
-  <circle style="fill:#546A79;" cx="46" cy="12" r="1"/>
-  <circle style="fill:#546A79;" cx="42" cy="12" r="1"/>
-  <circle style="fill:#546A79;" cx="40" cy="8" r="1"/>
-  <circle style="fill:#546A79;" cx="38" cy="12" r="1"/>
-  <circle style="fill:#546A79;" cx="36" cy="8" r="1"/>
-  <circle style="fill:#546A79;" cx="34" cy="12" r="1"/>
-  <circle style="fill:#546A79;" cx="32" cy="8" r="1"/>
-  <circle style="fill:#546A79;" cx="30" cy="12" r="1"/>
-  <circle style="fill:#283238;" cx="8" cy="10" r="3"/>
   <circle style="fill:#81EA1C;" cx="8" cy="10" r="2"/>
-  <circle style="fill:#283238;" cx="8" cy="24" r="3"/>
   <circle style="fill:#81EA1C;" cx="8" cy="24" r="2"/>
-  <circle style="fill:#283238;" cx="8" cy="38" r="3"/>
   <circle style="fill:#81EA1C;" cx="8" cy="38" r="2"/>
 </g>`
   },
@@ -222,7 +137,7 @@ const DEFAULT_DEVICE_TYPE_ICONS = {
 };
 
 db.exec(`
-  -- 0. Global Application Settings (Zero-Hardcode Configuration)
+  -- 0. Global Application Settings
   CREATE TABLE IF NOT EXISTS app_settings (
     setting_key TEXT PRIMARY KEY,
     setting_value TEXT NOT NULL,
@@ -256,19 +171,33 @@ db.exec(`
     created_at DATETIME DEFAULT (datetime('now', '+7 hours'))
   );
 
-  -- 4. Master Device Models Table
+  -- 4. Master Device Models Table (Single Source of Truth untuk Spesifikasi Teknis, Port & Faceplate)
   CREATE TABLE IF NOT EXISTS device_models (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     brand_id INTEGER NOT NULL,
     device_type_id INTEGER,
     model_name TEXT NOT NULL,
+    switch_management TEXT DEFAULT 'Managed',
+    is_poe INTEGER DEFAULT 0,
+    port_layout TEXT DEFAULT '2_row',
+    faceplate_template TEXT DEFAULT 'rackmount',
+    rj45_count INTEGER DEFAULT 0,
+    rj45_capacity TEXT DEFAULT '1G',
+    sfp_count INTEGER DEFAULT 0,
+    sfp_capacity TEXT DEFAULT '1G',
+    sfp_plus_count INTEGER DEFAULT 0,
+    sfp_plus_capacity TEXT DEFAULT '10G',
+    qsfp_plus_count INTEGER DEFAULT 0,
+    qsfp_plus_capacity TEXT DEFAULT '40G',
+    qsfp28_count INTEGER DEFAULT 0,
+    qsfp28_capacity TEXT DEFAULT '100G',
     created_at DATETIME DEFAULT (datetime('now', '+7 hours')),
     UNIQUE(brand_id, model_name),
     FOREIGN KEY (brand_id) REFERENCES brands(id) ON DELETE CASCADE,
     FOREIGN KEY (device_type_id) REFERENCES device_types(id) ON DELETE SET NULL
   );
 
-  -- 5. Master Assets Table (Single Source of Truth)
+  -- 5. Master Assets Table (Single Source of Truth Identitas Fisik)
   CREATE TABLE IF NOT EXISTS assets (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     asset_code TEXT NOT NULL UNIQUE,
@@ -294,33 +223,15 @@ db.exec(`
     FOREIGN KEY (model_id) REFERENCES device_models(id) ON DELETE SET NULL
   );
 
-  -- 6. Network Devices Table (Operational Layer linked to Assets)
+  -- 6. Network Devices Table (Normalized Operational Layer linked 1:1 to Assets)
   CREATE TABLE IF NOT EXISTS devices (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
-    asset_id INTEGER UNIQUE,
-    branch_id INTEGER NOT NULL,
-    device_type_id INTEGER NOT NULL,
-    brand_id INTEGER,
-    model_id INTEGER,
+    asset_id INTEGER NOT NULL UNIQUE,
     hostname TEXT NOT NULL,
-    brand TEXT,
-    model TEXT,
-    switch_management TEXT,
-    is_poe INTEGER DEFAULT 0,
     ip_address TEXT,
-    mac_address TEXT,
-    serial_number TEXT,
     room_location TEXT,
-    port_layout TEXT DEFAULT '2_row',
-    faceplate_template TEXT DEFAULT 'rackmount',
-    physical_photo TEXT,
-    sn_photo TEXT,
     created_at DATETIME DEFAULT (datetime('now', '+7 hours')),
-    FOREIGN KEY (asset_id) REFERENCES assets(id) ON DELETE RESTRICT,
-    FOREIGN KEY (branch_id) REFERENCES branches(id) ON DELETE CASCADE,
-    FOREIGN KEY (device_type_id) REFERENCES device_types(id) ON DELETE RESTRICT,
-    FOREIGN KEY (brand_id) REFERENCES brands(id) ON DELETE SET NULL,
-    FOREIGN KEY (model_id) REFERENCES device_models(id) ON DELETE SET NULL
+    FOREIGN KEY (asset_id) REFERENCES assets(id) ON DELETE RESTRICT
   );
 
   -- 7. Auto-Generated Device Ports Table
@@ -432,8 +343,8 @@ db.exec(`
     notes TEXT,
     is_reconciled INTEGER NOT NULL DEFAULT 0,
     created_by INTEGER,
-    started_at TEXT DEFAULT (datetime('now', 'localtime')),
-    completed_at TEXT,
+    started_at DATETIME DEFAULT (datetime('now', '+7 hours')),
+    completed_at DATETIME,
     FOREIGN KEY (branch_id) REFERENCES branches(id),
     FOREIGN KEY (created_by) REFERENCES users(id)
   );
@@ -443,7 +354,7 @@ db.exec(`
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     audit_id INTEGER NOT NULL,
     user_id INTEGER NOT NULL,
-    assigned_at TEXT DEFAULT (datetime('now', 'localtime')),
+    assigned_at DATETIME DEFAULT (datetime('now', '+7 hours')),
     UNIQUE(audit_id, user_id),
     FOREIGN KEY (audit_id) REFERENCES asset_audits(id) ON DELETE CASCADE,
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
@@ -468,14 +379,30 @@ db.exec(`
     photo_evidence TEXT,
     notes TEXT,
     scanned_by INTEGER,
-    scanned_at TEXT,
+    scanned_at DATETIME,
     FOREIGN KEY (audit_id) REFERENCES asset_audits(id) ON DELETE CASCADE,
     FOREIGN KEY (asset_id) REFERENCES assets(id) ON DELETE SET NULL,
     FOREIGN KEY (scanned_by) REFERENCES users(id) ON DELETE SET NULL
   );
+
+  -- =========================================================
+  -- PERFORMANCE INDEXES
+  -- =========================================================
+  CREATE INDEX IF NOT EXISTS idx_device_models_brand_type ON device_models(brand_id, device_type_id);
+  CREATE INDEX IF NOT EXISTS idx_assets_branch_status ON assets(branch_id, status);
+  CREATE INDEX IF NOT EXISTS idx_assets_type_brand_model ON assets(device_type_id, brand_id, model_id);
+  CREATE INDEX IF NOT EXISTS idx_devices_hostname ON devices(hostname);
+  CREATE INDEX IF NOT EXISTS idx_device_ports_device_type ON device_ports(device_id, port_type, port_number);
+  CREATE INDEX IF NOT EXISTS idx_connections_target_port ON connections(target_port_id);
+  CREATE INDEX IF NOT EXISTS idx_asset_movements_asset_date ON asset_movements(asset_id, movement_date DESC);
+  CREATE INDEX IF NOT EXISTS idx_asset_maintenances_asset_status ON asset_maintenances(asset_id, status);
+  CREATE INDEX IF NOT EXISTS idx_audit_logs_branch_created ON audit_logs(branch_id, created_at DESC);
+  CREATE INDEX IF NOT EXISTS idx_asset_audits_branch_status ON asset_audits(branch_id, status);
+  CREATE INDEX IF NOT EXISTS idx_asset_audit_items_audit_finding ON asset_audit_items(audit_id, finding_type);
+  CREATE INDEX IF NOT EXISTS idx_asset_audit_items_asset ON asset_audit_items(asset_id);
 `);
 
-// Seed Default Settings (Zero-Hardcode Asset Code Format)
+// Seed Default Settings
 const insertSetting = db.prepare(`
   INSERT OR IGNORE INTO app_settings (setting_key, setting_value, description)
   VALUES (?, ?, ?)
@@ -491,7 +418,6 @@ insertSetting.run(
   'Nama instansi/perusahaan yang dicetak pada label QR aset'
 );
 
-// Seed 1 default branch if empty
 const countBranch = db.prepare('SELECT COUNT(*) as total FROM branches').get();
 if (countBranch.total === 0) {
   db.prepare('INSERT INTO branches (branch_code, branch_name, address) VALUES (?, ?, ?)').run(
@@ -501,7 +427,6 @@ if (countBranch.total === 0) {
   );
 }
 
-// Seed default device types with topology icons if empty
 const countTypes = db.prepare('SELECT COUNT(*) as total FROM device_types').get();
 if (countTypes.total === 0) {
   const insertType = db.prepare(`
@@ -527,14 +452,12 @@ if (countTypes.total === 0) {
   });
 }
 
-// Seed default brands if empty
 const countBrands = db.prepare('SELECT COUNT(*) as total FROM brands').get();
 if (countBrands.total === 0) {
   const insertBrand = db.prepare('INSERT INTO brands (brand_name) VALUES (?)');
   ['MikroTik', 'Ruijie', 'UniFi', 'Hikvision'].forEach(b => insertBrand.run(b));
 }
 
-// Seed default administrator user if empty (admin / admin123)
 const countUsers = db.prepare('SELECT COUNT(*) as total FROM users').get();
 if (countUsers.total === 0) {
   db.prepare(`

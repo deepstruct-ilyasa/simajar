@@ -6,7 +6,7 @@
   <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-800 border border-slate-700 p-4 rounded-xl">
     <div>
       <h2 class="text-base font-semibold text-white">Daftar Model / Tipe Perangkat</h2>
-      <p class="text-xs text-slate-400">Kelola seri atau tipe perangkat untuk masing-masing brand.</p>
+      <p class="text-xs text-slate-400">Kelola seri atau tipe perangkat, spesifikasi Managed/PoE, serta konfigurasi port bawaan pabrik.</p>
     </div>
     <% if (can('model.write')) { %>
       <button onclick="openModal('modal-add-model')" title="Tambah Model / Tipe"
@@ -43,6 +43,8 @@
             <th class="py-3 px-4">Brand / Merk</th>
             <th class="py-3 px-4">Model / Type</th>
             <th class="py-3 px-4">Jenis Perangkat</th>
+            <th class="py-3 px-4">Spesifikasi</th>
+            <th class="py-3 px-4 text-center">Konfigurasi Port & Faceplate</th>
             <th class="py-3 px-4 text-center">Perangkat Terpasang</th>
             <% if (can('model.write')) { %>
               <th class="py-3 px-4 text-right">Aksi</th>
@@ -52,15 +54,60 @@
         <tbody id="models-table-body" class="divide-y divide-slate-700/60">
           <% if (models.length === 0) { %>
             <tr>
-              <td colspan="6" class="py-10 text-center text-xs text-slate-400">Belum ada data model perangkat.</td>
+              <td colspan="8" class="py-10 text-center text-xs text-slate-400">Belum ada data model perangkat.</td>
             </tr>
           <% } %>
           <% models.forEach((m, index) => { %>
+            <% const hasPorts = (m.rj45_count > 0 || m.sfp_count > 0 || m.sfp_plus_count > 0 || m.qsfp_plus_count > 0 || m.qsfp28_count > 0); %>
             <tr class="model-row hover:bg-slate-700/30 transition" data-brand-id="<%= m.brand_id %>">
               <td class="model-no-cell py-3.5 px-4 text-center text-slate-400 font-mono"><%= index + 1 %></td>
               <td class="py-3.5 px-4 font-semibold text-emerald-400"><%= m.brand_name %></td>
               <td class="py-3.5 px-4 font-mono text-white"><%= m.model_name %></td>
               <td class="py-3.5 px-4 text-slate-300 text-xs"><%= m.type_name || 'Semua Jenis' %></td>
+              <td class="py-3.5 px-4">
+                <% if (m.is_switch === 1 || (!m.device_type_id && m.switch_management)) { %>
+                  <div class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-200">
+                    <span><%= m.switch_management || 'Managed' %></span>
+                    <% if (m.is_poe === 1) { %>
+                      <span class="bg-amber-500/15 text-amber-300 border border-amber-500/30 px-1.5 py-0.5 rounded text-[11px]">&#9889;PoE</span>
+                    <% } %>
+                  </div>
+                <% } else { %>
+                  <span class="text-slate-500 text-xs">-</span>
+                <% } %>
+              </td>
+              <td class="py-3.5 px-4 text-center">
+                <div class="inline-flex flex-wrap items-center justify-center gap-1.5 font-medium">
+                  <% if (!hasPorts) { %>
+                    <span class="text-xs text-slate-500 italic">Belum diatur</span>
+                  <% } %>
+                  <% if (m.rj45_count > 0) { %>
+                    <span class="bg-slate-100 text-slate-700 border border-slate-300 dark:bg-slate-700/80 dark:text-slate-200 dark:border-slate-600 px-2 py-0.5 rounded text-[11px]">
+                      <%= m.rj45_count %> RJ45 (<%= m.rj45_capacity || '1G' %>)
+                    </span>
+                  <% } %>
+                  <% if (m.sfp_count > 0) { %>
+                    <span class="bg-sky-100 text-sky-800 border border-sky-200 dark:bg-sky-500/15 dark:text-sky-300 dark:border-sky-500/30 px-2 py-0.5 rounded text-[11px]">
+                      <%= m.sfp_count %> SFP (<%= m.sfp_capacity || '1G' %>)
+                    </span>
+                  <% } %>
+                  <% if (m.sfp_plus_count > 0) { %>
+                    <span class="bg-indigo-100 text-indigo-800 border border-indigo-200 dark:bg-indigo-500/15 dark:text-indigo-300 dark:border-indigo-500/30 px-2 py-0.5 rounded text-[11px]">
+                      <%= m.sfp_plus_count %> SFP+ (<%= m.sfp_plus_capacity || '10G' %>)
+                    </span>
+                  <% } %>
+                  <% if (m.qsfp_plus_count > 0) { %>
+                    <span class="bg-purple-100 text-purple-800 border border-purple-200 dark:bg-purple-500/15 dark:text-purple-300 dark:border-purple-500/30 px-2 py-0.5 rounded text-[11px]">
+                      <%= m.qsfp_plus_count %> QSFP+ (<%= m.qsfp_plus_capacity || '40G' %>)
+                    </span>
+                  <% } %>
+                  <% if (m.qsfp28_count > 0) { %>
+                    <span class="bg-amber-100 text-amber-800 border border-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30 px-2 py-0.5 rounded text-[11px]">
+                      <%= m.qsfp28_count %> QSFP28 (<%= m.qsfp28_capacity || '100G' %>)
+                    </span>
+                  <% } %>
+                </div>
+              </td>
               <td class="py-3.5 px-4 text-center">
                 <span class="px-2.5 py-0.5 rounded text-xs font-medium dark:bg-slate-700/80 text-slate-200 border border-slate-600">
                   <%= m.device_count %> Unit
@@ -69,7 +116,8 @@
               <% if (can('model.write')) { %>
                 <td class="py-3.5 px-4 text-right space-x-1.5">
                   <button type="button" title="Edit Model"
-                    onclick="openEditModelModal('<%= m.id %>', '<%= m.brand_id %>', '<%= m.device_type_id || '' %>', '<%= m.model_name %>')"
+                    data-model="<%= JSON.stringify(m) %>"
+                    onclick="openEditModelModal(this)"
                     class="p-2 rounded-lg bg-sky-500/10 hover:bg-sky-500/20 text-sky-400 border border-sky-500/30 transition cursor-pointer">
                     <i data-lucide="square-pen" class="w-4 h-4"></i>
                   </button>
@@ -84,7 +132,7 @@
           <% }) %>
 
           <tr id="models-no-result" class="hidden">
-            <td colspan="6" class="py-10 text-center text-xs text-slate-400">Tidak ada model perangkat yang cocok dengan pencarian.</td>
+            <td colspan="8" class="py-10 text-center text-xs text-slate-400">Tidak ada model perangkat yang cocok dengan pencarian.</td>
           </tr>
         </tbody>
       </table>
@@ -108,37 +156,156 @@
 <!-- MODAL TAMBAH MODEL -->
 <div id="modal-add-model" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4">
   <div onclick="closeModal('modal-add-model')" class="fixed inset-0 bg-slate-950/75 backdrop-blur-sm"></div>
-  <div class="relative bg-slate-800 border border-slate-700 rounded-2xl w-full max-w-md p-6 shadow-2xl z-10 space-y-4">
-    <div class="flex items-center justify-between border-b border-slate-700 pb-3">
+  <div class="relative bg-slate-800 border border-slate-700 rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl z-10">
+    <div class="px-6 py-4 border-b border-slate-700 flex items-center justify-between">
       <h3 class="text-base font-semibold text-emerald-500">+ Tambah Model / Type</h3>
       <button type="button" onclick="closeModal('modal-add-model')" class="text-slate-400 hover:text-white cursor-pointer">
         <i data-lucide="x" class="w-5 h-5"></i>
       </button>
     </div>
-    <form action="/device-models" method="POST" data-loading-text="Menyimpan..." class="space-y-4 text-sm">
-      <div>
-        <label class="block text-slate-300 mb-1">Brand / Merk *</label>
-        <select name="brand_id" required class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-emerald-400">
-          <option value="">-- Pilih Brand --</option>
-          <% brands.forEach(b => { %>
-            <option value="<%= b.id %>"><%= b.brand_name %></option>
-          <% }) %>
-        </select>
+    <form action="/device-models" method="POST" data-loading-text="Menyimpan..." class="p-6 overflow-y-auto space-y-4 text-sm">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div>
+          <label class="block text-slate-300 text-xs mb-1">Brand / Merk *</label>
+          <select name="brand_id" required class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-emerald-400">
+            <option value="">-- Pilih Brand --</option>
+            <% brands.forEach(b => { %>
+              <option value="<%= b.id %>"><%= b.brand_name %></option>
+            <% }) %>
+          </select>
+        </div>
+        <div>
+          <label class="block text-slate-300 text-xs mb-1">Jenis Perangkat (Opsional)</label>
+          <select name="device_type_id" id="add_model_type_id" onchange="onModelTypeChange('add')" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-emerald-400">
+            <option value="" data-is-switch="1">-- Berlaku untuk Semua Jenis --</option>
+            <% deviceTypes.forEach(dt => { %>
+              <option value="<%= dt.id %>" data-type-name="<%= dt.type_name %>" data-is-switch="<%= dt.is_switch %>"><%= dt.type_name %></option>
+            <% }) %>
+          </select>
+        </div>
+        <div>
+          <label class="block text-slate-300 text-xs mb-1">Nama Model / Type *</label>
+          <input type="text" name="model_name" required placeholder="Contoh: CCR2004-16G-2S+, RG-ES226GC-P" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-emerald-400">
+        </div>
       </div>
-      <div>
-        <label class="block text-slate-300 mb-1">Jenis Perangkat (Opsional)</label>
-        <select name="device_type_id" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-emerald-400">
-          <option value="">-- Berlaku untuk Semua Jenis --</option>
-          <% deviceTypes.forEach(dt => { %>
-            <option value="<%= dt.id %>"><%= dt.type_name %></option>
-          <% }) %>
-        </select>
+
+      <!-- Spesifikasi Switch (Managed/Unmanaged & PoE) -->
+      <div id="add_model_switch_options" class="bg-slate-900/80 border border-emerald-500/30 rounded-lg p-3.5 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+        <div>
+          <label class="block text-emerald-300 mb-1">Tipe Switch</label>
+          <select name="switch_management" id="add_model_switch_management" class="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-1.5 text-white">
+            <option value="Managed" selected>Managed</option>
+            <option value="Smart Managed">Smart Managed</option>
+            <option value="Unmanaged">Unmanaged (No IP)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-emerald-300 mb-1">Dukungan Daya</label>
+          <select name="is_poe" id="add_model_is_poe" class="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-1.5 text-white">
+            <option value="0" selected>Non-PoE</option>
+            <option value="1">PoE (Power over Ethernet)</option>
+          </select>
+        </div>
       </div>
-      <div>
-        <label class="block text-slate-300 mb-1">Nama Model / Type *</label>
-        <input type="text" name="model_name" required placeholder="Contoh: CCR2004-16G-2S+, RG-ES226GC-P" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-emerald-400">
+
+      <!-- Konfigurasi Semua Tipe Port, Template Faceplate & Kapasitas -->
+      <div class="bg-slate-900/60 border border-slate-700 rounded-lg p-3.5 space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-slate-800">
+          <span class="text-xs font-semibold text-slate-300 uppercase tracking-wider">Konfigurasi Port & Faceplate</span>
+          <div class="flex flex-wrap items-center justify-center gap-2">
+            <select name="faceplate_template" id="add_faceplate_template" onchange="onFaceplateTemplateChange('add')"
+              title="Template Visual Sasis Perangkat"
+              class="bg-slate-800 border border-emerald-500/40 rounded px-2.5 py-1 text-xs text-emerald-300 font-medium focus:outline-none focus:border-emerald-400">
+              <% (typeof faceplateCatalog !== 'undefined' ? faceplateCatalog : []).forEach(fp => { %>
+                <option value="<%= fp.key %>" data-default-layout="<%= fp.defaultLayout %>"><%= fp.label %></option>
+              <% }) %>
+            </select>
+
+            <select name="port_layout" id="add_port_layout" class="bg-slate-800 border border-slate-600 rounded px-2.5 py-1 text-xs text-slate-200">
+              <option value="2_row">2 Baris</option>
+              <option value="1_row">1 Baris</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="space-y-2.5 text-xs">
+          <!-- RJ45 -->
+          <div class="grid grid-cols-12 gap-2 items-center">
+            <span class="col-span-4 font-semibold text-slate-200">RJ45 (LAN)</span>
+            <div class="col-span-4">
+              <input type="number" name="rj45_count" value="0" min="0" max="64" placeholder="Jumlah" class="w-full bg-slate-800 border border-slate-600 rounded px-2.5 py-1.5 text-white">
+            </div>
+            <div class="col-span-4">
+              <select name="rj45_capacity" class="w-full bg-slate-800 border border-slate-600 rounded px-2 py-1.5 text-white">
+                <option value="100M">100 Mbps</option>
+                <option value="1G" selected>1 Gbps</option>
+                <option value="2.5G">2.5 Gbps</option>
+                <option value="10G">10 Gbps</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- SFP -->
+          <div class="grid grid-cols-12 gap-2 items-center">
+            <span class="col-span-4 font-semibold text-sky-300">SFP</span>
+            <div class="col-span-4">
+              <input type="number" name="sfp_count" value="0" min="0" max="32" placeholder="Jumlah" class="w-full bg-slate-800 border border-slate-600 rounded px-2.5 py-1.5 text-white">
+            </div>
+            <div class="col-span-4">
+              <select name="sfp_capacity" class="w-full bg-slate-800 border border-slate-600 rounded px-2 py-1.5 text-white">
+                <option value="100M">100 Mbps</option>
+                <option value="1G" selected>1 Gbps</option>
+                <option value="2.5G">2.5 Gbps</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- SFP+ -->
+          <div class="grid grid-cols-12 gap-2 items-center">
+            <span class="col-span-4 font-semibold text-indigo-300">SFP+</span>
+            <div class="col-span-4">
+              <input type="number" name="sfp_plus_count" value="0" min="0" max="32" placeholder="Jumlah" class="w-full bg-slate-800 border border-slate-600 rounded px-2.5 py-1.5 text-white">
+            </div>
+            <div class="col-span-4">
+              <select name="sfp_plus_capacity" class="w-full bg-slate-800 border border-slate-600 rounded px-2 py-1.5 text-white">
+                <option value="1G">1 Gbps</option>
+                <option value="10G" selected>10 Gbps</option>
+                <option value="25G">25 Gbps (SFP28)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- QSFP+ -->
+          <div class="grid grid-cols-12 gap-2 items-center">
+            <span class="col-span-4 font-semibold text-purple-300">QSFP+</span>
+            <div class="col-span-4">
+              <input type="number" name="qsfp_plus_count" value="0" min="0" max="16" placeholder="Jumlah" class="w-full bg-slate-800 border border-slate-600 rounded px-2.5 py-1.5 text-white">
+            </div>
+            <div class="col-span-4">
+              <select name="qsfp_plus_capacity" class="w-full bg-slate-800 border border-slate-600 rounded px-2 py-1.5 text-white">
+                <option value="40G" selected>40 Gbps</option>
+                <option value="4x10G">4x10 Gbps (Breakout)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- QSFP28 -->
+          <div class="grid grid-cols-12 gap-2 items-center">
+            <span class="col-span-4 font-semibold text-amber-300">QSFP28</span>
+            <div class="col-span-4">
+              <input type="number" name="qsfp28_count" value="0" min="0" max="16" placeholder="Jumlah" class="w-full bg-slate-800 border border-slate-600 rounded px-2.5 py-1.5 text-white">
+            </div>
+            <div class="col-span-4">
+              <select name="qsfp28_capacity" class="w-full bg-slate-800 border border-slate-600 rounded px-2 py-1.5 text-white">
+                <option value="40G">40 Gbps</option>
+                <option value="100G" selected>100 Gbps</option>
+              </select>
+            </div>
+          </div>
+        </div>
       </div>
-      <div class="pt-2 flex justify-end gap-2">
+
+      <div class="pt-3 border-t border-slate-700 flex justify-end gap-2">
         <button type="button" onclick="closeModal('modal-add-model')" class="px-4 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 cursor-pointer">Batal</button>
         <button type="submit" class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-semibold cursor-pointer">Simpan</button>
       </div>
@@ -149,36 +316,160 @@
 <!-- MODAL EDIT MODEL -->
 <div id="modal-edit-model" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4">
   <div onclick="closeModal('modal-edit-model')" class="fixed inset-0 bg-slate-950/75 backdrop-blur-sm"></div>
-  <div class="relative bg-slate-800 border border-slate-700 rounded-2xl w-full max-w-md p-6 shadow-2xl z-10 space-y-4">
-    <div class="flex items-center justify-between border-b border-slate-700 pb-3">
+  <div class="relative bg-slate-800 border border-slate-700 rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl z-10">
+    <div class="px-6 py-4 border-b border-slate-700 flex items-center justify-between">
       <h3 class="text-base font-semibold text-emerald-500">Edit Model / Type</h3>
       <button type="button" onclick="closeModal('modal-edit-model')" class="text-slate-400 hover:text-white cursor-pointer">
         <i data-lucide="x" class="w-5 h-5"></i>
       </button>
     </div>
-    <form id="edit-model-form" method="POST" data-loading-text="Memperbarui..." class="space-y-4 text-sm">
-      <div>
-        <label class="block text-slate-300 mb-1">Brand / Merk *</label>
-        <select name="brand_id" id="edit_model_brand_id" required class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-emerald-400">
-          <% brands.forEach(b => { %>
-            <option value="<%= b.id %>"><%= b.brand_name %></option>
-          <% }) %>
-        </select>
+    <form id="edit-model-form" method="POST" data-loading-text="Memperbarui..." class="p-6 overflow-y-auto space-y-4 text-sm">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div>
+          <label class="block text-slate-300 text-xs mb-1">Brand / Merk *</label>
+          <select name="brand_id" id="edit_model_brand_id" required class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-emerald-400">
+            <% brands.forEach(b => { %>
+              <option value="<%= b.id %>"><%= b.brand_name %></option>
+            <% }) %>
+          </select>
+        </div>
+        <div>
+          <label class="block text-slate-300 text-xs mb-1">Jenis Perangkat (Opsional)</label>
+          <select name="device_type_id" id="edit_model_type_id" onchange="toggleModelSwitchBox('edit')" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-emerald-400">
+            <option value="" data-is-switch="1">-- Berlaku untuk Semua Jenis --</option>
+            <% deviceTypes.forEach(dt => { %>
+              <option value="<%= dt.id %>" data-is-switch="<%= dt.is_switch %>"><%= dt.type_name %></option>
+            <% }) %>
+          </select>
+        </div>
+        <div>
+          <label class="block text-slate-300 text-xs mb-1">Nama Model / Type *</label>
+          <input type="text" name="model_name" id="edit_model_name" required class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-emerald-400">
+        </div>
       </div>
-      <div>
-        <label class="block text-slate-300 mb-1">Jenis Perangkat (Opsional)</label>
-        <select name="device_type_id" id="edit_model_type_id" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-emerald-400">
-          <option value="">-- Berlaku untuk Semua Jenis --</option>
-          <% deviceTypes.forEach(dt => { %>
-            <option value="<%= dt.id %>"><%= dt.type_name %></option>
-          <% }) %>
-        </select>
+
+      <!-- Spesifikasi Switch (Managed/Unmanaged & PoE) -->
+      <div id="edit_model_switch_options" class="bg-slate-900/80 border border-sky-500/30 rounded-lg p-3.5 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+        <div>
+          <label class="block text-sky-300 mb-1">Tipe Switch</label>
+          <select name="switch_management" id="edit_model_switch_management" class="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-1.5 text-white">
+            <option value="Managed">Managed</option>
+            <option value="Smart Managed">Smart Managed</option>
+            <option value="Unmanaged">Unmanaged (No IP)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-sky-300 mb-1">Dukungan Daya</label>
+          <select name="is_poe" id="edit_model_is_poe" class="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-1.5 text-white">
+            <option value="0">Non-PoE</option>
+            <option value="1">PoE (Power over Ethernet)</option>
+          </select>
+        </div>
       </div>
-      <div>
-        <label class="block text-slate-300 mb-1">Nama Model / Type *</label>
-        <input type="text" name="model_name" id="edit_model_name" required class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-emerald-400">
+
+      <!-- Konfigurasi Semua Tipe Port, Template Faceplate & Kapasitas -->
+      <div class="bg-slate-900/60 border border-slate-700 rounded-lg p-3.5 space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-slate-800">
+          <span class="text-xs font-semibold text-slate-300 uppercase tracking-wider">Konfigurasi Port & Faceplate</span>
+          <div class="flex flex-wrap items-center justify-center gap-2">
+            <select name="faceplate_template" id="edit_faceplate_template" onchange="onFaceplateTemplateChange('edit')"
+              title="Template Visual Sasis Perangkat"
+              class="bg-slate-800 border border-emerald-500/40 rounded px-2.5 py-1 text-xs text-emerald-300 font-medium focus:outline-none focus:border-emerald-400">
+              <% (typeof faceplateCatalog !== 'undefined' ? faceplateCatalog : []).forEach(fp => { %>
+                <option value="<%= fp.key %>" data-default-layout="<%= fp.defaultLayout %>"><%= fp.label %></option>
+              <% }) %>
+            </select>
+
+            <select name="port_layout" id="edit_port_layout" class="bg-slate-800 border border-slate-600 rounded px-2.5 py-1 text-xs text-slate-200">
+              <option value="2_row">2 Baris</option>
+              <option value="1_row">1 Baris</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="space-y-2.5 text-xs">
+          <!-- RJ45 -->
+          <div class="grid grid-cols-12 gap-2 items-center">
+            <span class="col-span-4 font-semibold text-slate-200">RJ45 (LAN)</span>
+            <div class="col-span-4">
+              <input type="number" name="rj45_count" id="edit_rj45_count" min="0" max="64" class="w-full bg-slate-800 border border-slate-600 rounded px-2.5 py-1.5 text-white">
+            </div>
+            <div class="col-span-4">
+              <select name="rj45_capacity" id="edit_rj45_capacity" class="w-full bg-slate-800 border border-slate-600 rounded px-2 py-1.5 text-white">
+                <option value="100M">100 Mbps</option>
+                <option value="1G">1 Gbps</option>
+                <option value="2.5G">2.5 Gbps</option>
+                <option value="10G">10 Gbps</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- SFP -->
+          <div class="grid grid-cols-12 gap-2 items-center">
+            <span class="col-span-4 font-semibold text-sky-300">SFP</span>
+            <div class="col-span-4">
+              <input type="number" name="sfp_count" id="edit_sfp_count" min="0" max="32" class="w-full bg-slate-800 border border-slate-600 rounded px-2.5 py-1.5 text-white">
+            </div>
+            <div class="col-span-4">
+              <select name="sfp_capacity" id="edit_sfp_capacity" class="w-full bg-slate-800 border border-slate-600 rounded px-2 py-1.5 text-white">
+                <option value="100M">100 Mbps</option>
+                <option value="1G">1 Gbps</option>
+                <option value="2.5G">2.5 Gbps</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- SFP+ -->
+          <div class="grid grid-cols-12 gap-2 items-center">
+            <span class="col-span-4 font-semibold text-indigo-300">SFP+</span>
+            <div class="col-span-4">
+              <input type="number" name="sfp_plus_count" id="edit_sfp_plus_count" min="0" max="32" class="w-full bg-slate-800 border border-slate-600 rounded px-2.5 py-1.5 text-white">
+            </div>
+            <div class="col-span-4">
+              <select name="sfp_plus_capacity" id="edit_sfp_plus_capacity" class="w-full bg-slate-800 border border-slate-600 rounded px-2 py-1.5 text-white">
+                <option value="1G">1 Gbps</option>
+                <option value="10G">10 Gbps</option>
+                <option value="25G">25 Gbps (SFP28)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- QSFP+ -->
+          <div class="grid grid-cols-12 gap-2 items-center">
+            <span class="col-span-4 font-semibold text-purple-300">QSFP+</span>
+            <div class="col-span-4">
+              <input type="number" name="qsfp_plus_count" id="edit_qsfp_plus_count" min="0" max="16" class="w-full bg-slate-800 border border-slate-600 rounded px-2.5 py-1.5 text-white">
+            </div>
+            <div class="col-span-4">
+              <select name="qsfp_plus_capacity" id="edit_qsfp_plus_capacity" class="w-full bg-slate-800 border border-slate-600 rounded px-2 py-1.5 text-white">
+                <option value="40G">40 Gbps</option>
+                <option value="4x10G">4x10 Gbps (Breakout)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- QSFP28 -->
+          <div class="grid grid-cols-12 gap-2 items-center">
+            <span class="col-span-4 font-semibold text-amber-300">QSFP28</span>
+            <div class="col-span-4">
+              <input type="number" name="qsfp28_count" id="edit_qsfp28_count" min="0" max="16" class="w-full bg-slate-800 border border-slate-600 rounded px-2.5 py-1.5 text-white">
+            </div>
+            <div class="col-span-4">
+              <select name="qsfp28_capacity" id="edit_qsfp28_capacity" class="w-full bg-slate-800 border border-slate-600 rounded px-2 py-1.5 text-white">
+                <option value="40G">40 Gbps</option>
+                <option value="100G">100 Gbps</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <label class="flex items-start gap-2 pt-2 border-t border-slate-800 text-xs text-amber-300 cursor-pointer">
+          <input type="checkbox" name="sync_existing_devices" value="1" class="mt-0.5 rounded bg-slate-800 border-slate-600 text-emerald-500">
+          <span>Terapkan juga perubahan jumlah port & faceplate ini ke seluruh perangkat terpasang yang menggunakan model ini.</span>
+        </label>
       </div>
-      <div class="pt-2 flex justify-end gap-2">
+
+      <div class="pt-3 border-t border-slate-700 flex justify-end gap-2">
         <button type="button" onclick="closeModal('modal-edit-model')" class="px-4 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 cursor-pointer">Batal</button>
         <button type="submit" class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-semibold cursor-pointer">Update</button>
       </div>
@@ -190,6 +481,72 @@
 <script>
   const MODEL_STATE_KEY = 'netmgmt_model_table_state';
   let modelState = { page: 1, perPage: 8, search: '' };
+
+  function detectDefaultTemplate(typeName) {
+    const t = (typeName || '').toLowerCase();
+    const tplSelect = document.getElementById('add_faceplate_template');
+    const availableKeys = tplSelect
+      ? Array.from(tplSelect.options).map(o => o.value)
+      : [];
+
+    if (t.includes('modem') || t.includes('ont') || t.includes('olt')) return 'modem_ont';
+    if (t.includes('access point') || t.includes('wireless') || t === 'ap') return 'access_point';
+    if (t.includes('voip') || t.includes('phone') || t.includes('telepon')) return 'voip';
+    if (t.includes('nvr') || t.includes('dvr')) return 'dvr_nvr';
+    if (t.includes('cctv') || t.includes('camera') || t.includes('kamera')) return 'cctv';
+    if ((t.includes('komputer') || t.includes('pc') || t.includes('workstation') || t.includes('cpu')) && availableKeys.includes('komputer')) {
+      return 'komputer';
+    }
+
+    const slugType = t.replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+    const matchedCustom = availableKeys.find(k => k === slugType || slugType.includes(k) || k.includes(slugType));
+    if (matchedCustom) return matchedCustom;
+
+    return 'rackmount';
+  }
+
+  function onFaceplateTemplateChange(prefix) {
+    const tplSelect = document.getElementById(`${prefix}_faceplate_template`);
+    const layoutSelect = document.getElementById(`${prefix}_port_layout`);
+    if (!tplSelect || !layoutSelect) return;
+
+    const selectedOpt = tplSelect.options[tplSelect.selectedIndex];
+    const defaultLayout = selectedOpt ? selectedOpt.getAttribute('data-default-layout') : null;
+
+    if (defaultLayout === '1_row' || defaultLayout === '2_row') {
+      layoutSelect.value = defaultLayout;
+    } else {
+      const tpl = tplSelect.value;
+      if (['non_rackmount', 'modem_ont', 'access_point', 'home_router', 'voip', 'cctv'].includes(tpl)) {
+        layoutSelect.value = '1_row';
+      } else if (tpl === 'rackmount') {
+        layoutSelect.value = '2_row';
+      }
+    }
+  }
+
+  function toggleModelSwitchBox(prefix) {
+    const typeSel = document.getElementById(`${prefix}_model_type_id`);
+    const switchBox = document.getElementById(`${prefix}_model_switch_options`);
+    if (!typeSel || !switchBox) return;
+
+    const opt = typeSel.options[typeSel.selectedIndex];
+    const isSwitch = opt ? opt.getAttribute('data-is-switch') === '1' : true;
+    switchBox.classList.toggle('hidden', !isSwitch);
+  }
+
+  function onModelTypeChange(prefix) {
+    toggleModelSwitchBox(prefix);
+    const typeSel = document.getElementById(`${prefix}_model_type_id`);
+    if (!typeSel) return;
+    const opt = typeSel.options[typeSel.selectedIndex];
+    const typeName = opt ? opt.getAttribute('data-type-name') : '';
+    const tplSelect = document.getElementById(`${prefix}_faceplate_template`);
+    if (tplSelect && typeName) {
+      tplSelect.value = detectDefaultTemplate(typeName);
+      onFaceplateTemplateChange(prefix);
+    }
+  }
 
   function setButtonLoading(btn, text = 'Memproses...') {
     if (!btn || btn.dataset.isLoading === 'true') return;
@@ -364,11 +721,35 @@
     buttonsEl.appendChild(createBtn('Next ›', page + 1, page >= totalPages, false));
   }
 
-  function openEditModelModal(id, brandId, typeId, name) {
-    document.getElementById('edit-model-form').action = `/device-models/${id}/update`;
-    document.getElementById('edit_model_brand_id').value = brandId;
-    document.getElementById('edit_model_type_id').value = typeId || '';
-    document.getElementById('edit_model_name').value = name;
+  function openEditModelModal(btn) {
+    const m = JSON.parse(btn.getAttribute('data-model'));
+    document.getElementById('edit-model-form').action = `/device-models/${m.id}/update`;
+    document.getElementById('edit_model_brand_id').value = m.brand_id;
+    document.getElementById('edit_model_type_id').value = m.device_type_id || '';
+    document.getElementById('edit_model_name').value = m.model_name;
+
+    document.getElementById('edit_model_switch_management').value = m.switch_management || 'Managed';
+    document.getElementById('edit_model_is_poe').value = String(m.is_poe || 0);
+    toggleModelSwitchBox('edit');
+
+    document.getElementById('edit_faceplate_template').value = m.faceplate_template || 'rackmount';
+    document.getElementById('edit_port_layout').value = m.port_layout || '2_row';
+
+    document.getElementById('edit_rj45_count').value = m.rj45_count ?? 0;
+    document.getElementById('edit_rj45_capacity').value = m.rj45_capacity || '1G';
+
+    document.getElementById('edit_sfp_count').value = m.sfp_count ?? 0;
+    document.getElementById('edit_sfp_capacity').value = m.sfp_capacity || '1G';
+
+    document.getElementById('edit_sfp_plus_count').value = m.sfp_plus_count ?? 0;
+    document.getElementById('edit_sfp_plus_capacity').value = m.sfp_plus_capacity || '10G';
+
+    document.getElementById('edit_qsfp_plus_count').value = m.qsfp_plus_count ?? 0;
+    document.getElementById('edit_qsfp_plus_capacity').value = m.qsfp_plus_capacity || '40G';
+
+    document.getElementById('edit_qsfp28_count').value = m.qsfp28_count ?? 0;
+    document.getElementById('edit_qsfp28_capacity').value = m.qsfp28_capacity || '100G';
+
     openModal('modal-edit-model');
   }
 

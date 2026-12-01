@@ -1,26 +1,25 @@
 const db = require('../db');
 const { logAudit } = require('../utils/auditLogger');
-const { getFaceplateCatalog } = require('../utils/faceplateCatalog');
-
-function resolveValidFaceplate(rawTemplate) {
-  const catalog = getFaceplateCatalog();
-  const validKeys = catalog.map((fp) => fp.key);
-  return validKeys.includes(rawTemplate) ? rawTemplate : 'rackmount';
-}
 
 exports.index = (req, res) => {
   const selectedBranchId = req.selectedBranchId || 'all';
   const branches = req.accessibleBranches || [];
 
   let deviceQuery = `
-    SELECT d.*, b.branch_code, b.branch_name, dt.type_name, dt.is_switch,
-      a.asset_code,
+    SELECT d.id, d.asset_id, d.hostname, d.ip_address, d.room_location, d.created_at,
+      a.branch_id, a.device_type_id, a.brand_id, a.model_id,
+      a.asset_code, a.serial_number, a.mac_address,
       a.status AS asset_status,
       a.condition AS asset_condition,
-      COALESCE(a.physical_photo, d.physical_photo) AS physical_photo,
-      COALESCE(a.sn_photo, d.sn_photo) AS sn_photo,
-      COALESCE(br.brand_name, d.brand) AS display_brand,
-      COALESCE(dm.model_name, d.model) AS display_model,
+      a.physical_photo, a.sn_photo,
+      b.branch_code, b.branch_name,
+      dt.type_name, dt.is_switch,
+      br.brand_name AS display_brand,
+      dm.model_name AS display_model,
+      COALESCE(dm.switch_management, 'Managed') AS switch_management,
+      COALESCE(dm.is_poe, 0) AS is_poe,
+      COALESCE(dm.port_layout, '2_row') AS port_layout,
+      COALESCE(dm.faceplate_template, 'rackmount') AS faceplate_template,
       (SELECT COUNT(*) FROM device_ports WHERE device_id = d.id) as total_ports,
       (SELECT COUNT(*) FROM device_ports WHERE device_id = d.id AND port_type = 'RJ45') as rj45_count,
       (SELECT port_capacity FROM device_ports WHERE device_id = d.id AND port_type = 'RJ45' LIMIT 1) as rj45_capacity,
@@ -33,22 +32,36 @@ exports.index = (req, res) => {
       (SELECT COUNT(*) FROM device_ports WHERE device_id = d.id AND port_type = 'QSFP28') as qsfp28_count,
       (SELECT port_capacity FROM device_ports WHERE device_id = d.id AND port_type = 'QSFP28' LIMIT 1) as qsfp28_capacity
     FROM devices d
-    JOIN branches b ON d.branch_id = b.id
-    JOIN device_types dt ON d.device_type_id = dt.id
-    LEFT JOIN assets a ON d.asset_id = a.id
-    LEFT JOIN brands br ON d.brand_id = br.id
-    LEFT JOIN device_models dm ON d.model_id = dm.id
+    JOIN assets a ON d.asset_id = a.id
+    JOIN branches b ON a.branch_id = b.id
+    JOIN device_types dt ON a.device_type_id = dt.id
+    LEFT JOIN brands br ON a.brand_id = br.id
+    LEFT JOIN device_models dm ON a.model_id = dm.id
   `;
 
   let spareQuery = `
     SELECT a.*, b.branch_code, b.branch_name, dt.type_name, dt.is_switch,
-      br.brand_name, dm.model_name
+      br.brand_name, dm.model_name,
+      COALESCE(dm.switch_management, 'Managed') AS model_switch_management,
+      COALESCE(dm.is_poe, 0) AS model_is_poe,
+      COALESCE(dm.port_layout, '2_row') AS model_port_layout,
+      COALESCE(dm.faceplate_template, 'rackmount') AS model_faceplate_template,
+      COALESCE(dm.rj45_count, 0) AS model_rj45_count,
+      COALESCE(dm.rj45_capacity, '1G') AS model_rj45_capacity,
+      COALESCE(dm.sfp_count, 0) AS model_sfp_count,
+      COALESCE(dm.sfp_capacity, '1G') AS model_sfp_capacity,
+      COALESCE(dm.sfp_plus_count, 0) AS model_sfp_plus_count,
+      COALESCE(dm.sfp_plus_capacity, '10G') AS model_sfp_plus_capacity,
+      COALESCE(dm.qsfp_plus_count, 0) AS model_qsfp_plus_count,
+      COALESCE(dm.qsfp_plus_capacity, '40G') AS model_qsfp_plus_capacity,
+      COALESCE(dm.qsfp28_count, 0) AS model_qsfp28_count,
+      COALESCE(dm.qsfp28_capacity, '100G') AS model_qsfp28_capacity
     FROM assets a
     JOIN branches b ON a.branch_id = b.id
     JOIN device_types dt ON a.device_type_id = dt.id
     LEFT JOIN brands br ON a.brand_id = br.id
     LEFT JOIN device_models dm ON a.model_id = dm.id
-    WHERE a.status = 'spare' AND a.id NOT IN (SELECT asset_id FROM devices WHERE asset_id IS NOT NULL)
+    WHERE a.status = 'spare' AND a.id NOT IN (SELECT asset_id FROM devices)
   `;
 
   const params = [];
@@ -58,13 +71,13 @@ exports.index = (req, res) => {
     deviceQuery += ' WHERE 1 = 0';
     spareQuery += ' AND 1 = 0';
   } else if (selectedBranchId !== 'all') {
-    deviceQuery += ' WHERE d.branch_id = ?';
+    deviceQuery += ' WHERE a.branch_id = ?';
     params.push(selectedBranchId);
     spareQuery += ' AND a.branch_id = ?';
     spareParams.push(selectedBranchId);
   } else {
     const placeholders = branches.map(() => '?').join(',');
-    deviceQuery += ` WHERE d.branch_id IN (${placeholders})`;
+    deviceQuery += ` WHERE a.branch_id IN (${placeholders})`;
     params.push(...branches.map(b => b.id));
     spareQuery += ` AND a.branch_id IN (${placeholders})`;
     spareParams.push(...branches.map(b => b.id));
@@ -87,12 +100,7 @@ exports.index = (req, res) => {
 };
 
 exports.store = (req, res) => {
-  const {
-    asset_id, hostname, switch_management, is_poe, ip_address, room_location,
-    port_layout, faceplate_template,
-    rj45_count, rj45_capacity, sfp_count, sfp_capacity, sfp_plus_count,
-    sfp_plus_capacity, qsfp_plus_count, qsfp_plus_capacity, qsfp28_count, qsfp28_capacity
-  } = req.body;
+  const { asset_id, hostname, ip_address, room_location } = req.body;
 
   if (!asset_id) {
     return res.redirect('/devices?error=Silakan+pilih+unit+aset+dari+Master+Assets+terlebih+dahulu');
@@ -100,10 +108,15 @@ exports.store = (req, res) => {
 
   const targetAssetId = Number(asset_id);
   const existingAsset = db.prepare(`
-    SELECT a.*, dt.is_switch, br.brand_name, dm.model_name
+    SELECT a.*, dt.is_switch,
+      dm.switch_management, dm.is_poe,
+      dm.rj45_count, dm.rj45_capacity,
+      dm.sfp_count, dm.sfp_capacity,
+      dm.sfp_plus_count, dm.sfp_plus_capacity,
+      dm.qsfp_plus_count, dm.qsfp_plus_capacity,
+      dm.qsfp28_count, dm.qsfp28_capacity
     FROM assets a
     JOIN device_types dt ON a.device_type_id = dt.id
-    LEFT JOIN brands br ON a.brand_id = br.id
     LEFT JOIN device_models dm ON a.model_id = dm.id
     WHERE a.id = ?
   `).get(targetAssetId);
@@ -127,8 +140,8 @@ exports.store = (req, res) => {
     });
   }
 
-  const isSwitch = existingAsset.is_switch === 1;
-  const validatedFaceplate = resolveValidFaceplate(faceplate_template);
+  const isUnmanagedSwitch = existingAsset.is_switch === 1 && existingAsset.switch_management === 'Unmanaged';
+  const finalIp = isUnmanagedSwitch ? null : (ip_address && ip_address.trim() !== '' ? ip_address.trim() : null);
 
   let newDeviceId;
   const insertTransaction = db.transaction(() => {
@@ -145,34 +158,18 @@ exports.store = (req, res) => {
       existingAsset.branch_id,
       room_location || '-',
       req.user.full_name,
-      `Dipasang ke jaringan sebagai ${hostname.trim()} (${ip_address || 'No IP'})`
+      `Dipasang ke jaringan sebagai ${hostname.trim()} (${finalIp || 'No IP'})`
     );
 
     const info = db.prepare(`
       INSERT INTO devices (
-        asset_id, branch_id, device_type_id, brand_id, model_id, hostname, brand, model,
-        switch_management, is_poe, ip_address, mac_address, serial_number,
-        room_location, port_layout, faceplate_template, physical_photo, sn_photo
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        asset_id, hostname, ip_address, room_location
+      ) VALUES (?, ?, ?, ?)
     `).run(
       targetAssetId,
-      existingAsset.branch_id,
-      existingAsset.device_type_id,
-      existingAsset.brand_id,
-      existingAsset.model_id,
       hostname.trim(),
-      existingAsset.brand_name || null,
-      existingAsset.model_name || null,
-      isSwitch ? switch_management : null,
-      isSwitch && is_poe === '1' ? 1 : 0,
-      (isSwitch && switch_management === 'Unmanaged') ? null : (ip_address || null),
-      existingAsset.mac_address || null,
-      existingAsset.serial_number || null,
-      room_location || null,
-      port_layout || '2_row',
-      validatedFaceplate,
-      existingAsset.physical_photo || null,
-      existingAsset.sn_photo || null
+      finalIp,
+      room_location ? room_location.trim() : null
     );
 
     newDeviceId = info.lastInsertRowid;
@@ -182,17 +179,17 @@ exports.store = (req, res) => {
     `);
 
     const generateGroup = (count, prefixName, portType, capacity) => {
-      const total = parseInt(count) || 0;
+      const total = parseInt(count, 10) || 0;
       for (let i = 1; i <= total; i++) {
         insertPort.run(newDeviceId, i, `${prefixName} ${i}`, portType, capacity);
       }
     };
 
-    generateGroup(rj45_count, 'Port', 'RJ45', rj45_capacity || '1G');
-    generateGroup(sfp_count, 'SFP', 'SFP', sfp_capacity || '1G');
-    generateGroup(sfp_plus_count, 'SFP+', 'SFP+', sfp_plus_capacity || '10G');
-    generateGroup(qsfp_plus_count, 'QSFP+', 'QSFP+', qsfp_plus_capacity || '40G');
-    generateGroup(qsfp28_count, 'QSFP28', 'QSFP28', qsfp28_capacity || '100G');
+    generateGroup(existingAsset.rj45_count, 'Port', 'RJ45', existingAsset.rj45_capacity || '1G');
+    generateGroup(existingAsset.sfp_count, 'SFP', 'SFP', existingAsset.sfp_capacity || '1G');
+    generateGroup(existingAsset.sfp_plus_count, 'SFP+', 'SFP+', existingAsset.sfp_plus_capacity || '10G');
+    generateGroup(existingAsset.qsfp_plus_count, 'QSFP+', 'QSFP+', existingAsset.qsfp_plus_capacity || '40G');
+    generateGroup(existingAsset.qsfp28_count, 'QSFP28', 'QSFP28', existingAsset.qsfp28_capacity || '100G');
   });
 
   insertTransaction();
@@ -210,9 +207,11 @@ exports.store = (req, res) => {
 exports.update = (req, res) => {
   const deviceId = req.params.id;
   const existingDevice = db.prepare(`
-    SELECT d.*, dt.is_switch
+    SELECT d.*, a.branch_id, a.model_id, dt.is_switch, dm.switch_management
     FROM devices d
-    JOIN device_types dt ON d.device_type_id = dt.id
+    JOIN assets a ON d.asset_id = a.id
+    JOIN device_types dt ON a.device_type_id = dt.id
+    LEFT JOIN device_models dm ON a.model_id = dm.id
     WHERE d.id = ?
   `).get(deviceId);
 
@@ -225,81 +224,73 @@ exports.update = (req, res) => {
     });
   }
 
-  const {
-    hostname, switch_management, is_poe, ip_address, room_location,
-    port_layout, faceplate_template,
-    rj45_count, rj45_capacity, sfp_count, sfp_capacity, sfp_plus_count,
-    sfp_plus_capacity, qsfp_plus_count, qsfp_plus_capacity, qsfp28_count, qsfp28_capacity
-  } = req.body;
-
-  const isSwitch = existingDevice.is_switch === 1;
-  const validatedFaceplate = resolveValidFaceplate(faceplate_template);
+  const { hostname, ip_address, room_location, resync_from_model } = req.body;
+  const isUnmanagedSwitch = existingDevice.is_switch === 1 && existingDevice.switch_management === 'Unmanaged';
+  const finalIp = isUnmanagedSwitch ? null : (ip_address && ip_address.trim() !== '' ? ip_address.trim() : null);
 
   const updateTransaction = db.transaction(() => {
     db.prepare(`
       UPDATE devices SET
-        hostname = ?, switch_management = ?, is_poe = ?, ip_address = ?,
-        room_location = ?, port_layout = ?, faceplate_template = ?
+        hostname = ?, ip_address = ?, room_location = ?
       WHERE id = ?
     `).run(
       hostname.trim(),
-      isSwitch ? switch_management : null,
-      isSwitch && is_poe === '1' ? 1 : 0,
-      (isSwitch && switch_management === 'Unmanaged') ? null : (ip_address || null),
-      room_location || null,
-      port_layout || '2_row',
-      validatedFaceplate,
+      finalIp,
+      room_location ? room_location.trim() : null,
       deviceId
     );
 
-    if (existingDevice.asset_id) {
-      const roomChanged = (existingDevice.room_location || '') !== (room_location || '');
-      if (roomChanged) {
-        db.prepare(`
-          INSERT INTO asset_movements (
-            asset_id, movement_type, from_branch_id, to_branch_id,
-            from_location, to_location, moved_by, notes
-          ) VALUES (?, 'PINDAH_RUANG', ?, ?, ?, ?, ?, ?)
-        `).run(
-          existingDevice.asset_id,
-          existingDevice.branch_id,
-          existingDevice.branch_id,
-          existingDevice.room_location || '-',
-          room_location || '-',
-          req.user.full_name,
-          `Perubahan ruangan penempatan pada perangkat ${hostname.trim()}`
-        );
-      }
+    const roomChanged = (existingDevice.room_location || '') !== (room_location || '');
+    if (roomChanged) {
+      db.prepare(`
+        INSERT INTO asset_movements (
+          asset_id, movement_type, from_branch_id, to_branch_id,
+          from_location, to_location, moved_by, notes
+        ) VALUES (?, 'PINDAH_RUANG', ?, ?, ?, ?, ?, ?)
+      `).run(
+        existingDevice.asset_id,
+        existingDevice.branch_id,
+        existingDevice.branch_id,
+        existingDevice.room_location || '-',
+        room_location || '-',
+        req.user.full_name,
+        `Perubahan ruangan penempatan pada perangkat ${hostname.trim()}`
+      );
     }
 
-    const syncPorts = (portType, prefixName, targetCount, capacity) => {
-      const currentPorts = db.prepare(
-        'SELECT * FROM device_ports WHERE device_id = ? AND port_type = ? ORDER BY port_number ASC'
-      ).all(deviceId, portType);
+    if (resync_from_model === '1' && existingDevice.model_id) {
+      const modelSpec = db.prepare('SELECT * FROM device_models WHERE id = ?').get(existingDevice.model_id);
+      if (modelSpec) {
+        const syncPorts = (portType, prefixName, targetCount, capacity) => {
+          const currentPorts = db.prepare(
+            'SELECT * FROM device_ports WHERE device_id = ? AND port_type = ? ORDER BY port_number ASC'
+          ).all(deviceId, portType);
 
-      if (targetCount > currentPorts.length) {
-        const insertPort = db.prepare(
-          'INSERT INTO device_ports (device_id, port_number, port_name, port_type, port_capacity) VALUES (?, ?, ?, ?, ?)'
-        );
-        for (let i = currentPorts.length + 1; i <= targetCount; i++) {
-          insertPort.run(deviceId, i, `${prefixName} ${i}`, portType, capacity);
-        }
-      } else if (targetCount < currentPorts.length) {
-        const portsToDelete = currentPorts.slice(targetCount);
-        const delStmt = db.prepare('DELETE FROM device_ports WHERE id = ?');
-        for (const p of portsToDelete) delStmt.run(p.id);
+          if (targetCount > currentPorts.length) {
+            const insertPort = db.prepare(
+              'INSERT INTO device_ports (device_id, port_number, port_name, port_type, port_capacity) VALUES (?, ?, ?, ?, ?)'
+            );
+            for (let i = currentPorts.length + 1; i <= targetCount; i++) {
+              insertPort.run(deviceId, i, `${prefixName} ${i}`, portType, capacity);
+            }
+          } else if (targetCount < currentPorts.length) {
+            const portsToDelete = currentPorts.slice(targetCount);
+            const delStmt = db.prepare('DELETE FROM device_ports WHERE id = ?');
+            for (const p of portsToDelete) delStmt.run(p.id);
+          }
+
+          db.prepare('UPDATE device_ports SET port_capacity = ? WHERE device_id = ? AND port_type = ?').run(
+            capacity, deviceId, portType
+          );
+        };
+
+        syncPorts('RJ45', 'Port', modelSpec.rj45_count || 0, modelSpec.rj45_capacity || '1G');
+        syncPorts('SFP', 'SFP', modelSpec.sfp_count || 0, modelSpec.sfp_capacity || '1G');
+        syncPorts('SFP+', 'SFP+', modelSpec.sfp_plus_count || 0, modelSpec.sfp_plus_capacity || '10G');
+        syncPorts('QSFP+', 'QSFP+', modelSpec.qsfp_plus_count || 0, modelSpec.qsfp_plus_capacity || '40G');
+        syncPorts('QSFP28', 'QSFP28', modelSpec.qsfp28_count || 0, modelSpec.qsfp28_capacity || '100G');
       }
-
-      db.prepare('UPDATE device_ports SET port_capacity = ? WHERE device_id = ? AND port_type = ?').run(
-        capacity, deviceId, portType
-      );
-    };
-
-    syncPorts('RJ45', 'Port', parseInt(rj45_count) || 0, rj45_capacity || '1G');
-    syncPorts('SFP', 'SFP', parseInt(sfp_count) || 0, sfp_capacity || '1G');
-    syncPorts('SFP+', 'SFP+', parseInt(sfp_plus_count) || 0, sfp_plus_capacity || '10G');
-    syncPorts('QSFP+', 'QSFP+', parseInt(qsfp_plus_count) || 0, qsfp_plus_capacity || '40G');
-    syncPorts('QSFP28', 'QSFP28', parseInt(qsfp28_count) || 0, qsfp28_capacity || '100G');
+    }
   });
 
   updateTransaction();
@@ -308,14 +299,20 @@ exports.update = (req, res) => {
     entityType: 'device',
     entityId: deviceId,
     branchId: existingDevice.branch_id,
-    description: `Memperbarui konfigurasi perangkat "${hostname.trim()}" (IP: ${ip_address || '-'}).`
+    description: `Memperbarui konfigurasi perangkat "${hostname.trim()}" (IP: ${finalIp || '-'}).`
   });
 
   res.redirect('/devices?success=Konfigurasi+perangkat+berhasil+diperbarui');
 };
 
 exports.destroy = (req, res) => {
-  const device = db.prepare('SELECT id, asset_id, branch_id, hostname, room_location FROM devices WHERE id = ?').get(req.params.id);
+  const device = db.prepare(`
+    SELECT d.id, d.asset_id, d.hostname, d.room_location, a.branch_id
+    FROM devices d
+    JOIN assets a ON d.asset_id = a.id
+    WHERE d.id = ?
+  `).get(req.params.id);
+
   if (!device) return res.redirect('/devices');
 
   if (!req.canAccessBranch(device.branch_id)) {
@@ -326,22 +323,20 @@ exports.destroy = (req, res) => {
   }
 
   db.transaction(() => {
-    if (device.asset_id) {
-      db.prepare(`UPDATE assets SET status = 'spare' WHERE id = ?`).run(device.asset_id);
-      db.prepare(`
-        INSERT INTO asset_movements (
-          asset_id, movement_type, from_branch_id, to_branch_id,
-          from_location, to_location, moved_by, notes
-        ) VALUES (?, 'DISMANTLE', ?, ?, ?, 'Gudang / Spare', ?, ?)
-      `).run(
-        device.asset_id,
-        device.branch_id,
-        device.branch_id,
-        device.room_location || '-',
-        req.user.full_name,
-        `Dilepas dari perangkat jaringan (${device.hostname})`
-      );
-    }
+    db.prepare(`UPDATE assets SET status = 'spare' WHERE id = ?`).run(device.asset_id);
+    db.prepare(`
+      INSERT INTO asset_movements (
+        asset_id, movement_type, from_branch_id, to_branch_id,
+        from_location, to_location, moved_by, notes
+      ) VALUES (?, 'DISMANTLE', ?, ?, ?, 'Gudang / Spare', ?, ?)
+    `).run(
+      device.asset_id,
+      device.branch_id,
+      device.branch_id,
+      device.room_location || '-',
+      req.user.full_name,
+      `Dilepas dari perangkat jaringan (${device.hostname})`
+    );
 
     db.prepare('DELETE FROM devices WHERE id = ?').run(req.params.id);
   })();

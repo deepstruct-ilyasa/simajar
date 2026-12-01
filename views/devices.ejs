@@ -99,7 +99,7 @@
                   <% if (dev.is_switch === 1) { %>
                     <div class="text-slate-200 font-medium">
                       <%= dev.switch_management %>
-                      <% if (dev.is_poe) { %>
+                      <% if (dev.is_poe === 1) { %>
                         <span class="ml-1 bg-amber-500/15 dark:text-amber-300 border border-amber-500/30 px-1 py-0.2 rounded text-xs">&#9889;PoE</span>
                       <% } %>
                     </div>
@@ -233,14 +233,30 @@
           <option value="">-- Pilih Kode Aset Spare yang Akan Dipasang --</option>
           <% if (typeof spareAssets !== 'undefined') { %>
             <% spareAssets.forEach(sa => { %>
+              <%
+                const portBadges = [];
+                if (sa.model_rj45_count > 0) portBadges.push(`${sa.model_rj45_count}x RJ45 (${sa.model_rj45_capacity})`);
+                if (sa.model_sfp_count > 0) portBadges.push(`${sa.model_sfp_count}x SFP (${sa.model_sfp_capacity})`);
+                if (sa.model_sfp_plus_count > 0) portBadges.push(`${sa.model_sfp_plus_count}x SFP+ (${sa.model_sfp_plus_capacity})`);
+                if (sa.model_qsfp_plus_count > 0) portBadges.push(`${sa.model_qsfp_plus_count}x QSFP+ (${sa.model_qsfp_plus_capacity})`);
+                if (sa.model_qsfp28_count > 0) portBadges.push(`${sa.model_qsfp28_count}x QSFP28 (${sa.model_qsfp28_capacity})`);
+                const portSummaryText = portBadges.length > 0 ? portBadges.join(' • ') : 'Belum diatur di Master Model';
+                const switchSpecText = sa.is_switch === 1
+                  ? `${sa.model_switch_management || 'Managed'}${sa.model_is_poe === 1 ? ' • ⚡PoE' : ' • Non-PoE'}`
+                  : '-';
+              %>
               <option value="<%= sa.id %>"
                 data-code="<%= sa.asset_code %>"
                 data-branch-label="<%= sa.branch_code %>"
                 data-type-name="<%= sa.type_name %>"
                 data-is-switch="<%= sa.is_switch %>"
+                data-switch-mgmt="<%= sa.model_switch_management || 'Managed' %>"
+                data-switch-spec="<%= switchSpecText %>"
                 data-brand-model="<%= [sa.brand_name, sa.model_name].filter(Boolean).join(' ') || '-' %>"
                 data-mac="<%= sa.mac_address || '-' %>"
-                data-sn="<%= sa.serial_number || '-' %>">
+                data-sn="<%= sa.serial_number || '-' %>"
+                data-ports-summary="<%= portSummaryText %>"
+                data-faceplate-info="<%= sa.model_faceplate_template %> (<%= sa.model_port_layout === '1_row' ? '1 Baris' : '2 Baris' %>)">
                 [<%= sa.asset_code %>] <%= sa.type_name %> - <%= sa.brand_name || '' %> <%= sa.model_name || '' %> (<%= sa.branch_code %> | SN: <%= sa.serial_number || '-' %>)
               </option>
             <% }) %>
@@ -297,24 +313,6 @@
         </div>
       </div>
 
-      <!-- Opsi Switch (Otomatis muncul jika aset berjenis Switch) -->
-      <div id="add_switch_options" class="hidden bg-slate-900/80 border border-emerald-500/30 rounded-lg p-3.5 grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <div>
-          <label class="block text-emerald-300 text-xs mb-1">Tipe Switch</label>
-          <select name="switch_management" id="add_switch_management" onchange="toggleIpField('add')" class="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-1.5 text-white">
-            <option value="Managed">Managed</option>
-            <option value="Unmanaged">Unmanaged</option>
-          </select>
-        </div>
-        <div>
-          <label class="block text-emerald-300 text-xs mb-1">Dukungan Daya</label>
-          <select name="is_poe" class="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-1.5 text-white">
-            <option value="0">Non-PoE</option>
-            <option value="1">PoE (Power over Ethernet)</option>
-          </select>
-        </div>
-      </div>
-
       <!-- Data Operasional Jaringan -->
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div>
@@ -331,101 +329,17 @@
         </div>
       </div>
 
-      <!-- Konfigurasi Semua Tipe Port, Template Faceplate & Kapasitas -->
-      <div class="bg-slate-900/60 border border-slate-700 rounded-lg p-3.5 space-y-3">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-slate-800">
-          <span class="text-xs font-semibold text-slate-300 uppercase tracking-wider">Konfigurasi Port & Faceplate</span>
-          <div class="flex flex-wrap items-center justify-center gap-2">
-            <select name="faceplate_template" id="add_faceplate_template" onchange="onFaceplateTemplateChange('add')"
-              title="Template Visual Sasis Perangkat"
-              class="bg-slate-800 border border-emerald-500/40 rounded px-2.5 py-1 text-xs text-emerald-300 font-medium focus:outline-none focus:border-emerald-400">
-              <% (typeof faceplateCatalog !== 'undefined' ? faceplateCatalog : []).forEach(fp => { %>
-                <option value="<%= fp.key %>" data-default-layout="<%= fp.defaultLayout %>"><%= fp.label %></option>
-              <% }) %>
-            </select>
-
-            <select name="port_layout" id="add_port_layout" class="bg-slate-800 border border-slate-600 rounded px-2.5 py-1 text-xs text-slate-200">
-              <option value="2_row">2 Baris</option>
-              <option value="1_row">1 Baris</option>
-            </select>
-          </div>
+      <!-- Preview Spesifikasi Port & Switch Otomatis dari Master Model -->
+      <div id="add_model_port_preview" class="hidden bg-slate-900/60 border border-slate-700 rounded-lg p-3.5 space-y-1.5 text-xs">
+        <div class="flex items-center justify-between">
+          <span class="font-semibold text-slate-300 uppercase tracking-wider">Spesifikasi Teknis Bawaan Model</span>
+          <a href="/device-models" class="text-[11px] text-sky-400 hover:underline">Atur di Master Model &rarr;</a>
         </div>
-
-        <div class="space-y-2.5 text-xs">
-          <!-- RJ45 -->
-          <div class="grid grid-cols-12 gap-2 items-center">
-            <span class="col-span-4 font-semibold text-slate-200">RJ45 (LAN)</span>
-            <div class="col-span-4">
-              <input type="number" name="rj45_count" value="8" min="0" max="64" placeholder="Jumlah" class="w-full bg-slate-800 border border-slate-600 rounded px-2.5 py-1.5 text-white">
-            </div>
-            <div class="col-span-4">
-              <select name="rj45_capacity" class="w-full bg-slate-800 border border-slate-600 rounded px-2 py-1.5 text-white">
-                <option value="100M">100 Mbps</option>
-                <option value="1G" selected>1 Gbps</option>
-                <option value="2.5G">2.5 Gbps</option>
-                <option value="10G">10 Gbps</option>
-              </select>
-            </div>
-          </div>
-
-          <!-- SFP -->
-          <div class="grid grid-cols-12 gap-2 items-center">
-            <span class="col-span-4 font-semibold text-sky-300">SFP</span>
-            <div class="col-span-4">
-              <input type="number" name="sfp_count" value="0" min="0" max="32" placeholder="Jumlah" class="w-full bg-slate-800 border border-slate-600 rounded px-2.5 py-1.5 text-white">
-            </div>
-            <div class="col-span-4">
-              <select name="sfp_capacity" class="w-full bg-slate-800 border border-slate-600 rounded px-2 py-1.5 text-white">
-                <option value="100M">100 Mbps</option>
-                <option value="1G" selected>1 Gbps</option>
-                <option value="2.5G">2.5 Gbps</option>
-              </select>
-            </div>
-          </div>
-
-          <!-- SFP+ -->
-          <div class="grid grid-cols-12 gap-2 items-center">
-            <span class="col-span-4 font-semibold text-indigo-300">SFP+</span>
-            <div class="col-span-4">
-              <input type="number" name="sfp_plus_count" value="0" min="0" max="32" placeholder="Jumlah" class="w-full bg-slate-800 border border-slate-600 rounded px-2.5 py-1.5 text-white">
-            </div>
-            <div class="col-span-4">
-              <select name="sfp_plus_capacity" class="w-full bg-slate-800 border border-slate-600 rounded px-2 py-1.5 text-white">
-                <option value="1G">1 Gbps</option>
-                <option value="10G" selected>10 Gbps</option>
-                <option value="25G">25 Gbps (SFP28)</option>
-              </select>
-            </div>
-          </div>
-
-          <!-- QSFP+ -->
-          <div class="grid grid-cols-12 gap-2 items-center">
-            <span class="col-span-4 font-semibold text-purple-300">QSFP+</span>
-            <div class="col-span-4">
-              <input type="number" name="qsfp_plus_count" value="0" min="0" max="16" placeholder="Jumlah" class="w-full bg-slate-800 border border-slate-600 rounded px-2.5 py-1.5 text-white">
-            </div>
-            <div class="col-span-4">
-              <select name="qsfp_plus_capacity" class="w-full bg-slate-800 border border-slate-600 rounded px-2 py-1.5 text-white">
-                <option value="40G" selected>40 Gbps</option>
-                <option value="4x10G">4x10 Gbps (Breakout)</option>
-              </select>
-            </div>
-          </div>
-
-          <!-- QSFP28 -->
-          <div class="grid grid-cols-12 gap-2 items-center">
-            <span class="col-span-4 font-semibold text-amber-300">QSFP28</span>
-            <div class="col-span-4">
-              <input type="number" name="qsfp28_count" value="0" min="0" max="16" placeholder="Jumlah" class="w-full bg-slate-800 border border-slate-600 rounded px-2.5 py-1.5 text-white">
-            </div>
-            <div class="col-span-4">
-              <select name="qsfp28_capacity" class="w-full bg-slate-800 border border-slate-600 rounded px-2 py-1.5 text-white">
-                <option value="40G">40 Gbps</option>
-                <option value="100G" selected>100 Gbps</option>
-              </select>
-            </div>
-          </div>
+        <div id="spec_switch_row" class="hidden text-amber-300 font-medium">
+          Tipe Switch: <span id="spec_switch_info">-</span>
         </div>
+        <div id="spec_ports_summary" class="text-emerald-300 font-medium">-</div>
+        <div class="text-[11px] text-slate-400">Layout Faceplate: <span id="spec_faceplate_info" class="text-slate-200 font-mono">-</span></div>
       </div>
 
       <div class="pt-3 border-t border-slate-700 flex justify-end gap-3">
@@ -488,26 +402,6 @@
         </div>
       </div>
 
-      <input type="hidden" id="edit_is_switch_flag" value="0">
-
-      <!-- Opsi Switch -->
-      <div id="edit_switch_options" class="hidden bg-slate-900/80 border border-sky-500/30 rounded-lg p-3.5 grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <div>
-          <label class="block text-sky-300 text-xs mb-1">Tipe Switch</label>
-          <select name="switch_management" id="edit_switch_management" onchange="toggleIpField('edit')" class="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-1.5 text-white">
-            <option value="Managed">Managed</option>
-            <option value="Unmanaged">Unmanaged</option>
-          </select>
-        </div>
-        <div>
-          <label class="block text-sky-300 text-xs mb-1">Dukungan Daya</label>
-          <select name="is_poe" id="edit_is_poe" class="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-1.5 text-white">
-            <option value="0">Non-PoE</option>
-            <option value="1">PoE (Power over Ethernet)</option>
-          </select>
-        </div>
-      </div>
-
       <!-- Data Operasional -->
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div>
@@ -524,104 +418,20 @@
         </div>
       </div>
 
-      <!-- Konfigurasi Semua Tipe Port, Template Faceplate & Kapasitas -->
-      <div class="bg-slate-900/60 border border-slate-700 rounded-lg p-3.5 space-y-3">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-slate-800">
-          <div>
-            <span class="block text-xs font-semibold text-slate-300 uppercase tracking-wider">Konfigurasi Port & Faceplate</span>
-            <span class="text-[11px] text-amber-400">Menambah port tidak memutus kabel lama.</span>
-          </div>
-          <div class="flex flex-wrap items-center justify-center gap-2">
-            <select name="faceplate_template" id="edit_faceplate_template" onchange="onFaceplateTemplateChange('edit')"
-              title="Template Visual Sasis Perangkat"
-              class="bg-slate-800 border border-emerald-500/40 rounded px-2.5 py-1 text-xs text-emerald-300 font-medium focus:outline-none focus:border-emerald-400">
-              <% (typeof faceplateCatalog !== 'undefined' ? faceplateCatalog : []).forEach(fp => { %>
-                <option value="<%= fp.key %>" data-default-layout="<%= fp.defaultLayout %>"><%= fp.label %></option>
-              <% }) %>
-            </select>
-
-            <select name="port_layout" id="edit_port_layout" class="bg-slate-800 border border-slate-600 rounded px-2.5 py-1 text-xs text-slate-200">
-              <option value="2_row">2 Baris</option>
-              <option value="1_row">1 Baris</option>
-            </select>
-          </div>
+      <!-- Info Port & Opsi Sinkronisasi dari Master Model -->
+      <div class="bg-slate-900/60 border border-slate-700 rounded-lg p-3.5 space-y-2 text-xs">
+        <div class="flex items-center justify-between">
+          <span class="font-semibold text-slate-300 uppercase tracking-wider">Spesifikasi Teknis & Port (Master Model)</span>
+          <a href="/device-models" class="text-[11px] text-sky-400 hover:underline">Edit di Master Model &rarr;</a>
         </div>
-
-        <div class="space-y-2.5 text-xs">
-          <!-- RJ45 -->
-          <div class="grid grid-cols-12 gap-2 items-center">
-            <span class="col-span-4 font-semibold text-slate-200">RJ45 (LAN)</span>
-            <div class="col-span-4">
-              <input type="number" name="rj45_count" id="edit_rj45_count" min="0" max="64" class="w-full bg-slate-800 border border-slate-600 rounded px-2.5 py-1.5 text-white">
-            </div>
-            <div class="col-span-4">
-              <select name="rj45_capacity" id="edit_rj45_capacity" class="w-full bg-slate-800 border border-slate-600 rounded px-2 py-1.5 text-white">
-                <option value="100M">100 Mbps</option>
-                <option value="1G">1 Gbps</option>
-                <option value="2.5G">2.5 Gbps</option>
-                <option value="10G">10 Gbps</option>
-              </select>
-            </div>
-          </div>
-
-          <!-- SFP -->
-          <div class="grid grid-cols-12 gap-2 items-center">
-            <span class="col-span-4 font-semibold text-sky-300">SFP</span>
-            <div class="col-span-4">
-              <input type="number" name="sfp_count" id="edit_sfp_count" min="0" max="32" class="w-full bg-slate-800 border border-slate-600 rounded px-2.5 py-1.5 text-white">
-            </div>
-            <div class="col-span-4">
-              <select name="sfp_capacity" id="edit_sfp_capacity" class="w-full bg-slate-800 border border-slate-600 rounded px-2 py-1.5 text-white">
-                <option value="100M">100 Mbps</option>
-                <option value="1G">1 Gbps</option>
-                <option value="2.5G">2.5 Gbps</option>
-              </select>
-            </div>
-          </div>
-
-          <!-- SFP+ -->
-          <div class="grid grid-cols-12 gap-2 items-center">
-            <span class="col-span-4 font-semibold text-indigo-300">SFP+</span>
-            <div class="col-span-4">
-              <input type="number" name="sfp_plus_count" id="edit_sfp_plus_count" min="0" max="32" class="w-full bg-slate-800 border border-slate-600 rounded px-2.5 py-1.5 text-white">
-            </div>
-            <div class="col-span-4">
-              <select name="sfp_plus_capacity" id="edit_sfp_plus_capacity" class="w-full bg-slate-800 border border-slate-600 rounded px-2 py-1.5 text-white">
-                <option value="1G">1 Gbps</option>
-                <option value="10G">10 Gbps</option>
-                <option value="25G">25 Gbps (SFP28)</option>
-              </select>
-            </div>
-          </div>
-
-          <!-- QSFP+ -->
-          <div class="grid grid-cols-12 gap-2 items-center">
-            <span class="col-span-4 font-semibold text-purple-300">QSFP+</span>
-            <div class="col-span-4">
-              <input type="number" name="qsfp_plus_count" id="edit_qsfp_plus_count" min="0" max="16" class="w-full bg-slate-800 border border-slate-600 rounded px-2.5 py-1.5 text-white">
-            </div>
-            <div class="col-span-4">
-              <select name="qsfp_plus_capacity" id="edit_qsfp_plus_capacity" class="w-full bg-slate-800 border border-slate-600 rounded px-2 py-1.5 text-white">
-                <option value="40G">40 Gbps</option>
-                <option value="4x10G">4x10 Gbps (Breakout)</option>
-              </select>
-            </div>
-          </div>
-
-          <!-- QSFP28 -->
-          <div class="grid grid-cols-12 gap-2 items-center">
-            <span class="col-span-4 font-semibold text-amber-300">QSFP28</span>
-            <div class="col-span-4">
-              <input type="number" name="qsfp28_count" id="edit_qsfp28_count" min="0" max="16" class="w-full bg-slate-800 border border-slate-600 rounded px-2.5 py-1.5 text-white">
-            </div>
-            <div class="col-span-4">
-              <select name="qsfp28_capacity" id="edit_qsfp28_capacity" class="w-full bg-slate-800 border border-slate-600 rounded px-2 py-1.5 text-white">
-                <option value="40G">40 Gbps</option>
-                <option value="100G">100 Gbps</option>
-              </select>
-            </div>
-          </div>
+        <div id="edit_switch_spec_row" class="hidden text-amber-300 font-medium">
+          Tipe Switch: <span id="edit_switch_spec_info">-</span>
         </div>
+        <div id="edit_ports_summary" class="text-emerald-300 font-medium">-</div>
+        <label class="flex items-center gap-2 pt-2 border-t border-slate-800 text-amber-300 cursor-pointer">
+          <input type="checkbox" name="resync_from_model" id="edit_resync_from_model" value="1" class="rounded bg-slate-800 border-slate-600 text-emerald-500">
+          <span>Sinkronkan ulang jumlah port & faceplate mengikuti Master Model terbaru</span>
+        </label>
       </div>
 
       <div class="pt-3 border-t border-slate-700 flex justify-end gap-3">
@@ -638,9 +448,6 @@
 
 <!-- Script Interaksi Modal, Konfirmasi Bongkar, Search & Pagination -->
 <script>
-  // =========================================================
-  // SEARCHABLE SPARE ASSET COMBOBOX (MODAL PASANG PERANGKAT)
-  // =========================================================
   function getSpareAssetItems() {
     const select = document.getElementById('add_asset_id');
     if (!select) return [];
@@ -791,7 +598,6 @@
     document.getElementById('spare-asset-dropdown-list')?.classList.remove('hidden');
   }
 
-  // Tutup dropdown saat klik di luar area combobox
   document.addEventListener('click', (e) => {
     const combobox = document.getElementById('spare-asset-combobox');
     if (combobox && !combobox.contains(e.target)) {
@@ -799,95 +605,9 @@
     }
   });
 
-  function detectDefaultTemplate(typeName) {
-    const t = (typeName || '').toLowerCase();
-    const tplSelect = document.getElementById('add_faceplate_template');
-    const availableKeys = tplSelect
-      ? Array.from(tplSelect.options).map(o => o.value)
-      : [];
-
-    if (t.includes('modem') || t.includes('ont') || t.includes('olt')) return 'modem_ont';
-    if (t.includes('access point') || t.includes('wireless') || t === 'ap') return 'access_point';
-    if (t.includes('voip') || t.includes('phone') || t.includes('telepon')) return 'voip';
-    if (t.includes('nvr') || t.includes('dvr')) return 'dvr_nvr';
-    if (t.includes('cctv') || t.includes('camera') || t.includes('kamera')) return 'cctv';
-    if ((t.includes('komputer') || t.includes('pc') || t.includes('workstation') || t.includes('cpu')) && availableKeys.includes('komputer')) {
-      return 'komputer';
-    }
-
-    // Cocokkan otomatis dengan custom faceplate key yang relevan dengan nama jenis aset
-    const slugType = t.replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
-    const matchedCustom = availableKeys.find(k => k === slugType || slugType.includes(k) || k.includes(slugType));
-    if (matchedCustom) return matchedCustom;
-
-    return 'rackmount';
-  }
-
-  function onFaceplateTemplateChange(prefix) {
-    const tplSelect = document.getElementById(`${prefix}_faceplate_template`);
-    const layoutSelect = document.getElementById(`${prefix}_port_layout`);
-    if (!tplSelect || !layoutSelect) return;
-
-    const selectedOpt = tplSelect.options[tplSelect.selectedIndex];
-    const defaultLayout = selectedOpt ? selectedOpt.getAttribute('data-default-layout') : null;
-
-    if (defaultLayout === '1_row' || defaultLayout === '2_row') {
-      layoutSelect.value = defaultLayout;
-    } else {
-      const tpl = tplSelect.value;
-      if (['non_rackmount', 'modem_ont', 'access_point', 'home_router', 'voip', 'cctv'].includes(tpl)) {
-        layoutSelect.value = '1_row';
-      } else if (tpl === 'rackmount') {
-        layoutSelect.value = '2_row';
-      }
-    }
-  }
-
-  function onSpareAssetChange() {
-    const select = document.getElementById('add_asset_id');
-    const opt = select.options[select.selectedIndex];
-    const specCard = document.getElementById('add_asset_spec_card');
-    const switchBox = document.getElementById('add_switch_options');
-
-    if (!opt || !opt.value) {
-      specCard.classList.add('hidden');
-      switchBox.classList.add('hidden');
-      return;
-    }
-
-    specCard.classList.remove('hidden');
-    document.getElementById('spec_branch').textContent = opt.getAttribute('data-branch-label') || '-';
-    document.getElementById('spec_device').textContent = `${opt.getAttribute('data-type-name')} (${opt.getAttribute('data-brand-model')})`;
-    document.getElementById('spec_sn').textContent = opt.getAttribute('data-sn') || '-';
-    document.getElementById('spec_mac').textContent = opt.getAttribute('data-mac') || '-';
-
-    const isSwitch = opt.getAttribute('data-is-switch') === '1';
-    if (isSwitch) {
-      switchBox.classList.remove('hidden');
-    } else {
-      switchBox.classList.add('hidden');
-    }
-
-    const typeName = opt.getAttribute('data-type-name') || '';
-    const tplSelect = document.getElementById('add_faceplate_template');
-    tplSelect.value = detectDefaultTemplate(typeName);
-    onFaceplateTemplateChange('add');
-    toggleIpField('add');
-  }
-
-  function toggleIpField(prefix) {
-    const ipInput = document.getElementById(`${prefix}_ip_address`);
-    let isSwitch = false;
-    if (prefix === 'add') {
-      const sel = document.getElementById('add_asset_id');
-      const opt = sel.options[sel.selectedIndex];
-      isSwitch = opt && opt.getAttribute('data-is-switch') === '1';
-    } else {
-      isSwitch = document.getElementById('edit_is_switch_flag').value === '1';
-    }
-    const mgmt = document.getElementById(`${prefix}_switch_management`).value;
-
-    if (isSwitch && mgmt === 'Unmanaged') {
+  function applyIpDisabledState(ipInput, isUnmanagedSwitch) {
+    if (!ipInput) return;
+    if (isUnmanagedSwitch) {
       ipInput.value = '';
       ipInput.disabled = true;
       ipInput.placeholder = 'Unmanaged (No IP)';
@@ -897,6 +617,44 @@
       ipInput.placeholder = '10.10.1.2';
       ipInput.classList.remove('opacity-50', 'cursor-not-allowed');
     }
+  }
+
+  function onSpareAssetChange() {
+    const select = document.getElementById('add_asset_id');
+    const opt = select.options[select.selectedIndex];
+    const specCard = document.getElementById('add_asset_spec_card');
+    const portPreview = document.getElementById('add_model_port_preview');
+    const switchRow = document.getElementById('spec_switch_row');
+    const ipInput = document.getElementById('add_ip_address');
+
+    if (!opt || !opt.value) {
+      specCard.classList.add('hidden');
+      portPreview.classList.add('hidden');
+      switchRow.classList.add('hidden');
+      applyIpDisabledState(ipInput, false);
+      return;
+    }
+
+    specCard.classList.remove('hidden');
+    portPreview.classList.remove('hidden');
+
+    document.getElementById('spec_branch').textContent = opt.getAttribute('data-branch-label') || '-';
+    document.getElementById('spec_device').textContent = `${opt.getAttribute('data-type-name')} (${opt.getAttribute('data-brand-model')})`;
+    document.getElementById('spec_sn').textContent = opt.getAttribute('data-sn') || '-';
+    document.getElementById('spec_mac').textContent = opt.getAttribute('data-mac') || '-';
+    document.getElementById('spec_ports_summary').textContent = opt.getAttribute('data-ports-summary') || '-';
+    document.getElementById('spec_faceplate_info').textContent = opt.getAttribute('data-faceplate-info') || '-';
+
+    const isSwitch = opt.getAttribute('data-is-switch') === '1';
+    const switchMgmt = opt.getAttribute('data-switch-mgmt') || 'Managed';
+    if (isSwitch) {
+      switchRow.classList.remove('hidden');
+      document.getElementById('spec_switch_info').textContent = opt.getAttribute('data-switch-spec') || '-';
+    } else {
+      switchRow.classList.add('hidden');
+    }
+
+    applyIpDisabledState(ipInput, isSwitch && switchMgmt === 'Unmanaged');
   }
 
   function openEditDeviceModal(btn) {
@@ -911,40 +669,31 @@
     document.getElementById('edit_spec_sn').textContent = dev.serial_number || '-';
     document.getElementById('edit_spec_mac').textContent = dev.mac_address || '-';
 
-    document.getElementById('edit_is_switch_flag').value = String(dev.is_switch || 0);
     document.getElementById('edit_hostname').value = dev.hostname || '';
     document.getElementById('edit_room_location').value = dev.room_location || '';
     document.getElementById('edit_ip_address').value = dev.ip_address || '';
 
-    document.getElementById('edit_faceplate_template').value = dev.faceplate_template || detectDefaultTemplate(dev.type_name);
-    document.getElementById('edit_port_layout').value = dev.port_layout || '2_row';
+    const badges = [];
+    if (dev.rj45_count > 0) badges.push(`${dev.rj45_count}x RJ45 (${dev.rj45_capacity || '1G'})`);
+    if (dev.sfp_count > 0) badges.push(`${dev.sfp_count}x SFP (${dev.sfp_capacity || '1G'})`);
+    if (dev.sfp_plus_count > 0) badges.push(`${dev.sfp_plus_count}x SFP+ (${dev.sfp_plus_capacity || '10G'})`);
+    if (dev.qsfp_plus_count > 0) badges.push(`${dev.qsfp_plus_count}x QSFP+ (${dev.qsfp_plus_capacity || '40G'})`);
+    if (dev.qsfp28_count > 0) badges.push(`${dev.qsfp28_count}x QSFP28 (${dev.qsfp28_capacity || '100G'})`);
+    document.getElementById('edit_ports_summary').textContent = badges.length > 0 ? badges.join(' • ') : '0 Port terpasang';
+    document.getElementById('edit_resync_from_model').checked = false;
 
-    document.getElementById('edit_rj45_count').value = dev.rj45_count ?? 0;
-    document.getElementById('edit_rj45_capacity').value = dev.rj45_capacity || '1G';
-
-    document.getElementById('edit_sfp_count').value = dev.sfp_count ?? 0;
-    document.getElementById('edit_sfp_capacity').value = dev.sfp_capacity || '1G';
-
-    document.getElementById('edit_sfp_plus_count').value = dev.sfp_plus_count ?? 0;
-    document.getElementById('edit_sfp_plus_capacity').value = dev.sfp_plus_capacity || '10G';
-
-    document.getElementById('edit_qsfp_plus_count').value = dev.qsfp_plus_count ?? 0;
-    document.getElementById('edit_qsfp_plus_capacity').value = dev.qsfp_plus_capacity || '40G';
-
-    document.getElementById('edit_qsfp28_count').value = dev.qsfp28_count ?? 0;
-    document.getElementById('edit_qsfp28_capacity').value = dev.qsfp28_capacity || '100G';
-
-    document.getElementById('edit_switch_management').value = dev.switch_management || 'Managed';
-    document.getElementById('edit_is_poe').value = String(dev.is_poe || 0);
-
-    const switchBox = document.getElementById('edit_switch_options');
-    if (dev.is_switch === 1) {
-      switchBox.classList.remove('hidden');
+    const switchRow = document.getElementById('edit_switch_spec_row');
+    const isSwitch = dev.is_switch === 1;
+    const switchMgmt = dev.switch_management || 'Managed';
+    if (isSwitch) {
+      switchRow.classList.remove('hidden');
+      document.getElementById('edit_switch_spec_info').textContent =
+        `${switchMgmt}${dev.is_poe === 1 ? ' • ⚡PoE' : ' • Non-PoE'}`;
     } else {
-      switchBox.classList.add('hidden');
+      switchRow.classList.add('hidden');
     }
 
-    toggleIpField('edit');
+    applyIpDisabledState(document.getElementById('edit_ip_address'), isSwitch && switchMgmt === 'Unmanaged');
     openModal('modal-edit-device');
   }
 
@@ -963,9 +712,6 @@
     });
   }
 
-  // =========================================================
-  // CLIENT-SIDE SEARCH & PAGINATION
-  // =========================================================
   let currentPage = 1;
   let perPage = 8;
   let searchQuery = '';

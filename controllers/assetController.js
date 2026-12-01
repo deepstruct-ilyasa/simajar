@@ -594,7 +594,7 @@ exports.createAsset = async (req, res) => {
   }
 };
 
-// 4. POST /assets/:id/update - Edit Data Administrasi & Fisik Aset
+// 4. POST /assets/:id/update - Edit Data Administrasi & Fisik Aset (Single Source of Truth)
 exports.updateAsset = async (req, res) => {
   const cleanupUploadedFiles = () => {
     for (const field of ['physical_photo', 'sn_photo']) {
@@ -707,8 +707,6 @@ exports.updateAsset = async (req, res) => {
 
     const parsedBrandId = brand_id ? Number(brand_id) : null;
     const parsedModelId = model_id ? Number(model_id) : null;
-    const brandRow = parsedBrandId ? db.prepare('SELECT brand_name FROM brands WHERE id = ?').get(parsedBrandId) : null;
-    const modelRow = parsedModelId ? db.prepare('SELECT model_name FROM device_models WHERE id = ?').get(parsedModelId) : null;
 
     db.transaction(() => {
       db.prepare(`
@@ -748,48 +746,22 @@ exports.updateAsset = async (req, res) => {
         assetId
       );
 
-      if (linkedDevice) {
-        if (newStatus !== 'active') {
-          db.prepare(`
-            INSERT INTO asset_movements (
-              asset_id, movement_type, from_branch_id, to_branch_id,
-              from_location, to_location, moved_by, notes
-            ) VALUES (?, 'DISMANTLE', ?, ?, ?, 'Gudang / Service', ?, ?)
-          `).run(
-            assetId,
-            oldAsset.branch_id,
-            oldAsset.branch_id,
-            linkedDevice.room_location || '-',
-            req.user.full_name,
-            `Status aset diubah menjadi ${newStatus.toUpperCase()} (dilepas dari ${linkedDevice.hostname})`
-          );
-          db.prepare(`DELETE FROM devices WHERE id = ?`).run(linkedDevice.id);
-        } else {
-          db.prepare(`
-            UPDATE devices SET
-              device_type_id = ?,
-              brand_id = ?,
-              model_id = ?,
-              brand = ?,
-              model = ?,
-              serial_number = ?,
-              mac_address = ?,
-              physical_photo = ?,
-              sn_photo = ?
-            WHERE asset_id = ?
-          `).run(
-            device_type_id || oldAsset.device_type_id,
-            parsedBrandId,
-            parsedModelId,
-            brandRow ? brandRow.brand_name : null,
-            modelRow ? modelRow.model_name : null,
-            cleanSN,
-            cleanMac,
-            physicalPhoto,
-            snPhoto,
-            assetId
-          );
-        }
+      // Jika status aset berubah dari active menjadi spare/maintenance/broken/disposed, otomatis lepas dari topologi/devices
+      if (linkedDevice && newStatus !== 'active') {
+        db.prepare(`
+          INSERT INTO asset_movements (
+            asset_id, movement_type, from_branch_id, to_branch_id,
+            from_location, to_location, moved_by, notes
+          ) VALUES (?, 'DISMANTLE', ?, ?, ?, 'Gudang / Service', ?, ?)
+        `).run(
+          assetId,
+          oldAsset.branch_id,
+          oldAsset.branch_id,
+          linkedDevice.room_location || '-',
+          req.user.full_name,
+          `Status aset diubah menjadi ${newStatus.toUpperCase()} (dilepas dari ${linkedDevice.hostname})`
+        );
+        db.prepare(`DELETE FROM devices WHERE id = ?`).run(linkedDevice.id);
       }
     })();
 
@@ -836,10 +808,7 @@ exports.deleteAssetPhoto = (req, res) => {
 
     deleteFileIfExists(currentPhotoPath);
 
-    db.transaction(() => {
-      db.prepare(`UPDATE assets SET ${column} = NULL WHERE id = ?`).run(assetId);
-      db.prepare(`UPDATE devices SET ${column} = NULL WHERE asset_id = ?`).run(assetId);
-    })();
+    db.prepare(`UPDATE assets SET ${column} = NULL WHERE id = ?`).run(assetId);
 
     logAudit(req, {
       branchId: asset.branch_id,
@@ -913,10 +882,9 @@ exports.moveAsset = (req, res) => {
       if (linkedDevice) {
         if (movement_type === 'DISMANTLE' || movement_type === 'DISPOSAL') {
           db.prepare(`DELETE FROM devices WHERE id = ?`).run(linkedDevice.id);
-        } else {
-          db.prepare(`UPDATE devices SET branch_id = ?, room_location = ? WHERE id = ?`).run(
-            targetBranchId,
-            to_location || linkedDevice.room_location,
+        } else if (to_location) {
+          db.prepare(`UPDATE devices SET room_location = ? WHERE id = ?`).run(
+            to_location,
             linkedDevice.id
           );
         }
