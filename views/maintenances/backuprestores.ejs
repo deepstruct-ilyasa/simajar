@@ -1,0 +1,262 @@
+<%- include('../partials/header', { pageTitle: 'Backup & Restore' }) %>
+
+<main id="backup-restore-content" class="p-4 sm:p-6 flex-1 w-full space-y-6">
+
+  <!-- Header Bar -->
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-slate-800 border border-slate-700 p-5 rounded-xl shadow">
+    <div>
+      <h2 class="text-base font-semibold text-white">Backup & Restore</h2>
+      <p class="text-xs text-slate-400 mt-0.5">
+        Mencadangkan snapshot konsisten database SQLite (<strong class="text-emerald-400 font-mono"><%= dbSize %></strong>) beserta seluruh foto aset & ikon perangkat ke dalam arsip <code class="text-slate-300">.zip</code>.
+      </p>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+
+    <!-- Kolom Kiri (8 Kolom): Daftar Snapshot Backup di Server -->
+    <div class="lg:col-span-8 bg-slate-800 border border-slate-700 rounded-xl shadow-lg overflow-hidden flex flex-col">
+      <div class="px-5 py-3 border-b border-slate-700 flex items-center justify-between">
+        <h3 class="text-sm font-semibold text-white">Arsip Backup Tersimpan</h3>
+        <button type="button" onclick="confirmCreateBackup()"
+          class="inline-flex items-center gap-2 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-semibold text-xs sm:text-sm px-2 py-2 rounded-lg transition shadow-sm cursor-pointer">
+          <i data-lucide="database-backup" class="w-4 h-4"></i>
+          <span>Backup</span>
+        </button>
+      </div>
+
+      <% if (backups.length === 0) { %>
+        <div class="p-10 flex-1 flex flex-col items-center justify-center text-center text-xs text-slate-400 space-y-2">
+          <i data-lucide="archive" class="w-8 h-8 mx-auto text-slate-500"></i>
+          <p>Belum ada arsip backup tersimpan di server. Klik <strong>Backup</strong> untuk membuat snapshot pertama.</p>
+        </div>
+      <% } else { %>
+        <div class="overflow-x-auto flex-1">
+          <table class="w-full text-left border-collapse text-xs whitespace-nowrap">
+            <thead>
+              <tr class="bg-slate-900/60 border-b border-slate-700 text-slate-400 uppercase">
+                <th class="py-3 px-4">Nama File</th>
+                <th class="py-3 px-4">Ukuran File</th>
+                <th class="py-3 px-4">Dibuat Oleh</th>
+                <th class="py-3 px-4 text-center">Tanggal</th>
+                <th class="py-3 px-4 text-center">Aksi</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-700/60">
+              <% backups.forEach(bk => { %>
+                <tr class="hover:bg-slate-700/30 transition">
+                  <td class="py-3 px-4">
+                    <div class="font-mono font-semibold text-emerald-400"><%= bk.filename %></div>
+                  </td>
+                  <td class="py-3 px-4 font-mono text-slate-200"><%= bk.sizeFormatted %></td>
+                  <td class="py-3 px-4 text-slate-300"><%= bk.manifest?.created_by || 'Administrator System' %></td>
+                  <td class="py-3 px-4 text-center">
+                    <%= new Date(bk.createdAt).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }) %> WIB
+                  </td>
+                  <td class="py-3 px-4 text-center">
+                    <div class="inline-flex items-center justify-end gap-1.5">
+                      <a href="/backup/download/<%= bk.filename %>" title="Download ZIP"
+                        class="p-2 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-400 border border-sky-500/30 transition">
+                        <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                      </a>
+                      <button type="button" title="Restore dari Snapshot Ini"
+                        onclick="confirmRestoreExisting('<%= bk.filename %>')"
+                        class="p-2 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-400 border border-amber-500/30 transition cursor-pointer">
+                        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                      </button>
+                      <button type="button" title="Hapus File Backup"
+                        onclick="confirmDeleteBackup('<%= bk.filename %>')"
+                        class="p-2 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 border border-rose-500/30 transition cursor-pointer">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+      <% } %>
+    </div>
+
+    <!-- Kolom Kanan (4 Kolom): Upload & Restore dari Komputer Lokal -->
+    <div class="lg:col-span-4 bg-white dark:bg-slate-800/95 border border-slate-200 dark:border-slate-700/80 rounded-xl p-4 sm:p-5 shadow-sm dark:shadow-lg space-y-4 flex flex-col justify-between transition-colors">
+    
+      <div class="space-y-4">
+        <!-- Header Card -->
+        <div class="border-b border-slate-200 dark:border-slate-700/80 pb-3.5 flex items-center justify-between gap-2">
+          <h3 class="text-sm sm:text-base font-bold text-slate-800 dark:text-white flex items-center gap-2.5">
+            <span class="p-1.5 rounded-lg bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/25 shrink-0">
+              <i data-lucide="upload-cloud" class="w-5 h-5"></i>
+            </span>
+            <span>Upload & Restore</span>
+          </h3>
+          <span class="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-900 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700">
+            .ZIP Only
+          </span>
+        </div>
+
+        <!-- Banner Peringatan Keselamatan -->
+        <div class="bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-xl p-3.5 text-xs text-amber-900 dark:text-amber-200/90 leading-relaxed flex items-start gap-2.5">
+          <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5"></i>
+          <div>
+            <p class="font-bold text-amber-800 dark:text-amber-300 mb-0.5">Perhatian Sebelum Restore</p>
+            <p class="text-[11px] sm:text-xs">
+              Proses restore akan menimpa seluruh data saat ini. Sistem otomatis membuat <em class="font-semibold">safety backup</em> sebelum menimpa database dan restart layanan aplikasi.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Form Upload & Eksekusi Restore -->
+      <form id="upload-restore-form" action="/backup/restore" method="POST" enctype="multipart/form-data" class="space-y-4 text-xs">
+        <div>
+          <label for="restore_zip_input" class="block text-slate-700 dark:text-slate-300 mb-1.5 font-semibold">
+            Pilih File Backup (.zip)
+          </label>
+          <input type="file" name="backup_file" id="restore_zip_input" accept=".zip" required
+            class="block w-full bg-slate-50 dark:bg-slate-900/90 border border-slate-300 dark:border-slate-600 hover:border-amber-500/60 focus:border-amber-500 focus:outline-none rounded-xl p-2 text-xs text-slate-700 dark:text-slate-300 transition
+              file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold
+              file:bg-slate-200 file:text-slate-800 hover:file:bg-slate-300
+              dark:file:bg-slate-700 dark:file:text-white dark:hover:file:bg-slate-600 cursor-pointer">
+        </div>
+
+        <button type="button" onclick="confirmRestoreUpload()"
+          class="w-full inline-flex items-center justify-center gap-2 bg-amber-500 hover:bg-amber-600 active:scale-[0.99] text-slate-950 font-bold text-xs sm:text-sm py-2.5 px-4 rounded-xl shadow-sm shadow-amber-500/20 transition cursor-pointer">
+          <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+          <span>Restore Sekarang</span>
+        </button>
+      </form>
+    </div>
+
+  </div>
+</main>
+
+<script>
+  async function waitForServerReady(maxAttempts = 20) {
+    for (let i = 0; i < maxAttempts; i++) {
+      await new Promise(r => setTimeout(r, 800));
+      try {
+        const res = await fetch('/backup', { cache: 'no-store' });
+        if (res.ok) return true;
+      } catch (_) {}
+    }
+    return false;
+  }
+
+  async function refreshContentOnly() {
+    const res = await fetch('/backup', { cache: 'no-store' });
+    if (!res.ok) return;
+    const html = await res.text();
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    const newMain = doc.getElementById('backup-restore-content');
+    const currentMain = document.getElementById('backup-restore-content');
+    if (newMain && currentMain) {
+      currentMain.innerHTML = newMain.innerHTML;
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
+      }
+    }
+  }
+
+  async function executeAjaxAction(url, fetchOptions = {}) {
+    if (window.SimajarLoader) window.SimajarLoader.show();
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Accept': 'application/json',
+          ...(fetchOptions.headers || {})
+        },
+        body: fetchOptions.body || null
+      });
+
+      const data = await res.json();
+
+      if (data.restarting) {
+        await waitForServerReady();
+      }
+
+      await refreshContentOnly();
+      if (window.SimajarLoader) window.SimajarLoader.hide();
+
+      if (typeof showAppAlert === 'function') {
+        showAppAlert(data.ok ? 'success' : 'error', data.ok ? 'Berhasil' : 'Gagal', data.message);
+      }
+    } catch (err) {
+      if (window.SimajarLoader) window.SimajarLoader.hide();
+      if (typeof showAppAlert === 'function') {
+        showAppAlert('error', 'Terjadi Kesalahan', err.message || 'Gagal memproses permintaan.');
+      }
+    }
+  }
+
+  function confirmCreateBackup() {
+    showAppConfirm({
+      title: 'Buat Snapshot Backup?',
+      message: 'Sistem akan mencadangkan database SQLite beserta seluruh file aset & media ke dalam arsip .zip baru di server.',
+      type: 'info',
+      confirmText: 'Ya, Backup Sekarang',
+      onConfirm: () => executeAjaxAction('/backup/create')
+    });
+  }
+
+  function confirmRestoreExisting(filename) {
+    showAppConfirm({
+      title: 'Restore Database & Media?',
+      message: `Seluruh data saat ini akan digantikan dengan snapshot "${filename}". Sistem akan otomatis membuat backup darurat terlebih dahulu lalu me-restart aplikasi.`,
+      type: 'warning',
+      confirmText: 'Ya, Restore Sekarang',
+      onConfirm: () => {
+        const body = new URLSearchParams({ existing_filename: filename });
+        executeAjaxAction('/backup/restore', {
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body
+        });
+      }
+    });
+  }
+
+  function confirmRestoreUpload() {
+    const fileInput = document.getElementById('restore_zip_input');
+    if (!fileInput || !fileInput.files || fileInput.files.length === 0) {
+      showAppAlert('warning', 'File Belum Dipilih', 'Silakan pilih file backup .zip terlebih dahulu.');
+      return;
+    }
+
+    const fileName = fileInput.files[0].name;
+    showAppConfirm({
+      title: 'Restore dari File Upload?',
+      message: `Aplikasi akan memulihkan data dari "${fileName}" dan restart service otomatis setelah selesai.`,
+      type: 'warning',
+      confirmText: 'Ya, Restore Sekarang',
+      onConfirm: () => {
+        const form = document.getElementById('upload-restore-form');
+        const formData = new FormData(form);
+        executeAjaxAction('/backup/restore', { body: formData });
+      }
+    });
+  }
+
+  function confirmDeleteBackup(filename) {
+    showAppConfirm({
+      title: 'Hapus Arsip Backup?',
+      message: `File backup "${filename}" akan dihapus permanen dari penyimpanan server.`,
+      type: 'danger',
+      confirmText: 'Ya, Hapus',
+      onConfirm: () => executeAjaxAction(`/backup/delete/${encodeURIComponent(filename)}`)
+    });
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const serverError = <%- JSON.stringify(typeof errorMsg !== 'undefined' ? errorMsg : null) %>;
+    const serverSuccess = <%- JSON.stringify(typeof successMsg !== 'undefined' ? successMsg : null) %>;
+    if (serverError && typeof showAppAlert === 'function') {
+      showAppAlert('error', 'Gagal', serverError);
+    } else if (serverSuccess && typeof showAppAlert === 'function') {
+      showAppAlert('success', 'Berhasil', serverSuccess);
+    }
+  });
+</script>
+
+<%- include('../partials/footer') %>

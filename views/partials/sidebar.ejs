@@ -164,7 +164,7 @@
       </a>
     <% } %>
 
-    <% if (can('menu.audit-logs') || can('menu.users') || can('menu.branches') || can('menu.devices')) { %>
+    <% if (can('menu.audit-logs') || can('menu.users') || can('menu.branches') || can('menu.devices') || (currentUser && currentUser.role === 'administrator')) { %>
       <div class="px-3 pt-4 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
         Pengaturan & Sistem
       </div>
@@ -195,6 +195,13 @@
       <a href="/audit-logs" class="flex items-center gap-3 px-3 py-2.5 rounded-lg transition font-bold <%= activeMenu === 'audit-logs' ? 'bg-emerald-500/15 text-emerald-400 font-bold border border-emerald-500/30' : 'text-slate-300 hover:bg-slate-700/50 hover:text-white font-bold' %>">
         <i data-lucide="history" class="w-5 h-5 shrink-0"></i>
         <span>Log Aktivitas</span>
+      </a>
+    <% } %>
+
+    <% if (currentUser && currentUser.role === 'administrator') { %>
+      <a href="/backup" class="flex items-center gap-3 px-3 py-2.5 rounded-lg transition font-bold <%= activeMenu === 'backup' ? 'bg-emerald-500/15 text-emerald-400 font-bold border border-emerald-500/30' : 'text-slate-300 hover:bg-slate-700/50 hover:text-white font-bold' %>">
+        <i data-lucide="database-backup" class="w-5 h-5 shrink-0"></i>
+        <span>Backup & Restore</span>
       </a>
     <% } %>
   </nav>
