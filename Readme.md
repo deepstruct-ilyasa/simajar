@@ -1,6 +1,6 @@
 # SIMAJAR — Sistem Informasi Manajemen Aset Jaringan
 
-Aplikasi berbasis web yang dibangun menggunakan **Node.js**, **Express**, **EJS**, **Tailwind CSS**, **Vis.js**, dan **SQLite (`better-sqlite3`)** untuk mendokumentasikan inventaris aset fisik & perangkat jaringan multi-cabang, pemetaan koneksi *port-to-port*, visualisasi topologi interaktif dengan *grouping* cabang otomatis, cetak stiker label QR, pencatatan mutasi & *maintenance*, manajemen hak akses berbasis peran (RBAC), serta *audit logs*.
+Aplikasi berbasis web yang dibangun menggunakan **Node.js**, **Express**, **EJS**, **Tailwind CSS**, **Vis.js**, dan **SQLite** untuk mendokumentasikan inventaris aset fisik & perangkat jaringan multi-cabang, pemetaan koneksi *port-to-port*, visualisasi topologi interaktif dengan *grouping* cabang otomatis, cetak stiker label QR, pencatatan mutasi & *maintenance*, manajemen hak akses berbasis peran (RBAC), *backup & restore* terintegrasi, serta *audit logs*.
 
 ---
 
@@ -45,19 +45,21 @@ Aplikasi berbasis web yang dibangun menggunakan **Node.js**, **Express**, **EJS*
 
 ### 3. Visualisasi Topologi Jaringan Interaktif & Multi-Branch Grouping
 - **Dynamic Branch Grouping Zones**: Pada mode filter **Semua Cabang**, perangkat dari masing-masing cabang otomatis dikelompokkan ke dalam zona lingkaran berbatas garis putus-putus dengan *badge* nama cabang dan warna adaptif (*Golden Angle HSL*) yang otomatis menyesuaikan ukuran saat node digeser.
-- **Kartu Node Kustom & Indikator Kapasitas Link**: Node menampilkan ikon kategori perangkat (*Router*, *Firewall*, *Switch*, *Access Point*, *Modem/ONT*, *Server*, *CCTV*, *DVR/NVR*, *VoIP*), *hostname*, dan IP Address. Garis koneksi dibedakan berdasarkan kecepatan link (`100M`, `1G`, `2.5G/10G`, `40G/100G`) serta garis putus-putus untuk *end-device*.
+- **Kartu Node Kustom, Ikon Model Perangkat & Indikator Kapasitas Link**: Node menampilkan ikon kustom model perangkat atau ikon kategori perangkat (*Router*, *Firewall*, *Switch*, *Access Point*, *Modem/ONT*, *Server*, *CCTV*, *DVR/NVR*, *VoIP*), *hostname*, dan IP Address. Garis koneksi dibedakan berdasarkan kecepatan link (`100M`, `1G`, `2.5G/10G`, `40G/100G`) serta garis putus-putus untuk *end-device*.
 - **Smart Port Orientation & Inspector Panel**: Label arah port (`Port A ↔ Port B`) otomatis menyesuaikan posisi visual kiri-kanan saat node dirotasi/digeser, dilengkapi *Inspector Panel* interaktif untuk melihat detail perangkat maupun spesifikasi kabel/VLAN.
-- **Export PNG Resolusi Tinggi (HD)**: Mengekspor keseluruhan topologi besar ke gambar PNG beresolusi tinggi (skala hingga $2\times$ HD) lengkap dengan *header* informasi cabang, waktu ekspor, lingkaran *grouping*, dan legenda kapasitas link tanpa buram saat di-*zoom*.
+- **Export PNG Resolusi Tinggi (HD)**: Mengekspor keseluruhan topologi besar ke gambar PNG beresolusi tinggi (skala hingga 2X HD) lengkap dengan *header* informasi cabang, waktu ekspor, lingkaran *grouping*, dan legenda kapasitas link tanpa buram saat di-*zoom*.
 
-### 4. Visual Faceplate & Port-to-Port Connection Tracking
-- **Interactive Visual Faceplate**: Tampilan fisik susunan port perangkat (*rackmount* 1 baris / 2 baris, port RJ45, SFP/SFP+, dukungan PoE) yang dapat diklik untuk menghubungkan atau memutus kabel secara visual.
-- **Dokumentasi Detail Koneksi**: Pencatatan jenis media kabel (UTP Cat6, Fiber Optik, DAC, dll.), *link speed*, informasi VLAN, catatan jalur, hingga koneksi ke *end-device* (PC, Printer, CCTV, IP Phone).
+### 4. Custom Faceplate, Ikon Model Perangkat & Port-to-Port Connection Tracking
+- **Penambahan Custom Faceplate**: Membuat dan menyesuaikan tata letak panel depan/belakang perangkat secara kustom (jumlah baris/rak, tata letak port RJ45, SFP/SFP+, *console/management*, serta dukungan PoE) sehingga tampilan visual *faceplate* sesuai dengan bentuk fisik perangkat di lapangan.
+- **Pemberian Ikon pada Model Perangkat**: Mengatur ikon khusus pada setiap model perangkat agar mudah dibedakan pada daftar inventaris maupun kanvas topologi jaringan.
+- **Interactive Visual Faceplate**: Tampilan fisik susunan port perangkat yang dapat diklik untuk menghubungkan atau memutus kabel secara visual.
+- **Dokumentasi Detail Koneksi**: Pencatatan jenis media kabel (UTP Cat6, Fiber Optik, DAC, dll.), *link speed*, informasi VLAN, catatan jalur, hingga koneksi ke *end-device* (PC, Printer, dll).
 
 ### 5. Multi-Branch Context, RBAC & Pengalaman Pengguna
 - **Multi-Branch Scope**: Mendukung pengelolaan terpusat untuk *Head Office* maupun isolasi akses per cabang spesifik.
 - **Role-Based Access Control (RBAC)**: Pengaturan hak akses granular berbasis peran (`administrator`, `branch_user`, `viewer`), pembatasan akses cabang per pengguna, serta pengaturan izin baca/tulis (`asset.write`, dll.).
-- **Dual Theme (Dark & Light Mode) + PJAX Navigation**: Antarmuka responsif dengan peralihan tema gelap/terang secara *real-time* (termasuk penyesuaian otomatis warna kanvas topologi) dan indikator *loading* pada setiap aksi form.
-- **Audit Logs**: Pencatatan seluruh aktivitas sistem (`CREATE`, `UPDATE`, `DELETE`, `CONNECT`, `DISCONNECT`, `MUTASI`, `MAINTENANCE`) lengkap dengan waktu kejadian, pengguna, dan alamat IP client.
+- **Dual Theme (Dark & Light Mode) + Partial Refresh**: Antarmuka responsif dengan peralihan tema gelap/terang secara *real-time* (termasuk penyesuaian otomatis warna kanvas topologi), pembaruan konten asinkron tanpa mereload *sidebar*, dan indikator *loading* pada setiap aksi.
+- **Audit Logs**: Pencatatan seluruh aktivitas sistem (`CREATE`, `UPDATE`, `DELETE`, `CONNECT`, `DISCONNECT`, `MUTASI`, `MAINTENANCE`, `LOGIN`) lengkap dengan waktu kejadian, resolusi cabang pengguna, dan alamat IP client.
 
 ---
 
@@ -70,7 +72,7 @@ Aplikasi berbasis web yang dibangun menggunakan **Node.js**, **Express**, **EJS*
 | **Sistem Operasi** | Debian 12+, Ubuntu 22.04+ | Debian 13 / Ubuntu 24.04 LTS (64-bit) |
 | **Processor (CPU)** | 1 vCPU | 2 vCPU |
 | **Memori (RAM)** | 512 MB | $\ge 1\text{ GB}$ |
-| **Penyimpanan** | 1 GB ruang kosong | $\ge 5\text{ GB}$ (untuk dokumentasi foto fisik & SN) |
+| **Penyimpanan** | 1 GB ruang kosong | $\ge 5\text{ GB}$ (untuk dokumentasi foto fisik, SN & arsip backup) |
 | **Jaringan** | Port TCP `3500` terbuka (akses lokal/LAN) | Port `80`/`443` via Reverse Proxy |
 
 ### 2. Perangkat Lunak & Runtime Wajib
@@ -130,10 +132,12 @@ Aplikasi berbasis web yang dibangun menggunakan **Node.js**, **Express**, **EJS*
    ```
 
 3. **Jalankan Aplikasi**
-   Jalankan entry point utama `app.js`:
+   Jalankan entry point utama aplikasi:
    ```bash
-   node app.js
+   node ilyasa-app.js
    ```
+   *(Atau jalankan `npm run dev` untuk mode pengembangan dengan watcher CSS & `nodemon`.)*
+
    Jika berhasil, terminal akan menampilkan pesan:
    ```text
    Server berjalan di http://0.0.0.0:3500
@@ -142,6 +146,7 @@ Aplikasi berbasis web yang dibangun menggunakan **Node.js**, **Express**, **EJS*
    **Inisialisasi Otomatis pada Saat Pertama Kali Dijalankan:**
    - Membuat direktori `database/` dan file database `database/simajar.db` (dengan mode *WAL* aktif).
    - Membuat direktori `public/uploads/` untuk menyimpan foto fisik dan foto Serial Number perangkat/aset.
+   - Membuat direktori `backups/` untuk menyimpan hasil arsip backup system.
    - Membangun seluruh struktur tabel dan mengisi data master bawaan (*Branch `HO`*, *Device Types*, *Asset Types*, *Brands*, serta akun *Administrator*).
 
 4. **Buka Aplikasi di Browser**
@@ -161,7 +166,7 @@ Setelah halaman login terbuka, masuk menggunakan akun administrator bawaan siste
 | **Role** | `administrator` (Akses seluruh cabang & seluruh menu) |
 
 > **Rekomendasi Keamanan:**
-> 1. Segera ganti password akun `admin` atau buat akun administrator personal melalui menu **Manajemen User** setelah login pertama kali.
+> 1. Segera ganti password akun `admin` atau buat akun administrator personal melalui menu **Pengguna & Hak Akses** setelah login pertama kali.
 > 2. Pastikan firewall server hanya mengizinkan akses ke port `3500` dari jaringan internal/VPN yang terpercaya.
 
 ---
@@ -217,7 +222,7 @@ server {
     listen 80;
     server_name simajar.domain-anda.local;
 
-    client_max_body_size 20M;
+    client_max_body_size 0;
 
     location / {
         proxy_pass http://127.0.0.1:3500;
@@ -234,22 +239,26 @@ server {
 
 ## Backup & Restore Data
 
-Seluruh data aplikasi tersimpan pada dua lokasi berikut (keduanya diabaikan oleh Git agar data produksi aman saat `git pull`):
+SIMAJAR menyediakan fitur **Backup & Restore** terintegrasi di menu **Pengaturan & Sistem** untuk membuat dan memulihkan arsip `.zip` berisi snapshot konsisten database SQLite (`database/simajar.db`), `manifest.json`, serta seluruh folder media (`public/uploads/` dan `public/img/`).
 
-1. **Database SQLite**: Folder `database/` (`simajar.db`, `simajar.db-wal`, `simajar.db-shm`)
-2. **File Foto Perangkat & Aset**: Folder `public/uploads/`
+### Fitur Utama Backup & Restore
+- **Snapshot Konsisten via SQLite Backup API**: Membuat cadangan database secara aman tanpa menghentikan operasional server.
+- **Restore Atomik & Safety Backup**: Memvalidasi integritas database di dalam arsip `.zip` (`integrity_check`), membuat *safety backup* otomatis sebelum pemulihan, menyalin database secara atomik tanpa mematikan proses Node.js, serta memulihkan folder media.
+- **Unduh, Hapus & Upload Restore**: Mendukung pengunduhan arsip `.zip`, penghapusan arsip lama, serta *upload* file `.zip` dari komputer lokal tanpa pembatasan ukuran file.
 
-**Cara Melakukan Backup:**
-1. Hentikan service sementara agar transaksi database tersimpan utuh ke file utama:
+### Backup & Restore Manual via CLI (Opsional)
+
+1. **Backup Manual Folder Database & Uploads:**
    ```bash
    sudo systemctl stop simajar
-   ```
-2. Arsipkan folder `database/` dan `public/uploads/`:
-   ```bash
    tar -czvf backup-simajar-$(date +%Y%m%d).tar.gz database/ public/uploads/
+   sudo systemctl start simajar
    ```
-3. Jalankan kembali aplikasi:
+
+2. **Restore Manual dari Arsip `.tar.gz`:**
    ```bash
+   sudo systemctl stop simajar
+   tar -xzvf backup-simajar-YYYYMMDD.tar.gz -C /var/www/simajar/
    sudo systemctl start simajar
    ```
 
@@ -259,24 +268,26 @@ Seluruh data aplikasi tersimpan pada dua lokasi berikut (keduanya diabaikan oleh
 
 ```text
 simajar/
-├── controllers/          # Logika bisnis & handler request (aset, perangkat, topologi, RBAC, log)
+├── backups/              # Arsip snapshot .zip & file sementara
+├── controllers/          # Logika bisnis & handler request (aset, perangkat, topologi, RBAC, backup, log)
 ├── database/             # File database SQLite (otomatis dibuat saat runtime)
 ├── middlewares/          # Autentikasi, validasi session, RBAC permission, & konteks cabang
 ├── public/               # Aset statis frontend (JS QRCode, Vis.js, CSS) & folder uploads/
-│   └── css/              # Komponen css
-│   └── img/              # Kumpulan profile user
-│   └── js/               # Komponen js (chart, html5, qrcode, loader, lucide, vis-network)
-│   └── uploads/          # Kumpulan image aset
+│   ├── css/              # Komponen CSS & hasil kompilasi Tailwind
+│   ├── img/              # Ikon, profil user, & dokumentasi
+│   ├── js/               # Komponen JS (chart, html5, qrcode, loader, lucide, vis-network)
+│   └── uploads/          # Kumpulan foto fisik & stiker SN aset/perangkat
 ├── routes/               # Definisi endpoint routing Express
 ├── utils/                # Fungsi pembantu (audit logger, helper, dll.)
-├── views/                # Template halaman antarmuka EJS (dashboard, assets, topology, dll.)
-│   └── partials/         # Komponen layout (header, sidebar, footer, alert modal)
-│   └── assets/           # Komponen layout (assets, manufacture)
-│   └── audits/           # Komponen layout (audit stock opname)
-│   └── faceplates/       # Komponen layout (faceplate perangkat)
-│   └── profile/          # Komponen layout view profile
+├── views/                # Template halaman antarmuka EJS
+│   ├── partials/         # Komponen layout (header, sidebar, footer, alert modal)
+│   ├── assets/           # Halaman aset & manufaktur
+│   ├── audits/           # Halaman audit stock opname
+│   ├── faceplates/       # Halaman custom & visual faceplate perangkat
+│   ├── maintenances/     # Halaman pemeliharaan & backup/restore sistem
+│   └── profile/          # Halaman profil pengguna
 ├── .gitignore            # Daftar file/folder yang dikecualikan dari Git
-├── ilyasa-app.js                # Entry point server Express (Port 3500)
+├── ilyasa-app.js         # Entry point server Express (Port 3500)
 ├── db.js                 # Koneksi SQLite, skema tabel, & data seed awal
 ├── package.json          # Metadata proyek & daftar dependensi
 └── README.md             # Dokumentasi instalasi & penggunaan
@@ -290,5 +301,5 @@ simajar/
 | :--- | :--- | :--- |
 | `gyp ERR! stack Error: not found: make` saat `npm install` | Server menggunakan Node.js versi terbaru tanpa *prebuilt binary* dan belum memiliki compiler C/C++. | Jalankan `sudo apt update && sudo apt install -y build-essential python3`, lalu ulangi `npm install`. |
 | `Error: listen EADDRINUSE: address already in use 0.0.0.0:3500` | Port `3500` sudah digunakan oleh proses lain atau instance aplikasi sebelumnya masih berjalan. | Cek proses dengan `lsof -i :3500` atau `ss -tulpn \| grep 3500`, lalu hentikan proses lama sebelum menjalankan ulang. |
-| `sh: 1: nodemon: not found` saat `npm run dev` | Paket `nodemon` belum terpasang secara lokal/global. | Gunakan perintah `node app.js` untuk menjalankan aplikasi. |
+| `sh: 1: nodemon: not found` saat `npm run dev` | Paket `nodemon` belum terpasang secara lokal/global. | Gunakan perintah `node ilyasa-app.js` untuk menjalankan aplikasi. |
 | Halaman tidak bisa dibuka dari komputer lain | Firewall pada server memblokir port `3500`. | Izinkan port `3500` pada firewall (contoh UFW: `sudo ufw allow 3500/tcp`). |
