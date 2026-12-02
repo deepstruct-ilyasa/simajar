@@ -1,5 +1,11 @@
 <%- include('partials/header', { pageTitle: 'Master Perangkat Jaringan' }) %>
 
+<%
+  // Ambil daftar cabang yang dapat diakses dari res.locals.navBranches (branchContext.js)
+  const branchList = Array.isArray(navBranches) ? navBranches : [];
+  const showBranchCol = branchList.length > 1;
+%>
+
 <main class="p-4 sm:p-6 flex-1 w-full space-y-5">
 
   <!-- Bar Atas: Info Ringkas & Tombol Buka Modal Tambah -->
@@ -16,7 +22,7 @@
     <% } %>
   </div>
 
-  <!-- Tabel Daftar Perangkat (Responsive + Search + Pagination) -->
+  <!-- Tabel Daftar Perangkat (Responsive Card Mobile + Freeze Column Desktop + Search + Pagination) -->
   <div class="bg-slate-800 border border-slate-700 rounded-xl shadow-lg overflow-hidden">
     <% if (devices.length === 0) { %>
       <div class="text-center py-16 px-4 text-slate-400 text-sm">
@@ -33,7 +39,7 @@
         <div class="relative flex-1 sm:flex-initial sm:w-72">
           <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
           <input type="text" id="device-search-input"
-            placeholder="Cari hostname, kode aset, cabang, IP, brand..."
+            placeholder="Cari hostname, kode aset<%= showBranchCol ? ', cabang' : '' %>, IP, brand..."
             oninput="handleSearchChange()"
             class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-lg pl-9 pr-8 py-2 text-xs text-slate-800 dark:text-white placeholder-slate-400 focus:outline-none focus:border-emerald-500 dark:focus:border-emerald-400 transition shadow-2xs">
           <button type="button" id="clear-search-btn" onclick="clearDeviceSearch()"
@@ -54,12 +60,113 @@
         </div>
       </div>
 
-      <div class="overflow-x-auto">
+      <!-- =========================================================
+           1. TAMPILAN CARD MOBILE (< 768px)
+           ========================================================= -->
+      <div id="devices-mobile-cards" class="block md:hidden divide-y divide-slate-700/70">
+        <% devices.forEach(dev => { %>
+          <div class="device-card-item p-4 space-y-3 bg-slate-800 hover:bg-slate-700/20 transition">
+            <!-- Header Card: Hostname, Kode Aset & Badge Cabang (hanya jika > 1 cabang) -->
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <a href="/devices/<%= dev.id %>/visual" class="font-bold text-sm text-emerald-400 hover:underline block truncate">
+                  <%= dev.hostname %>
+                </a>
+                <div class="flex items-center gap-2 mt-0.5 flex-wrap">
+                  <% if (dev.asset_code) { %>
+                    <a href="/assets/<%= dev.asset_id %>" class="text-[11px] font-mono text-sky-600 font-bold dark:text-sky-400 hover:underline">
+                      <%= dev.asset_code %>
+                    </a>
+                  <% } %>
+                </div>
+              </div>
+              <% if (showBranchCol) { %>
+                <span class="px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-[11px] font-semibold text-emerald-400 shrink-0">
+                  <%= dev.branch_code %>
+                </span>
+              <% } %>
+            </div>
+
+            <!-- Box Info Perangkat, Lokasi, IP & MAC -->
+            <div class="bg-slate-900/60 border border-slate-700/70 rounded-lg p-2.5 space-y-1.5 text-xs">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-semibold text-white truncate">
+                  <%= dev.display_brand || dev.brand || '-' %> <%= dev.display_model || dev.model || '' %>
+                </span>
+                <% if (dev.is_switch === 1) { %>
+                  <span class="text-[11px] text-slate-300 shrink-0">
+                    <%= dev.switch_management %>
+                    <% if (dev.is_poe === 1) { %>
+                      <span class="ml-1 bg-amber-500/15 text-amber-500 dark:text-amber-300 border border-amber-500/30 px-1 py-0.2 rounded text-[10px]">&#9889;PoE</span>
+                    <% } %>
+                  </span>
+                <% } %>
+              </div>
+
+              <div class="grid grid-cols-2 gap-1.5 text-[11px] text-slate-400 pt-0.5">
+                <div class="truncate">
+                  MAC: <span class="text-slate-300"><%= dev.mac_address || '-' %></span>
+                </div>
+                <div class="truncate text-right font-mono">
+                  IP: <strong class="text-slate-200"><%= dev.ip_address || 'No IP' %></strong>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-1.5 text-[11px] text-slate-400 pt-0.5">
+                <div class="truncate">
+                  Lokasi: <strong class="text-slate-200 font-medium"><%= dev.room_location || '-' %></strong>
+                </div>
+                <div class="truncate text-right font-mono">
+                  <span class="text-[11px] text-slate-400"><%= dev.type_name %></span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Tombol Aksi Mobile -->
+            <div class="flex items-center justify-end gap-1.5 pt-0.5">
+              <a href="/devices/<%= dev.id %>/visual"
+                title="Visual Faceplate & Port"
+                class="p-2 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border-2 border-emerald-500/30 transition">
+                <i data-lucide="network" class="w-4 h-4"></i>
+              </a>
+
+              <% if (can('device.write')) { %>
+                <button type="button"
+                  title="Edit Visual & Port"
+                  data-device="<%= JSON.stringify(dev) %>"
+                  onclick="openEditDeviceModal(this)"
+                  class="p-2 rounded-lg bg-sky-500/10 hover:bg-sky-500/20 font-bold text-sky-600 dark:text-sky-400 border-2 border-sky-500/30 transition cursor-pointer">
+                  <i data-lucide="square-pen" class="w-4 h-4"></i>
+                </button>
+
+                <button type="button"
+                  title="Bongkar dari Jaringan"
+                  data-device-id="<%= dev.id %>"
+                  data-hostname="<%= dev.hostname %>"
+                  onclick="confirmDeleteDevice(this)"
+                  class="p-2 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border-2 border-rose-500/30 transition cursor-pointer">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+              <% } %>
+            </div>
+          </div>
+        <% }) %>
+      </div>
+
+      <!-- =========================================================
+           2. TAMPILAN TABEL DESKTOP DENGAN FREEZE KOLOM (>= 768px)
+           ========================================================= -->
+      <div class="hidden md:block overflow-x-auto relative">
         <table class="w-full text-left border-collapse text-sm whitespace-nowrap">
           <thead>
-            <tr class="bg-slate-900/60 border-b border-slate-700 text-slate-400 text-xs uppercase">
-              <th class="py-3 px-4">Hostname & Kode Aset</th>
-              <th class="py-3 px-4">Cabang</th>
+            <tr class="bg-slate-900 border-b border-slate-700 text-slate-400 text-xs uppercase">
+              <!-- Freeze Kolom Kiri: Hostname & Kode Aset -->
+              <th class="sticky left-0 z-20 bg-slate-900 py-3 px-4 border-r border-slate-700 shadow-[4px_0_8px_-2px_rgba(0,0,0,0.35)]">
+                Hostname & Kode Aset
+              </th>
+              <% if (showBranchCol) { %>
+                <th class="py-3 px-4">Cabang</th>
+              <% } %>
               <th class="py-3 px-4">Lokasi</th>
               <th class="py-3 px-4">Jenis</th>
               <th class="py-3 px-4">Spesifikasi</th>
@@ -67,28 +174,33 @@
               <th class="py-3 px-4">Model</th>
               <th class="py-3 px-4">IP Address</th>
               <th class="py-3 px-4">MAC Address</th>
-              <th class="py-3 px-4 text-center">Konfigurasi Port</th>
-              <th class="py-3 px-4 text-center">Aksi</th>
+              <!-- Freeze Kolom Kanan: Aksi -->
+              <th class="sticky right-0 z-20 bg-slate-900 py-3 px-4 text-center border-l border-slate-700 shadow-[-4px_0_8px_-2px_rgba(0,0,0,0.35)]">
+                Aksi
+              </th>
             </tr>
           </thead>
           <tbody id="devices-table-body" class="divide-y divide-slate-700/60">
             <% devices.forEach(dev => { %>
-              <tr class="device-row hover:bg-slate-700/30 transition">
-                <td class="py-3.5 px-4">
+              <tr class="device-row group bg-slate-800 hover:bg-slate-700/40 transition">
+                <!-- Freeze Cell Kiri -->
+                <td class="sticky left-0 z-10 bg-slate-800 group-hover:bg-slate-700 py-3.5 px-4 border-r border-slate-700/80 shadow-[4px_0_8px_-2px_rgba(0,0,0,0.25)] transition">
                   <div class="text-slate-200 font-medium">
                     <a href="/devices/<%= dev.id %>/visual" class="text-emerald-400 hover:underline">
                       <%= dev.hostname %>
                     </a>
                   </div>
                   <% if (dev.asset_code) { %>
-                    <a href="/assets/<%= dev.asset_id %>" class="inline-block mt-0.5 text-[10px] font-mono text-sky-500 hover:underline">
+                    <a href="/assets/<%= dev.asset_id %>" class="inline-block mt-0.5 text-[11px] font-mono font-bold text-sky-700 dark:text-sky-500 hover:underline">
                       <%= dev.asset_code %>
                     </a>
                   <% } %>
                 </td>
-                <td class="py-3.5 px-4">
-                  <div class="text-slate-200 font-medium"><%= dev.branch_code %></div>
-                </td>
+                <% if (showBranchCol) { %>
+                  <td class="py-3.5 px-4">
+                    <div class="text-slate-200 font-medium"><%= dev.branch_code %></div>
+                  </td>
+                <% } %>
                 <td class="py-3.5 px-4">
                   <div class="text-slate-200 font-medium"><%= dev.room_location || '-' %></div>
                 </td>
@@ -100,7 +212,7 @@
                     <div class="text-slate-200 font-medium">
                       <%= dev.switch_management %>
                       <% if (dev.is_poe === 1) { %>
-                        <span class="ml-1 bg-amber-500/15 dark:text-amber-300 border border-amber-500/30 px-1 py-0.2 rounded text-xs">&#9889;PoE</span>
+                        <span class="ml-1 bg-amber-500/15 text-amber-500 dark:text-amber-300 border border-amber-500/30 px-1 py-0.2 rounded text-xs">&#9889;PoE</span>
                       <% } %>
                     </div>
                   <% } else { %>
@@ -119,40 +231,12 @@
                 <td class="py-3.5 px-4 font-mono">
                   <div class="text-slate-200 font-medium"><%= dev.mac_address || '-' %></div>
                 </td>
-                <td class="py-3.5 px-4 text-center">
-                  <div class="inline-flex flex-wrap items-center justify-center gap-1.5 font-medium">
-                    <% if (dev.rj45_count > 0) { %>
-                      <span class="bg-slate-100 text-slate-700 border border-slate-300 dark:bg-slate-700/80 dark:text-slate-200 dark:border-slate-600 px-2 py-0.5 rounded text-[11px]">
-                        <%= dev.rj45_count %> RJ45 (<%= dev.rj45_capacity || '1G' %>)
-                      </span>
-                    <% } %>
-                    <% if (dev.sfp_count > 0) { %>
-                      <span class="bg-sky-100 text-sky-800 border border-sky-200 dark:bg-sky-500/15 dark:text-sky-300 dark:border-sky-500/30 px-2 py-0.5 rounded text-[11px]">
-                        <%= dev.sfp_count %> SFP (<%= dev.sfp_capacity || '1G' %>)
-                      </span>
-                    <% } %>
-                    <% if (dev.sfp_plus_count > 0) { %>
-                      <span class="bg-indigo-100 text-indigo-800 border border-indigo-200 dark:bg-indigo-500/15 dark:text-indigo-300 dark:border-indigo-500/30 px-2 py-0.5 rounded text-[11px]">
-                        <%= dev.sfp_plus_count %> SFP+ (<%= dev.sfp_plus_capacity || '10G' %>)
-                      </span>
-                    <% } %>
-                    <% if (dev.qsfp_plus_count > 0) { %>
-                      <span class="bg-purple-100 text-purple-800 border border-purple-200 dark:bg-purple-500/15 dark:text-purple-300 dark:border-purple-500/30 px-2 py-0.5 rounded text-[11px]">
-                        <%= dev.qsfp_plus_count %> QSFP+ (<%= dev.qsfp_plus_capacity || '40G' %>)
-                      </span>
-                    <% } %>
-                    <% if (dev.qsfp28_count > 0) { %>
-                      <span class="bg-amber-100 text-amber-800 border border-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30 px-2 py-0.5 rounded text-[11px]">
-                        <%= dev.qsfp28_count %> QSFP28 (<%= dev.qsfp28_capacity || '100G' %>)
-                      </span>
-                    <% } %>
-                  </div>
-                </td>
-                <td class="py-3.5 px-4 text-right">
+                <!-- Freeze Cell Kanan -->
+                <td class="sticky right-0 z-10 bg-slate-800 group-hover:bg-slate-700 py-3.5 px-4 text-right border-l border-slate-700/80 shadow-[-4px_0_8px_-2px_rgba(0,0,0,0.25)] transition">
                   <div class="inline-flex items-center justify-end gap-1.5">
                     <a href="/devices/<%= dev.id %>/visual"
                       title="Visual Faceplate & Port"
-                      class="p-2 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border border-emerald-500/30 transition">
+                      class="p-2 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border-2 border-emerald-500/30 transition">
                       <i data-lucide="network" class="w-4 h-4"></i>
                     </a>
 
@@ -161,7 +245,7 @@
                         title="Edit Visual & Port"
                         data-device="<%= JSON.stringify(dev) %>"
                         onclick="openEditDeviceModal(this)"
-                        class="p-2 rounded-lg bg-sky-500/10 hover:bg-sky-500/20 text-sky-400 border border-sky-500/30 transition cursor-pointer">
+                        class="p-2 rounded-lg bg-sky-500/10 hover:bg-sky-500/20 font-bold text-sky-600 dark:text-sky-400 border-2 border-sky-500/50 dark:border-sky-500/30 transition cursor-pointer">
                         <i data-lucide="square-pen" class="w-4 h-4"></i>
                       </button>
 
@@ -170,7 +254,7 @@
                         data-device-id="<%= dev.id %>"
                         data-hostname="<%= dev.hostname %>"
                         onclick="confirmDeleteDevice(this)"
-                        class="p-2 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 transition cursor-pointer">
+                        class="p-2 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border-2 border-rose-500/30 transition cursor-pointer">
                         <i data-lucide="trash-2" class="w-4 h-4"></i>
                       </button>
                     <% } %>
@@ -259,7 +343,7 @@
                 data-sn="<%= sa.serial_number || '-' %>"
                 data-ports-summary="<%= portSummaryText %>"
                 data-faceplate-info="<%= sa.model_faceplate_template %> (<%= sa.model_port_layout === '1_row' ? '1 Baris' : '2 Baris' %>)">
-                [<%= sa.asset_code %>] <%= sa.type_name %> - <%= sa.brand_name || '' %> <%= sa.model_name || '' %> (<%= sa.branch_code %> | SN: <%= sa.serial_number || '-' %>)
+                [<%= sa.asset_code %>] <%= sa.type_name %> - <%= sa.brand_name || '' %> <%= sa.model_name || '' %> (<%= showBranchCol ? sa.branch_code + ' | ' : '' %>SN: <%= sa.serial_number || '-' %>)
               </option>
             <% }) %>
           <% } %>
@@ -271,7 +355,7 @@
             <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 pointer-events-none"></i>
             <input type="text" id="add_asset_search_input"
               autocomplete="off"
-              placeholder="Ketik kode aset, jenis, merk/model, cabang, atau SN..."
+              placeholder="Ketik kode aset, jenis, merk/model<%= showBranchCol ? ', cabang' : '' %>, atau SN..."
               onfocus="openSpareAssetDropdown()"
               oninput="filterSpareAssetOptions(this.value)"
               class="w-full bg-slate-900 border border-slate-600 rounded-lg pl-8 pr-14 py-2 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-emerald-400 transition">
@@ -295,11 +379,13 @@
         </div>
 
         <!-- Ringkasan Spesifikasi Fisik Otomatis dari Master Assets -->
-        <div id="add_asset_spec_card" class="hidden bg-slate-900 dark:bg-slate-900 border border-slate-700 rounded-lg p-3 grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
-          <div>
-            <span class="text-[10px] text-slate-400 block uppercase">Cabang</span>
-            <span id="spec_branch" class="text-slate-200 font-semibold">-</span>
-          </div>
+        <div id="add_asset_spec_card" class="hidden bg-slate-900 dark:bg-slate-900 border border-slate-700 rounded-lg p-3 grid grid-cols-2 <%= showBranchCol ? 'sm:grid-cols-4' : 'sm:grid-cols-3' %> gap-2.5 text-xs">
+          <% if (showBranchCol) { %>
+            <div>
+              <span class="text-[10px] text-slate-400 block uppercase">Cabang</span>
+              <span id="spec_branch" class="text-slate-200 font-semibold">-</span>
+            </div>
+          <% } %>
           <div>
             <span class="text-[10px] text-slate-400 block uppercase">Jenis & Brand/Model</span>
             <span id="spec_device" class="text-slate-200 font-semibold">-</span>
@@ -384,11 +470,13 @@
           </a>
         </div>
 
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-          <div>
-            <span class="text-[10px] text-slate-400 block uppercase">Cabang</span>
-            <span id="edit_spec_branch" class="text-slate-200 font-semibold">-</span>
-          </div>
+        <div class="grid grid-cols-2 <%= showBranchCol ? 'sm:grid-cols-4' : 'sm:grid-cols-3' %> gap-2.5">
+          <% if (showBranchCol) { %>
+            <div>
+              <span class="text-[10px] text-slate-400 block uppercase">Cabang</span>
+              <span id="edit_spec_branch" class="text-slate-200 font-semibold">-</span>
+            </div>
+          <% } %>
           <div>
             <span class="text-[10px] text-slate-400 block uppercase">Jenis & Brand/Model</span>
             <span id="edit_spec_device" class="text-slate-200 font-semibold">-</span>
@@ -450,6 +538,8 @@
 
 <!-- Script Interaksi Modal, Konfirmasi Bongkar, Search & Pagination -->
 <script>
+  const SHOW_BRANCH_COL = <%= JSON.stringify(showBranchCol) %>;
+
   function escapeHtml(str) {
     return String(str || '')
       .replace(/&/g, '&amp;')
@@ -498,7 +588,7 @@
           item.code.toLowerCase().includes(q) ||
           item.typeName.toLowerCase().includes(q) ||
           item.brandModel.toLowerCase().includes(q) ||
-          item.branchLabel.toLowerCase().includes(q) ||
+          (SHOW_BRANCH_COL && item.branchLabel.toLowerCase().includes(q)) ||
           item.sn.toLowerCase().includes(q) ||
           item.mac.toLowerCase().includes(q)
         )
@@ -522,13 +612,17 @@
 
     listContainer.innerHTML = filtered.map(item => {
       const isSelected = item.value === selectedVal;
+      const branchBadgeHtml = SHOW_BRANCH_COL
+        ? `<span class="text-[11px] px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-300">${escapeHtml(item.branchLabel)}</span>`
+        : '';
+
       return `
         <button type="button"
           onclick="selectSpareAsset('${escapeHtml(item.value)}')"
           class="w-full text-left px-3.5 py-2.5 text-xs transition cursor-pointer flex flex-col gap-0.5 ${isSelected ? 'bg-emerald-500/20 text-emerald-300' : 'text-slate-200 hover:bg-slate-800'}">
           <div class="flex items-center justify-between gap-2">
             <span class="font-mono font-bold text-sky-400">[${escapeHtml(item.code)}]</span>
-            <span class="text-[11px] px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-300">${escapeHtml(item.branchLabel)}</span>
+            ${branchBadgeHtml}
           </div>
           <div class="font-semibold text-white">
             ${escapeHtml(item.typeName)} - ${escapeHtml(item.brandModel)}
@@ -652,7 +746,8 @@
     specCard.classList.remove('hidden');
     portPreview.classList.remove('hidden');
 
-    document.getElementById('spec_branch').textContent = opt.getAttribute('data-branch-label') || '-';
+    const specBranchEl = document.getElementById('spec_branch');
+    if (specBranchEl) specBranchEl.textContent = opt.getAttribute('data-branch-label') || '-';
     document.getElementById('spec_device').textContent = `${opt.getAttribute('data-type-name')} (${opt.getAttribute('data-brand-model')})`;
     document.getElementById('spec_sn').textContent = opt.getAttribute('data-sn') || '-';
     document.getElementById('spec_mac').textContent = opt.getAttribute('data-mac') || '-';
@@ -678,7 +773,8 @@
     document.getElementById('edit_asset_code_label').textContent = dev.asset_code || '(Belum tertaut)';
     document.getElementById('edit_asset_detail_link').href = dev.asset_id ? `/assets/${dev.asset_id}` : '/assets';
 
-    document.getElementById('edit_spec_branch').textContent = dev.branch_code || '-';
+    const editSpecBranchEl = document.getElementById('edit_spec_branch');
+    if (editSpecBranchEl) editSpecBranchEl.textContent = dev.branch_code || '-';
     document.getElementById('edit_spec_device').textContent = `${dev.type_name} (${[dev.display_brand || dev.brand, dev.display_model || dev.model].filter(Boolean).join(' ') || '-'})`;
     document.getElementById('edit_spec_sn').textContent = dev.serial_number || '-';
     document.getElementById('edit_spec_mac').textContent = dev.mac_address || '-';
@@ -733,26 +829,30 @@
   let perPage = 8;
   let searchQuery = '';
 
-  function getFilteredRows() {
-    const allRows = Array.from(document.querySelectorAll('.device-row'));
-    if (!searchQuery) return allRows;
-    return allRows.filter(row => row.textContent.toLowerCase().includes(searchQuery));
-  }
-
   function renderDeviceTable() {
     const tbody = document.getElementById('devices-table-body');
     if (!tbody) return;
 
     const allRows = Array.from(document.querySelectorAll('.device-row'));
-    const filteredRows = getFilteredRows();
-    const totalFiltered = filteredRows.length;
+    const allCards = Array.from(document.querySelectorAll('.device-card-item'));
+    const filteredIndices = [];
+
+    allRows.forEach((row, idx) => {
+      const match = !searchQuery || row.textContent.toLowerCase().includes(searchQuery);
+      if (match) {
+        filteredIndices.push(idx);
+      } else {
+        row.classList.add('hidden');
+        if (allCards[idx]) allCards[idx].classList.add('hidden');
+      }
+    });
+
+    const totalFiltered = filteredIndices.length;
 
     const noResultBox = document.getElementById('no-search-results');
     const paginationFooter = document.getElementById('pagination-footer');
     const paginationInfo = document.getElementById('pagination-info');
     const paginationControls = document.getElementById('pagination-controls');
-
-    allRows.forEach(row => row.classList.add('hidden'));
 
     if (totalFiltered === 0) {
       noResultBox.classList.remove('hidden');
@@ -771,9 +871,11 @@
     const startIndex = perPage === 'all' ? 0 : (currentPage - 1) * perPage;
     const endIndex = perPage === 'all' ? totalFiltered : Math.min(startIndex + perPage, totalFiltered);
 
-    for (let i = startIndex; i < endIndex; i++) {
-      filteredRows[i].classList.remove('hidden');
-    }
+    filteredIndices.forEach((origIdx, pos) => {
+      const show = pos >= startIndex && pos < endIndex;
+      allRows[origIdx].classList.toggle('hidden', !show);
+      if (allCards[origIdx]) allCards[origIdx].classList.toggle('hidden', !show);
+    });
 
     paginationInfo.innerHTML = `Menampilkan <span class="text-slate-900 dark:text-white font-semibold">${startIndex + 1}</span> - <span class="text-slate-900 dark:text-white font-semibold">${endIndex}</span> dari <span class="text-slate-900 dark:text-white font-semibold">${totalFiltered}</span> perangkat`;
 

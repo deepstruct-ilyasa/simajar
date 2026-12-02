@@ -118,12 +118,12 @@
                   <button type="button" title="Edit Model"
                     data-model="<%= JSON.stringify(m) %>"
                     onclick="openEditModelModal(this)"
-                    class="p-2 rounded-lg bg-sky-500/10 hover:bg-sky-500/20 text-sky-400 border border-sky-500/30 transition cursor-pointer">
+                    class="p-2 rounded-lg bg-sky-500/10 hover:bg-sky-500/20 font-bold text-sky-600 dark:text-sky-400 border-2 border-sky-500/30 transition cursor-pointer">
                     <i data-lucide="square-pen" class="w-4 h-4"></i>
                   </button>
                   <button type="button" title="Hapus Model"
                     onclick="openDeleteModelModal('<%= m.id %>', '<%= m.brand_name %> - <%= m.model_name %>')"
-                    class="p-2 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 transition cursor-pointer">
+                    class="p-2 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 font-bold text-rose-400 border-2 border-rose-500/30 transition cursor-pointer">
                     <i data-lucide="trash-2" class="w-4 h-4"></i>
                   </button>
                 </td>

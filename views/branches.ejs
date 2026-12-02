@@ -54,12 +54,12 @@
                 <td class="py-3.5 px-4 text-center space-x-2">
                   <button type="button" title="Edit"
                     onclick="openEditBranchModal('<%= b.id %>', '<%= b.branch_code %>', '<%= b.branch_name %>', `<%= (b.address || '').replace(/`/g, '\\`') %>`)"
-                    class="p-2 rounded-lg bg-sky-500/10 hover:bg-sky-500/20 text-sky-400 border border-sky-500/30 transition cursor-pointer">
+                    class="p-2 rounded-lg bg-sky-500/10 hover:bg-sky-500/20 font-bold text-sky-600 dark:text-sky-400 border-2 border-sky-500/30 transition cursor-pointer">
                     <i data-lucide="square-pen" class="w-4 h-4"></i>
                   </button>
                   <button type="button" title="Hapus"
                     onclick="openDeleteBranchModal('<%= b.id %>', '<%= b.branch_name %>', '<%= b.device_count %>')"
-                    class="p-2 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 transition cursor-pointer">
+                    class="p-2 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 font-bold text-rose-400 border-2 border-rose-500/30 transition cursor-pointer">
                     <i data-lucide="trash-2" class="w-4 h-4"></i>
                   </button>
                 </td>
@@ -82,7 +82,7 @@
     <div onclick="closeModal('modal-add-branch')" class="fixed inset-0 bg-slate-950/75 backdrop-blur-sm"></div>
     <div class="relative bg-slate-800 border border-slate-700 rounded-2xl w-full max-w-md shadow-2xl z-10 overflow-hidden">
       <div class="px-6 py-4 border-b border-slate-700 flex items-center justify-between">
-        <h3 class="text-base font-semibold text-emerald-400">Tambah Cabang Rumah Sakit</h3>
+        <h3 class="text-base font-semibold text-emerald-400">Tambah Cabang</h3>
         <button type="button" onclick="closeModal('modal-add-branch')" class="text-slate-400 hover:text-white">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>

@@ -35,7 +35,100 @@
       </div>
     </div>
 
-    <div class="overflow-x-auto">
+    <!-- =========================================================
+         1. TAMPILAN CARD MOBILE (< 768px)
+         ========================================================= -->
+    <div id="dt-mobile-cards" class="block md:hidden divide-y divide-slate-700/70">
+      <% if (deviceTypes.length === 0) { %>
+        <div class="py-10 text-center text-xs text-slate-400">Belum ada data jenis perangkat.</div>
+      <% } %>
+
+      <% deviceTypes.forEach((dt, index) => { %>
+        <% const accentColor = dt.topology_accent_color || '#64748b'; %>
+        <div class="dt-card-item p-4 space-y-3 bg-slate-800 hover:bg-slate-700/20 transition" data-group-id="<%= dt.id %>">
+          <!-- Header Card: Icon + Nama Jenis Perangkat + Badge Total -->
+          <div class="flex items-start justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-11 h-11 rounded-xl bg-slate-900 flex items-center justify-center p-1.5 shadow-inner shrink-0"
+                style="border: 2px solid <%= accentColor %>;">
+                <svg viewBox="0 0 64 64" class="w-full h-full">
+                  <% if (dt.topology_icon_svg && dt.topology_icon_svg.trim()) { %>
+                    <%- dt.topology_icon_svg %>
+                  <% } else { %>
+                    <rect x="7" y="12" width="50" height="40" rx="9" fill="#334155" stroke="#94a3b8" stroke-width="3"/>
+                    <circle cx="18" cy="24" r="3" fill="#34d399"/>
+                    <rect x="15" y="34" width="34" height="8" rx="2" fill="#0f172a"/>
+                  <% } %>
+                </svg>
+              </div>
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <span class="dt-card-no text-xs font-mono text-slate-400">#<%= index + 1 %></span>
+                  <h3 class="font-semibold text-sm text-white truncate"><%= dt.type_name %></h3>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5 mt-1">
+                  <span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-900 text-slate-300 border border-slate-700">
+                    Total: <%= dt.device_count || 0 %> Unit
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Distribusi Unit Per Cabang -->
+          <div class="bg-slate-900/60 border border-slate-700/70 rounded-lg p-2.5 space-y-1.5 text-xs">
+            <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Distribusi Per Cabang</div>
+            <% if (!dt.branches || dt.branches.length === 0) { %>
+              <div class="text-[11px] text-slate-500">Belum ada unit terdaftar di cabang manapun.</div>
+            <% } else { %>
+              <div class="divide-y divide-slate-800">
+                <% dt.branches.forEach(br => { %>
+                  <div class="py-1.5 first:pt-0.5 last:pb-0.5 flex items-center justify-between gap-2">
+                    <div class="min-w-0 truncate">
+                      <span class="font-semibold text-emerald-400"><%= br.branch_code %></span>
+                      <span class="text-slate-400 text-[11px] ml-1">(<%= br.branch_name %>)</span>
+                    </div>
+                    <span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-800 text-slate-200 border border-slate-700 shrink-0">
+                      <%= br.unit_count %> Unit
+                    </span>
+                  </div>
+                <% }) %>
+              </div>
+            <% } %>
+          </div>
+
+          <!-- Tombol Aksi Mobile -->
+          <% if (can('device_type.write')) { %>
+            <div class="flex items-center justify-end gap-1.5 pt-0.5">
+              <button type="button" title="Edit Jenis Perangkat"
+                data-id="<%= dt.id %>"
+                data-name="<%= dt.type_name %>"
+                data-is-switch="<%= dt.is_switch %>"
+                data-accent="<%= accentColor %>"
+                data-svg="<%= dt.topology_icon_svg || '' %>"
+                onclick="openEditTypeModalFromBtn(this)"
+                class="p-2 rounded-lg bg-sky-500/10 hover:bg-sky-500/20 font-bold text-sky-600 dark:text-sky-400 border-2 border-sky-500/30 transition cursor-pointer">
+                <i data-lucide="square-pen" class="w-4 h-4"></i>
+              </button>
+              <button type="button" title="Hapus Jenis Perangkat"
+                onclick="openDeleteTypeModal('<%= dt.id %>', '<%= dt.type_name %>')"
+                class="p-2 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 font-bold text-rose-400 border-2 border-rose-500/30 transition cursor-pointer">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </div>
+          <% } %>
+        </div>
+      <% }) %>
+
+      <div id="dt-mobile-no-result" class="hidden py-10 text-center text-xs text-slate-400">
+        Tidak ada jenis perangkat yang cocok dengan pencarian.
+      </div>
+    </div>
+
+    <!-- =========================================================
+         2. TAMPILAN TABEL DESKTOP (>= 768px - TETAP SAMA)
+         ========================================================= -->
+    <div class="hidden md:block overflow-x-auto">
       <table class="w-full text-left border-collapse text-sm whitespace-nowrap">
         <thead>
           <tr class="bg-slate-900/60 border-b border-slate-700 text-slate-400 text-xs uppercase">
@@ -100,12 +193,12 @@
                       data-accent="<%= accentColor %>"
                       data-svg="<%= dt.topology_icon_svg || '' %>"
                       onclick="openEditTypeModalFromBtn(this)"
-                      class="p-2 rounded-lg bg-sky-500/10 hover:bg-sky-500/20 text-sky-400 border border-sky-500/30 transition cursor-pointer">
+                      class="p-2 rounded-lg bg-sky-500/10 hover:bg-sky-500/20 font-bold text-sky-600 dark:text-sky-400 border-2 border-sky-500/30 transition cursor-pointer">
                       <i data-lucide="square-pen" class="w-4 h-4"></i>
                     </button>
                     <button type="button" title="Hapus Jenis Perangkat"
                       onclick="openDeleteTypeModal('<%= dt.id %>', '<%= dt.type_name %>')"
-                      class="p-2 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 transition cursor-pointer">
+                      class="p-2 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 font-bold text-rose-400 border-2 border-rose-500/30 transition cursor-pointer">
                       <i data-lucide="trash-2" class="w-4 h-4"></i>
                     </button>
                   </td>
@@ -121,11 +214,6 @@
                     <td rowspan="<%= dt.rowspan %>" class="py-3.5 px-4 font-semibold text-white align-top border-r border-slate-700/40">
                       <div><%= dt.type_name %></div>
                       <div class="text-[11px] font-normal text-slate-400 mt-0.5">Total: <%= dt.device_count %> Unit</div>
-                      <% if (Number(dt.is_switch) === 1) { %>
-                        <span class="inline-block mt-1 px-2 py-0.5 rounded text-[10px] font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-                          Kategori Switch
-                        </span>
-                      <% } %>
                     </td>
                     <td rowspan="<%= dt.rowspan %>" class="py-3.5 px-4 text-center align-top border-r border-slate-700/40">
                       <div class="inline-flex flex-col items-center gap-1">
@@ -165,12 +253,12 @@
                         data-accent="<%= accentColor %>"
                         data-svg="<%= dt.topology_icon_svg || '' %>"
                         onclick="openEditTypeModalFromBtn(this)"
-                        class="p-2 rounded-lg bg-sky-500/10 hover:bg-sky-500/20 text-sky-400 border border-sky-500/30 transition cursor-pointer">
+                        class="p-2 rounded-lg bg-sky-500/10 hover:bg-sky-500/20 font-bold text-sky-600 dark:text-sky-400 border-2 border-sky-500/30 transition cursor-pointer">
                         <i data-lucide="square-pen" class="w-4 h-4"></i>
                       </button>
                       <button type="button" title="Hapus Jenis Perangkat"
                         onclick="openDeleteTypeModal('<%= dt.id %>', '<%= dt.type_name %>')"
-                        class="p-2 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 transition cursor-pointer">
+                        class="p-2 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 font-bold text-rose-400 border-2 border-rose-500/30 transition cursor-pointer">
                         <i data-lucide="trash-2" class="w-4 h-4"></i>
                       </button>
                     </td>
@@ -247,7 +335,6 @@
       <div class="space-y-2">
         <div class="flex items-center justify-between">
           <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Pilih Preset Ikon Topologi</label>
-          <span class="text-[11px] text-slate-500 dark:text-slate-400">Klik preset untuk mengisi otomatis</span>
         </div>
         <div id="add_preset_grid" class="grid grid-cols-5 sm:grid-cols-10 gap-2"></div>
       </div>
@@ -654,13 +741,20 @@
 
   function renderDtTable() {
     const allRows = Array.from(document.querySelectorAll('#dt-table-body .dt-row'));
+    const allCards = Array.from(document.querySelectorAll('#dt-mobile-cards .dt-card-item'));
     const noResultRow = document.getElementById('dt-no-result');
+    const noResultMobile = document.getElementById('dt-mobile-no-result');
     const footer = document.getElementById('dt-pagination-footer');
 
-    if (allRows.length === 0) {
+    if (allRows.length === 0 && allCards.length === 0) {
       if (footer) footer.classList.add('hidden');
       return;
     }
+
+    const cardMap = new Map();
+    allCards.forEach(card => {
+      cardMap.set(card.getAttribute('data-group-id'), card);
+    });
 
     const groupMap = new Map();
     allRows.forEach(row => {
@@ -672,12 +766,14 @@
     const query = (dtState.search || '').trim().toLowerCase();
     const matchedGroups = [];
 
-    groupMap.forEach(rows => {
+    groupMap.forEach((rows, gid) => {
       const combinedText = rows.map(r => r.textContent).join(' ').toLowerCase();
+      const card = cardMap.get(gid);
       if (!query || combinedText.includes(query)) {
-        matchedGroups.push(rows);
+        matchedGroups.push({ gid, rows, card });
       } else {
         rows.forEach(r => r.classList.add('hidden'));
+        if (card) card.classList.add('hidden');
       }
     });
 
@@ -691,17 +787,26 @@
     const startIdx = (dtState.page - 1) * dtState.perPage;
     const endIdx = startIdx + dtState.perPage;
 
-    matchedGroups.forEach((rows, idx) => {
+    matchedGroups.forEach(({ rows, card }, idx) => {
       const isVisible = idx >= startIdx && idx < endIdx;
       rows.forEach(r => r.classList.toggle('hidden', !isVisible));
+      if (card) card.classList.toggle('hidden', !isVisible);
       if (isVisible) {
         const noCell = rows[0].querySelector('.dt-no-cell');
         if (noCell) noCell.textContent = idx + 1;
+        const cardNo = card ? card.querySelector('.dt-card-no') : null;
+        if (cardNo) cardNo.textContent = `#${idx + 1}`;
       }
     });
 
     if (noResultRow) {
       noResultRow.classList.toggle('hidden', totalItems > 0);
+    }
+    if (noResultMobile) {
+      noResultMobile.classList.toggle('hidden', totalItems > 0);
+    }
+    if (footer) {
+      footer.classList.toggle('hidden', totalItems === 0);
     }
 
     renderPaginationControls({

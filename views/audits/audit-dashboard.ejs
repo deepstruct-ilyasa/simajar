@@ -68,7 +68,7 @@
 
         <!-- 2. Dropdown Mode Rekapitulasi -->
         <select name="mode" onchange="submitAuditDashboardFilter()"
-          class="w-full sm:w-auto bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 font-semibold dark:focus:outline-none dark:focus:border-emerald-400 cursor-pointer disabled:opacity-60 disabled:cursor-wait">
+          class="w-full sm:w-auto bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 dark:focus:outline-none dark:focus:border-emerald-400 cursor-pointer disabled:opacity-60 disabled:cursor-wait">
           <option value="year" <%= filterMode === 'year' ? 'selected' : '' %>>Per Tahun</option>
           <option value="month" <%= filterMode === 'month' ? 'selected' : '' %>>Per Bulan</option>
           <option value="session" <%= filterMode === 'session' ? 'selected' : '' %>>Per Sesi</option>
