@@ -9,7 +9,7 @@
       <p class="text-xs text-slate-400">Pasang aset dari Master Assets ke topologi jaringan, atur visual faceplate, dan kelola koneksi antar port.</p>
     </div>
     <% if (can('device.write')) { %>
-      <button onclick="openModal('modal-add-device')" title="Pasang Perangkat dari Aset"
+      <button type="button" onclick="openAddDeviceModal()" title="Pasang Perangkat dari Aset"
         class="inline-flex items-center justify-center gap-2 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-semibold text-sm px-4 py-2.5 rounded-lg transition shadow-sm cursor-pointer">
         <i data-lucide="plus" class="w-5 h-5"></i>
       </button>
@@ -22,7 +22,7 @@
       <div class="text-center py-16 px-4 text-slate-400 text-sm">
         <p class="mb-3">Belum ada data perangkat yang terpasang di jaringan.</p>
         <% if (can('device.write')) { %>
-          <button onclick="openModal('modal-add-device')" class="text-emerald-400 hover:underline font-medium cursor-pointer">
+          <button type="button" onclick="openAddDeviceModal()" class="text-emerald-400 hover:underline font-medium cursor-pointer">
             + Pasang perangkat pertama dari stok Master Assets
           </button>
         <% } %>
@@ -35,7 +35,7 @@
           <input type="text" id="device-search-input"
             placeholder="Cari hostname, kode aset, cabang, IP, brand..."
             oninput="handleSearchChange()"
-            class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-lg pl-9 pr-8 py-2 text-xs text-slate-800 dark:text-white placeholder-slate-400 dark:focus:outline-none dark:focus:border-emerald-500 dark:dark:focus:border-emerald-400 transition shadow-2xs">
+            class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-lg pl-9 pr-8 py-2 text-xs text-slate-800 dark:text-white placeholder-slate-400 focus:outline-none focus:border-emerald-500 dark:focus:border-emerald-400 transition shadow-2xs">
           <button type="button" id="clear-search-btn" onclick="clearDeviceSearch()"
             title="Hapus pencarian"
             class="hidden text-slate-400 hover:text-slate-700 dark:hover:text-white absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer">
@@ -45,7 +45,7 @@
         <div class="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-400 shrink-0">
           <select id="devices-per-page" onchange="handlePerPageChange()"
             aria-label="Jumlah data per halaman"
-            class="bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-lg px-0.5 py-2 text-slate-800 dark:text-white font-medium dark:focus:outline-none dark:focus:border-emerald-500 dark:dark:focus:border-emerald-400 cursor-pointer shadow-2xs">
+            class="bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-lg px-2 py-2 text-slate-800 dark:text-white font-medium focus:outline-none focus:border-emerald-500 dark:focus:border-emerald-400 cursor-pointer shadow-2xs">
             <option value="8" selected>8</option>
             <option value="25">25</option>
             <option value="50">50</option>
@@ -167,7 +167,9 @@
 
                       <button type="button"
                         title="Bongkar dari Jaringan"
-                        onclick="confirmDeleteDevice('<%= dev.id %>', '<%= dev.hostname %>')"
+                        data-device-id="<%= dev.id %>"
+                        data-hostname="<%= dev.hostname %>"
+                        onclick="confirmDeleteDevice(this)"
                         class="p-2 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 transition cursor-pointer">
                         <i data-lucide="trash-2" class="w-4 h-4"></i>
                       </button>
@@ -218,7 +220,7 @@
       </button>
     </div>
 
-    <form action="/devices" method="POST" data-simajar-loading class="p-6 overflow-y-auto space-y-4 text-sm">
+    <form id="add-device-form" action="/devices" method="POST" data-simajar-loading class="p-6 overflow-y-auto space-y-4 text-sm">
       <!-- Pilih Unit dari Stok Master Assets (Spare) -->
       <div class="bg-emerald-500/10 border border-emerald-500/30 rounded-xl p-3.5 space-y-2.5">
         <div class="flex items-center justify-between">
@@ -272,7 +274,7 @@
               placeholder="Ketik kode aset, jenis, merk/model, cabang, atau SN..."
               onfocus="openSpareAssetDropdown()"
               oninput="filterSpareAssetOptions(this.value)"
-              class="w-full bg-slate-900 border border-slate-600 rounded-lg pl-8 pr-14 py-2 text-xs text-white placeholder-slate-400 dark:focus:outline-none dark:focus:border-emerald-400 transition">
+              class="w-full bg-slate-900 border border-slate-600 rounded-lg pl-8 pr-14 py-2 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-emerald-400 transition">
 
             <button type="button" id="clear-spare-asset-btn" onclick="clearSelectedSpareAsset()"
               title="Hapus pilihan aset"
@@ -317,15 +319,15 @@
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div>
           <label class="block text-slate-300 text-xs mb-1">Nama / Hostname *</label>
-          <input type="text" name="hostname" placeholder="RSB-IGD-SW-01" required class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white text-xs dark:focus:outline-none dark:focus:border-emerald-400">
+          <input type="text" name="hostname" placeholder="RSB-IGD-SW-01" required class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-emerald-400">
         </div>
         <div>
           <label class="block text-slate-300 text-xs mb-1">Lokasi Ruangan</label>
-          <input type="text" name="room_location" placeholder="Ruang Server Lt.2" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white text-xs dark:focus:outline-none dark:focus:border-emerald-400">
+          <input type="text" name="room_location" placeholder="Ruang Server Lt.2" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-emerald-400">
         </div>
         <div>
           <label class="block text-slate-300 text-xs mb-1">IP Address</label>
-          <input type="text" name="ip_address" id="add_ip_address" placeholder="10.10.1.2" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white text-xs dark:focus:outline-none dark:focus:border-emerald-400">
+          <input type="text" name="ip_address" id="add_ip_address" placeholder="10.10.1.2" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-emerald-400">
         </div>
       </div>
 
@@ -448,6 +450,22 @@
 
 <!-- Script Interaksi Modal, Konfirmasi Bongkar, Search & Pagination -->
 <script>
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function openAddDeviceModal() {
+    const form = document.getElementById('add-device-form');
+    if (form) form.reset();
+    clearSelectedSpareAsset();
+    closeSpareAssetDropdown();
+    openModal('modal-add-device');
+  }
+
   function getSpareAssetItems() {
     const select = document.getElementById('add_asset_id');
     if (!select) return [];
@@ -497,7 +515,7 @@
     if (filtered.length === 0) {
       listContainer.innerHTML = `
         <div class="px-3.5 py-3 text-xs text-slate-400 text-center">
-          Tidak ditemukan aset spare dengan kata kunci "<span class="text-white font-semibold">${query}</span>".
+          Tidak ditemukan aset spare dengan kata kunci "<span class="text-white font-semibold">${escapeHtml(query)}</span>".
         </div>`;
       return;
     }
@@ -506,17 +524,17 @@
       const isSelected = item.value === selectedVal;
       return `
         <button type="button"
-          onclick="selectSpareAsset('${item.value}')"
+          onclick="selectSpareAsset('${escapeHtml(item.value)}')"
           class="w-full text-left px-3.5 py-2.5 text-xs transition cursor-pointer flex flex-col gap-0.5 ${isSelected ? 'bg-emerald-500/20 text-emerald-300' : 'text-slate-200 hover:bg-slate-800'}">
           <div class="flex items-center justify-between gap-2">
-            <span class="font-mono font-bold text-sky-400">[${item.code}]</span>
-            <span class="text-[11px] px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-300">${item.branchLabel}</span>
+            <span class="font-mono font-bold text-sky-400">[${escapeHtml(item.code)}]</span>
+            <span class="text-[11px] px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-300">${escapeHtml(item.branchLabel)}</span>
           </div>
           <div class="font-semibold text-white">
-            ${item.typeName} - ${item.brandModel}
+            ${escapeHtml(item.typeName)} - ${escapeHtml(item.brandModel)}
           </div>
           <div class="text-[11px] text-slate-400 font-mono">
-            SN: ${item.sn} | MAC: ${item.mac}
+            SN: ${escapeHtml(item.sn)} | MAC: ${escapeHtml(item.mac)}
           </div>
         </button>
       `;
@@ -587,15 +605,11 @@
     const clearBtn = document.getElementById('clear-spare-asset-btn');
 
     if (select) select.value = '';
-    if (searchInput) {
-      searchInput.value = '';
-      searchInput.focus();
-    }
+    if (searchInput) searchInput.value = '';
     if (clearBtn) clearBtn.classList.add('hidden');
 
     onSpareAssetChange();
     renderSpareAssetDropdownList('');
-    document.getElementById('spare-asset-dropdown-list')?.classList.remove('hidden');
   }
 
   document.addEventListener('click', (e) => {
@@ -697,7 +711,10 @@
     openModal('modal-edit-device');
   }
 
-  function confirmDeleteDevice(deviceId, hostname) {
+  function confirmDeleteDevice(btn) {
+    const deviceId = btn.getAttribute('data-device-id');
+    const hostname = btn.getAttribute('data-hostname');
+
     showAppConfirm({
       title: 'Bongkar Perangkat dari Jaringan?',
       message: `Perangkat "${hostname}" akan dilepas dari jaringan, seluruh koneksi portnya dihapus, dan unit fisiknya otomatis dikembalikan ke status "Spare" di Master Assets.`,

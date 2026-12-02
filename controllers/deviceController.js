@@ -129,7 +129,7 @@ exports.store = (req, res) => {
     return res.redirect(`/devices?error=Aset+${encodeURIComponent(existingAsset.asset_code)}+tidak+berstatus+Spare`);
   }
 
-  if (!hostname || hostname.trim() === '') {
+  if (!hostname || String(hostname).trim() === '') {
     return res.redirect('/devices?error=Hostname+perangkat+wajib+diisi');
   }
 
@@ -140,8 +140,10 @@ exports.store = (req, res) => {
     });
   }
 
+  const cleanHostname = String(hostname).trim();
+  const cleanRoom = room_location && String(room_location).trim() !== '' ? String(room_location).trim() : null;
   const isUnmanagedSwitch = existingAsset.is_switch === 1 && existingAsset.switch_management === 'Unmanaged';
-  const finalIp = isUnmanagedSwitch ? null : (ip_address && ip_address.trim() !== '' ? ip_address.trim() : null);
+  const finalIp = isUnmanagedSwitch ? null : (ip_address && String(ip_address).trim() !== '' ? String(ip_address).trim() : null);
 
   let newDeviceId;
   const insertTransaction = db.transaction(() => {
@@ -156,9 +158,9 @@ exports.store = (req, res) => {
       targetAssetId,
       existingAsset.branch_id,
       existingAsset.branch_id,
-      room_location || '-',
+      cleanRoom || '-',
       req.user.full_name,
-      `Dipasang ke jaringan sebagai ${hostname.trim()} (${finalIp || 'No IP'})`
+      `Dipasang ke jaringan sebagai ${cleanHostname} (${finalIp || 'No IP'})`
     );
 
     const info = db.prepare(`
@@ -167,9 +169,9 @@ exports.store = (req, res) => {
       ) VALUES (?, ?, ?, ?)
     `).run(
       targetAssetId,
-      hostname.trim(),
+      cleanHostname,
       finalIp,
-      room_location ? room_location.trim() : null
+      cleanRoom
     );
 
     newDeviceId = info.lastInsertRowid;
@@ -198,7 +200,7 @@ exports.store = (req, res) => {
     entityType: 'device',
     entityId: newDeviceId,
     branchId: existingAsset.branch_id,
-    description: `Memasang aset ${existingAsset.asset_code} ke jaringan sebagai "${hostname.trim()}".`
+    description: `Memasang aset ${existingAsset.asset_code} ke jaringan sebagai "${cleanHostname}".`
   });
 
   res.redirect('/devices?success=Perangkat+berhasil+dipasang+ke+topologi');
@@ -215,7 +217,9 @@ exports.update = (req, res) => {
     WHERE d.id = ?
   `).get(deviceId);
 
-  if (!existingDevice) return res.redirect('/devices');
+  if (!existingDevice) {
+    return res.redirect('/devices?error=Perangkat+tidak+ditemukan');
+  }
 
   if (!req.canAccessBranch(existingDevice.branch_id)) {
     return res.status(403).render('forbidden', {
@@ -225,8 +229,14 @@ exports.update = (req, res) => {
   }
 
   const { hostname, ip_address, room_location, resync_from_model } = req.body;
+  if (!hostname || String(hostname).trim() === '') {
+    return res.redirect('/devices?error=Hostname+perangkat+wajib+diisi');
+  }
+
+  const cleanHostname = String(hostname).trim();
+  const cleanRoom = room_location && String(room_location).trim() !== '' ? String(room_location).trim() : null;
   const isUnmanagedSwitch = existingDevice.is_switch === 1 && existingDevice.switch_management === 'Unmanaged';
-  const finalIp = isUnmanagedSwitch ? null : (ip_address && ip_address.trim() !== '' ? ip_address.trim() : null);
+  const finalIp = isUnmanagedSwitch ? null : (ip_address && String(ip_address).trim() !== '' ? String(ip_address).trim() : null);
 
   const updateTransaction = db.transaction(() => {
     db.prepare(`
@@ -234,14 +244,15 @@ exports.update = (req, res) => {
         hostname = ?, ip_address = ?, room_location = ?
       WHERE id = ?
     `).run(
-      hostname.trim(),
+      cleanHostname,
       finalIp,
-      room_location ? room_location.trim() : null,
+      cleanRoom,
       deviceId
     );
 
-    const roomChanged = (existingDevice.room_location || '') !== (room_location || '');
-    if (roomChanged) {
+    const oldRoom = (existingDevice.room_location || '').trim();
+    const newRoom = (cleanRoom || '').trim();
+    if (oldRoom !== newRoom) {
       db.prepare(`
         INSERT INTO asset_movements (
           asset_id, movement_type, from_branch_id, to_branch_id,
@@ -251,10 +262,10 @@ exports.update = (req, res) => {
         existingDevice.asset_id,
         existingDevice.branch_id,
         existingDevice.branch_id,
-        existingDevice.room_location || '-',
-        room_location || '-',
+        oldRoom || '-',
+        newRoom || '-',
         req.user.full_name,
-        `Perubahan ruangan penempatan pada perangkat ${hostname.trim()}`
+        `Perubahan ruangan penempatan pada perangkat ${cleanHostname}`
       );
     }
 
@@ -276,7 +287,9 @@ exports.update = (req, res) => {
           } else if (targetCount < currentPorts.length) {
             const portsToDelete = currentPorts.slice(targetCount);
             const delStmt = db.prepare('DELETE FROM device_ports WHERE id = ?');
-            for (const p of portsToDelete) delStmt.run(p.id);
+            for (const p of portsToDelete) {
+              delStmt.run(p.id);
+            }
           }
 
           db.prepare('UPDATE device_ports SET port_capacity = ? WHERE device_id = ? AND port_type = ?').run(
@@ -299,7 +312,7 @@ exports.update = (req, res) => {
     entityType: 'device',
     entityId: deviceId,
     branchId: existingDevice.branch_id,
-    description: `Memperbarui konfigurasi perangkat "${hostname.trim()}" (IP: ${finalIp || '-'}).`
+    description: `Memperbarui konfigurasi perangkat "${cleanHostname}" (IP: ${finalIp || '-'}).`
   });
 
   res.redirect('/devices?success=Konfigurasi+perangkat+berhasil+diperbarui');
@@ -313,7 +326,7 @@ exports.destroy = (req, res) => {
     WHERE d.id = ?
   `).get(req.params.id);
 
-  if (!device) return res.redirect('/devices');
+  if (!device) return res.redirect('/devices?error=Perangkat+tidak+ditemukan');
 
   if (!req.canAccessBranch(device.branch_id)) {
     return res.status(403).render('forbidden', {

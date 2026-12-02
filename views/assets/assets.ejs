@@ -104,10 +104,10 @@
           <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
           <input type="text" id="asset-search-input" oninput="onAssetSearch(this.value)"
             placeholder="Cari kode aset, SN, brand, model, hostname..."
-            class="w-full bg-slate-900 border border-slate-600 rounded-lg pl-9 pr-3 py-2 text-xs text-white placeholder-slate-400 dark:focus:outline-none dark:focus:border-emerald-400">
+            class="w-full bg-slate-900 border border-slate-600 rounded-lg pl-9 pr-3 py-2 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-emerald-400">
         </div>
         <div class="flex items-center gap-2 text-xs shrink-0">
-          <select id="asset-per-page" onchange="changeAssetPerPage(this.value)" class="bg-slate-900 border border-slate-600 rounded-lg px-2 py-2 text-white dark:focus:outline-none dark:focus:border-emerald-400">
+          <select id="asset-per-page" onchange="changeAssetPerPage(this.value)" class="bg-slate-900 border border-slate-600 rounded-lg px-2 py-2 text-white focus:outline-none focus:border-emerald-400">
             <option value="8">8</option>
             <option value="25">25</option>
             <option value="50">50</option>
@@ -124,7 +124,7 @@
             <th class="py-3 px-3 w-10 text-center">
               <input type="checkbox" id="select-all-visible-assets" onchange="toggleSelectAllVisible(this.checked)"
                 title="Pilih semua yang tampil di halaman ini"
-                class="w-4 h-4 rounded border-slate-600 bg-slate-900 text-amber-500 dark:focus:ring-amber-500 cursor-pointer">
+                class="w-4 h-4 rounded border-slate-600 bg-slate-900 text-amber-500 focus:ring-amber-500 cursor-pointer">
             </th>
             <th class="py-3 px-4 w-12 text-center">No</th>
             <th class="py-3 px-4">Kode Aset</th>
@@ -158,7 +158,7 @@
             <tr class="asset-row hover:bg-slate-700/25 transition" data-status="<%= a.status %>" data-asset-id="<%= a.id %>">
               <td class="py-3.5 px-3 text-center">
                 <input type="checkbox"
-                  class="asset-select-checkbox w-4 h-4 rounded border-slate-600 bg-slate-900 text-amber-500 dark:focus:ring-amber-500 cursor-pointer"
+                  class="asset-select-checkbox w-4 h-4 rounded border-slate-600 bg-slate-900 text-amber-500 focus:ring-amber-500 cursor-pointer"
                   data-asset-id="<%= a.id %>"
                   data-qr-asset="<%= qrPayload %>"
                   onchange="onAssetCheckboxChange(this)">
@@ -236,13 +236,16 @@
                 </button>
                 <% if (can('asset.write')) { %>
                   <button type="button" title="Edit Aset"
-                    onclick='openEditAssetModal(<%- JSON.stringify(a) %>)'
+                    data-asset="<%= JSON.stringify(a) %>"
+                    onclick="openEditAssetModal(this)"
                     class="p-2 rounded-lg bg-sky-500/10 hover:bg-sky-500/20 text-sky-400 border border-sky-500/30 transition cursor-pointer">
                     <i data-lucide="square-pen" class="w-4 h-4"></i>
                   </button>
                   <% if (!a.linked_device_id) { %>
                     <button type="button" title="Hapus Aset"
-                      onclick="openDeleteAssetModal('<%= a.id %>', '<%= a.asset_code %>')"
+                      data-asset-id="<%= a.id %>"
+                      data-asset-code="<%= a.asset_code %>"
+                      onclick="openDeleteAssetModal(this)"
                       class="p-2 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 transition cursor-pointer">
                       <i data-lucide="trash-2" class="w-4 h-4"></i>
                     </button>
@@ -295,7 +298,7 @@
           <div class="bg-sky-500/10 border border-sky-500/35 rounded-xl p-3 space-y-1 text-xs">
             <div class="flex items-center justify-between gap-2">
               <span class="font-bold text-sky-400 uppercase text-[11px]">Referensi Temuan Audit (<%= auditPrefillItem.audit_code %>)</span>
-              <a href="/audits/<%= auditPrefillItem.audit_id %>" class="text-[11px] text-slate-300 hover:text-white underline">Kembali ke Audit</a>
+              <a href="/assets/audits/<%= auditPrefillItem.audit_id %>" class="text-[11px] text-slate-300 hover:text-white underline">Kembali ke Audit</a>
             </div>
             <p class="text-slate-200 font-semibold">
               <%= auditPrefillItem.unregistered_name %>
@@ -325,7 +328,7 @@
           </div>
           <input type="text" name="manual_asset_code" id="manual_asset_code_input" disabled
             placeholder="Contoh: <%= sampleAssetCode %>"
-            class="w-full dark:bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs font-mono disabled:opacity-50 dark:focus:outline-none dark:focus:border-emerald-400">
+            class="w-full dark:bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs font-mono disabled:opacity-50 focus:outline-none focus:border-emerald-400">
           <p id="err_add_asset_code" class="hidden text-[11px] text-rose-400 leading-snug"></p>
         </div>
 
@@ -333,7 +336,7 @@
           <div>
             <label class="block text-slate-300 text-xs mb-1">Cabang Pemilik *</label>
             <% const prefillBranchId = (typeof auditPrefillItem !== 'undefined' && auditPrefillItem) ? auditPrefillItem.audit_branch_id : selectedBranchId; %>
-            <select name="branch_id" id="add_asset_branch_id" required class="w-full bg-slate-900 border border-slate-600 rounded-lg px-2.5 sm:px-3 py-2 text-white text-xs dark:focus:outline-none dark:focus:border-emerald-400">
+            <select name="branch_id" id="add_asset_branch_id" required class="w-full bg-slate-900 border border-slate-600 rounded-lg px-2.5 sm:px-3 py-2 text-white text-xs focus:outline-none focus:border-emerald-400">
               <% branches.forEach(b => { %>
                 <option value="<%= b.id %>" <%= String(prefillBranchId) === String(b.id) ? 'selected' : '' %>>
                   [<%= b.branch_code %>] <%= b.branch_name %>
@@ -344,7 +347,7 @@
           <div>
             <label class="block text-slate-300 text-xs mb-1">Jenis Perangkat *</label>
             <select name="device_type_id" id="add_asset_type_id" required onchange="onAssetDeviceTypeChange('add_asset')"
-              class="w-full bg-slate-900 border border-slate-600 rounded-lg px-2.5 sm:px-3 py-2 text-white text-xs dark:focus:outline-none dark:focus:border-emerald-400">
+              class="w-full bg-slate-900 border border-slate-600 rounded-lg px-2.5 sm:px-3 py-2 text-white text-xs focus:outline-none focus:border-emerald-400">
               <option value="">-- Pilih Jenis --</option>
               <% deviceTypes.forEach(dt => { %>
                 <option value="<%= dt.id %>"><%= dt.type_name %></option>
@@ -360,7 +363,7 @@
               <a href="/brands" class="text-[10px] sm:text-[11px] text-emerald-400 hover:underline font-medium shrink-0">+ Brand</a>
             </div>
             <select name="brand_id" id="add_asset_brand_id" disabled onchange="onAssetBrandChange('add_asset')"
-              class="w-full bg-slate-900 border border-slate-600 rounded-lg px-2.5 sm:px-3 py-2 text-white text-xs disabled:opacity-50 disabled:cursor-not-allowed dark:focus:outline-none dark:focus:border-emerald-400">
+              class="w-full bg-slate-900 border border-slate-600 rounded-lg px-2.5 sm:px-3 py-2 text-white text-xs disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:border-emerald-400">
               <option value="">-- Pilih Jenis Dulu --</option>
             </select>
           </div>
@@ -370,7 +373,7 @@
               <a href="/device-models" class="text-[10px] sm:text-[11px] text-sky-400 hover:underline font-medium shrink-0">+ Model</a>
             </div>
             <select name="model_id" id="add_asset_model_id" disabled
-              class="w-full bg-slate-900 border border-slate-600 rounded-lg px-2.5 sm:px-3 py-2 text-white text-xs disabled:opacity-50 disabled:cursor-not-allowed dark:focus:outline-none dark:focus:border-emerald-400">
+              class="w-full bg-slate-900 border border-slate-600 rounded-lg px-2.5 sm:px-3 py-2 text-white text-xs disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:border-emerald-400">
               <option value="">-- Pilih Brand Dulu --</option>
             </select>
           </div>
@@ -382,13 +385,13 @@
             <input type="text" name="serial_number" id="add_asset_sn"
               value="<%= (typeof auditPrefillItem !== 'undefined' && auditPrefillItem && auditPrefillItem.unregistered_sn) ? auditPrefillItem.unregistered_sn : '' %>"
               placeholder="Contoh: H2308123456"
-              class="w-full bg-slate-900 border border-slate-600 rounded-lg px-2.5 sm:px-3 py-2 text-white text-xs font-mono dark:focus:outline-none dark:focus:border-emerald-400">
+              class="w-full bg-slate-900 border border-slate-600 rounded-lg px-2.5 sm:px-3 py-2 text-white text-xs font-mono focus:outline-none focus:border-emerald-400">
             <p id="err_add_asset_sn" class="hidden text-[11px] text-rose-400 mt-1 leading-snug"></p>
           </div>
           <div>
             <label class="block text-slate-300 text-xs mb-1">MAC Address Utama</label>
             <input type="text" name="mac_address" id="add_asset_mac" placeholder="DC:2C:6E:XX:XX:XX"
-              class="w-full bg-slate-900 border border-slate-600 rounded-lg px-2.5 sm:px-3 py-2 text-white text-xs font-mono dark:focus:outline-none dark:focus:border-emerald-400">
+              class="w-full bg-slate-900 border border-slate-600 rounded-lg px-2.5 sm:px-3 py-2 text-white text-xs font-mono focus:outline-none focus:border-emerald-400">
             <p id="err_add_asset_mac" class="hidden text-[11px] text-rose-400 mt-1 leading-snug"></p>
           </div>
         </div>
@@ -408,7 +411,7 @@
         <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3">
           <div>
             <label class="block text-slate-300 text-xs mb-1">Status Awal</label>
-            <select name="status" id="add_asset_status" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-2.5 sm:px-3 py-2 text-white text-xs dark:focus:outline-none dark:focus:border-emerald-400">
+            <select name="status" id="add_asset_status" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-2.5 sm:px-3 py-2 text-white text-xs focus:outline-none focus:border-emerald-400">
               <option value="spare" <%= mappedStatus === 'spare' ? 'selected' : '' %>>Spare (Gudang IT)</option>
               <option value="maintenance" <%= mappedStatus === 'maintenance' ? 'selected' : '' %>>Service / RMA</option>
               <option value="broken" <%= mappedStatus === 'broken' ? 'selected' : '' %>>Rusak</option>
@@ -416,7 +419,7 @@
           </div>
           <div>
             <label class="block text-slate-300 text-xs mb-1">Kondisi Fisik</label>
-            <select name="condition" id="add_asset_condition" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-2.5 sm:px-3 py-2 text-white text-xs dark:focus:outline-none dark:focus:border-emerald-400">
+            <select name="condition" id="add_asset_condition" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-2.5 sm:px-3 py-2 text-white text-xs focus:outline-none focus:border-emerald-400">
               <option value="good" <%= mappedCondition === 'good' ? 'selected' : '' %>>Baik (Good)</option>
               <option value="fair" <%= mappedCondition === 'fair' ? 'selected' : '' %>>Kurang Baik (Fair)</option>
               <option value="damaged" <%= mappedCondition === 'damaged' ? 'selected' : '' %>>Rusak (Damaged)</option>
@@ -424,7 +427,7 @@
           </div>
           <div class="col-span-2 sm:col-span-1">
             <label class="block text-slate-300 text-xs mb-1">Harga Perolehan (Rp)</label>
-            <input type="number" name="purchase_price" min="0" value="0" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-2.5 sm:px-3 py-2 text-white text-xs dark:focus:outline-none dark:focus:border-emerald-400">
+            <input type="number" name="purchase_price" min="0" value="0" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-2.5 sm:px-3 py-2 text-white text-xs focus:outline-none focus:border-emerald-400">
           </div>
         </div>
 
@@ -432,17 +435,17 @@
           <div class="min-w-0">
             <label class="block text-slate-300 text-xs mb-1">Tanggal Beli</label>
             <input type="date" name="purchase_date"
-              class="w-full min-w-0 bg-slate-900 border border-slate-600 rounded-lg px-2.5 sm:px-3 py-2 text-white text-xs dark:focus:outline-none dark:focus:border-emerald-400">
+              class="w-full min-w-0 bg-slate-900 border border-slate-600 rounded-lg px-2.5 sm:px-3 py-2 text-white text-xs focus:outline-none focus:border-emerald-400">
           </div>
           <div class="min-w-0">
             <label class="block text-slate-300 text-xs mb-1">Akhir Garansi</label>
             <input type="date" name="warranty_end"
-              class="w-full min-w-0 bg-slate-900 border border-slate-600 rounded-lg px-2.5 sm:px-3 py-2 text-white text-xs dark:focus:outline-none dark:focus:border-emerald-400">
+              class="w-full min-w-0 bg-slate-900 border border-slate-600 rounded-lg px-2.5 sm:px-3 py-2 text-white text-xs focus:outline-none focus:border-emerald-400">
           </div>
           <div class="min-w-0">
             <label class="block text-slate-300 text-xs mb-1">Vendor / Supplier</label>
             <input type="text" name="vendor_name" placeholder="Nama toko / distributor"
-              class="w-full min-w-0 bg-slate-900 border border-slate-600 rounded-lg px-2.5 sm:px-3 py-2 text-white text-xs dark:focus:outline-none dark:focus:border-emerald-400">
+              class="w-full min-w-0 bg-slate-900 border border-slate-600 rounded-lg px-2.5 sm:px-3 py-2 text-white text-xs focus:outline-none focus:border-emerald-400">
           </div>
         </div>
 
@@ -482,7 +485,7 @@
         <div>
           <label class="block text-slate-300 text-xs mb-1">Catatan Kelengkapan</label>
           <textarea name="notes" rows="2" placeholder="Contoh: Lengkap adaptor 24V, kupingan rackmount, dan dus"
-            class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white text-xs dark:focus:outline-none dark:focus:border-emerald-400"><%= prefillNotes %></textarea>
+            class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-emerald-400"><%= prefillNotes %></textarea>
         </div>
       </div>
 
@@ -508,7 +511,6 @@
     </div>
 
     <form id="edit-asset-form" method="POST" enctype="multipart/form-data" data-loading-text="Memperbarui Aset..." class="flex flex-col flex-1 min-h-0 text-xs sm:text-sm">
-      <!-- Flag penanda hapus foto sementara sebelum klik Update Aset -->
       <input type="hidden" name="remove_physical_photo" id="edit_remove_physical_photo" value="0">
       <input type="hidden" name="remove_sn_photo" id="edit_remove_sn_photo" value="0">
 
@@ -516,12 +518,12 @@
         <div class="grid grid-cols-2 gap-2.5 sm:gap-3">
           <div>
             <label class="block text-slate-300 text-xs mb-1">Kode Aset *</label>
-            <input type="text" name="asset_code" id="edit_asset_code" disabled required class="w-full bg-slate-900 border disabled:cursor-not-allowed border-slate-600 rounded-lg px-2.5 sm:px-3 py-2 text-white text-xs font-mono dark:focus:outline-none dark:focus:border-emerald-400">
+            <input type="text" name="asset_code" id="edit_asset_code" disabled required class="w-full bg-slate-900 border disabled:cursor-not-allowed border-slate-600 rounded-lg px-2.5 sm:px-3 py-2 text-white text-xs font-mono focus:outline-none focus:border-emerald-400">
           </div>
           <div>
             <label class="block text-slate-300 text-xs mb-1">Jenis Perangkat *</label>
             <select name="device_type_id" id="edit_asset_type_id" required onchange="onAssetDeviceTypeChange('edit_asset')"
-              class="w-full bg-slate-900 border border-slate-600 rounded-lg px-2.5 sm:px-3 py-2 text-white text-xs dark:focus:outline-none dark:focus:border-emerald-400">
+              class="w-full bg-slate-900 border border-slate-600 rounded-lg px-2.5 sm:px-3 py-2 text-white text-xs focus:outline-none focus:border-emerald-400">
               <option value="">-- Pilih Jenis --</option>
               <% deviceTypes.forEach(dt => { %>
                 <option value="<%= dt.id %>"><%= dt.type_name %></option>
@@ -534,14 +536,14 @@
           <div>
             <label class="block text-slate-300 text-xs mb-1">Brand / Merk</label>
             <select name="brand_id" id="edit_asset_brand_id" disabled onchange="onAssetBrandChange('edit_asset')"
-              class="w-full bg-slate-900 border border-slate-600 rounded-lg px-2.5 sm:px-3 py-2 text-white text-xs disabled:opacity-50 disabled:cursor-not-allowed dark:focus:outline-none dark:focus:border-emerald-400">
+              class="w-full bg-slate-900 border border-slate-600 rounded-lg px-2.5 sm:px-3 py-2 text-white text-xs disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:border-emerald-400">
               <option value="">-- Pilih Jenis Dulu --</option>
             </select>
           </div>
           <div>
             <label class="block text-slate-300 text-xs mb-1">Model / Type</label>
             <select name="model_id" id="edit_asset_model_id" disabled
-              class="w-full bg-slate-900 border border-slate-600 rounded-lg px-2.5 sm:px-3 py-2 text-white text-xs disabled:opacity-50 disabled:cursor-not-allowed dark:focus:outline-none dark:focus:border-emerald-400">
+              class="w-full bg-slate-900 border border-slate-600 rounded-lg px-2.5 sm:px-3 py-2 text-white text-xs disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:border-emerald-400">
               <option value="">-- Pilih Brand Dulu --</option>
             </select>
           </div>
@@ -550,12 +552,12 @@
         <div class="grid grid-cols-2 gap-2.5 sm:gap-3">
           <div>
             <label class="block text-slate-300 text-xs mb-1">Serial Number (SN)</label>
-            <input type="text" name="serial_number" id="edit_asset_sn" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-2.5 sm:px-3 py-2 text-white text-xs font-mono dark:focus:outline-none dark:focus:border-emerald-400">
+            <input type="text" name="serial_number" id="edit_asset_sn" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-2.5 sm:px-3 py-2 text-white text-xs font-mono focus:outline-none focus:border-emerald-400">
             <p id="err_edit_asset_sn" class="hidden text-[11px] text-rose-400 mt-1 leading-snug"></p>
           </div>
           <div>
             <label class="block text-slate-300 text-xs mb-1">MAC Address Utama</label>
-            <input type="text" name="mac_address" id="edit_asset_mac" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-2.5 sm:px-3 py-2 text-white text-xs font-mono dark:focus:outline-none dark:focus:border-emerald-400">
+            <input type="text" name="mac_address" id="edit_asset_mac" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-2.5 sm:px-3 py-2 text-white text-xs font-mono focus:outline-none focus:border-emerald-400">
             <p id="err_edit_asset_mac" class="hidden text-[11px] text-rose-400 mt-1 leading-snug"></p>
           </div>
         </div>
@@ -563,7 +565,7 @@
         <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3">
           <div>
             <label class="block text-slate-300 text-xs mb-1">Status Aset</label>
-            <select name="status" id="edit_asset_status" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-2.5 sm:px-3 py-2 text-white text-xs dark:focus:outline-none dark:focus:border-emerald-400">
+            <select name="status" id="edit_asset_status" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-2.5 sm:px-3 py-2 text-white text-xs focus:outline-none focus:border-emerald-400">
               <option value="use">Use (Digunakan / Terpasang)</option>
               <option value="spare">Spare (Gudang IT)</option>
               <option value="maintenance">Service / RMA</option>
@@ -573,7 +575,7 @@
           </div>
           <div>
             <label class="block text-slate-300 text-xs mb-1">Kondisi Fisik</label>
-            <select name="condition" id="edit_asset_condition" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-2.5 sm:px-3 py-2 text-white text-xs dark:focus:outline-none dark:focus:border-emerald-400">
+            <select name="condition" id="edit_asset_condition" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-2.5 sm:px-3 py-2 text-white text-xs focus:outline-none focus:border-emerald-400">
               <option value="good">Baik (Good)</option>
               <option value="fair">Kurang Baik (Fair)</option>
               <option value="damaged">Rusak (Damaged)</option>
@@ -581,7 +583,7 @@
           </div>
           <div class="col-span-2 sm:col-span-1">
             <label class="block text-slate-300 text-xs mb-1">Harga Perolehan (Rp)</label>
-            <input type="number" name="purchase_price" id="edit_asset_price" min="0" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-2.5 sm:px-3 py-2 text-white text-xs dark:focus:outline-none dark:focus:border-emerald-400">
+            <input type="number" name="purchase_price" id="edit_asset_price" min="0" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-2.5 sm:px-3 py-2 text-white text-xs focus:outline-none focus:border-emerald-400">
           </div>
         </div>
 
@@ -589,17 +591,17 @@
           <div class="min-w-0">
             <label class="block text-slate-300 text-xs mb-1">Tanggal Beli</label>
             <input type="date" name="purchase_date" id="edit_asset_purchase_date"
-              class="w-full min-w-0 bg-slate-900 border border-slate-600 rounded-lg px-2.5 sm:px-3 py-2 text-white text-xs dark:focus:outline-none dark:focus:border-emerald-400">
+              class="w-full min-w-0 bg-slate-900 border border-slate-600 rounded-lg px-2.5 sm:px-3 py-2 text-white text-xs focus:outline-none focus:border-emerald-400">
           </div>
           <div class="min-w-0">
             <label class="block text-slate-300 text-xs mb-1">Akhir Garansi</label>
             <input type="date" name="warranty_end" id="edit_asset_warranty_end"
-              class="w-full min-w-0 bg-slate-900 border border-slate-600 rounded-lg px-2.5 sm:px-3 py-2 text-white text-xs dark:focus:outline-none dark:focus:border-emerald-400">
+              class="w-full min-w-0 bg-slate-900 border border-slate-600 rounded-lg px-2.5 sm:px-3 py-2 text-white text-xs focus:outline-none focus:border-emerald-400">
           </div>
           <div class="min-w-0">
             <label class="block text-slate-300 text-xs mb-1">Vendor / Supplier</label>
             <input type="text" name="vendor_name" id="edit_asset_vendor"
-              class="w-full min-w-0 bg-slate-900 border border-slate-600 rounded-lg px-2.5 sm:px-3 py-2 text-white text-xs dark:focus:outline-none dark:focus:border-emerald-400">
+              class="w-full min-w-0 bg-slate-900 border border-slate-600 rounded-lg px-2.5 sm:px-3 py-2 text-white text-xs focus:outline-none focus:border-emerald-400">
           </div>
         </div>
 
@@ -637,7 +639,7 @@
 
         <div>
           <label class="block text-slate-300 text-xs mb-1">Catatan Kelengkapan</label>
-          <textarea name="notes" id="edit_asset_notes" rows="2" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white text-xs dark:focus:outline-none dark:focus:border-emerald-400"></textarea>
+          <textarea name="notes" id="edit_asset_notes" rows="2" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-emerald-400"></textarea>
         </div>
       </div>
 
@@ -666,7 +668,7 @@
       <div>
         <label class="block text-slate-300 mb-1">Nama Instansi (Untuk Label QR)</label>
         <input type="text" name="organization_name" value="<%= settings.organization_name %>" required
-          class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white dark:focus:outline-none dark:focus:border-emerald-400">
+          class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-emerald-400">
       </div>
 
       <div>
@@ -687,9 +689,9 @@
 
         <input type="text" name="asset_code_format" value="<%= settings.asset_code_format %>" required
           <%= isFormatLocked ? 'readonly' : '' %>
-          class="w-full rounded-lg px-3 py-2 font-mono dark:focus:outline-none <%= isFormatLocked
+          class="w-full rounded-lg px-3 py-2 font-mono focus:outline-none <%= isFormatLocked
             ? 'bg-slate-900 border border-slate-700 text-slate-400 cursor-not-allowed select-all'
-            : 'bg-slate-900 border border-slate-600 text-emerald-400 dark:focus:border-emerald-400' %>">
+            : 'bg-slate-900 border border-slate-600 text-emerald-400 focus:border-emerald-400' %>">
 
         <% if (isFormatLocked) { %>
           <div class="mt-2 p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/25 text-[11px] text-amber-300/90 leading-relaxed flex items-start gap-2">
@@ -749,7 +751,7 @@
       <img id="zoom-edit-photo-img" src="" alt="Perbesar Foto" class="max-h-[65vh] w-auto object-contain rounded-lg border border-slate-800">
     </div>
 
-    <div id="zoom-edit-photo-delete-confirm" class="hidden px-5 py-3 bg-rose-950/80 border-t border-rose-500/40 flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs bg-slate-800">
+    <div id="zoom-edit-photo-delete-confirm" class="hidden px-5 py-3 bg-rose-950/80 border-t border-rose-500/40 flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
       <span class="text-rose-200 font-medium">Foto akan dihapus permanen setelah Anda klik tombol Update Aset.</span>
       <div class="flex items-center gap-2 shrink-0">
         <input type="hidden" id="zoom-edit-photo-type-input" value="">
@@ -809,7 +811,7 @@
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-slate-900/70 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs">
         <label for="label-paper-size" class="text-slate-300 font-medium">Ukuran Kertas Label:</label>
         <select id="label-paper-size" onchange="renderStickerPreviewList()"
-          class="bg-slate-800 border border-slate-600 rounded-lg px-2.5 py-1.5 text-white text-xs dark:focus:outline-none dark:focus:border-amber-400">
+          class="bg-slate-800 border border-slate-600 rounded-lg px-2.5 py-1.5 text-white text-xs focus:outline-none focus:border-amber-400">
           <option value="58x32" selected>58 x 32 mm (Standar Stiker)</option>
           <option value="50x30">50 x 30 mm (Thermal Kecil)</option>
           <option value="60x40">60 x 40 mm (Thermal Sedang)</option>
@@ -896,7 +898,7 @@
   </div>
 </div>
 
-<!-- Offline QRCode Library (Pastikan file qrcode.min.js ada di folder public/js/) -->
+<!-- Offline QRCode Library -->
 <script src="/js/qrcode.min.js"></script>
 
 <script>
@@ -921,9 +923,9 @@
   };
   const conflictCacheMap = new Map();
 
-  const MAX_ASSET_PHOTO_BYTES = 2 * 1024 * 1024; // 2.00 MB (2.097.152 bytes)
-  const SAFE_TARGET_MAX_BYTES = Math.floor(1.98 * 1024 * 1024); // ~1.98 MB
-  const PREFERRED_MIN_BYTES = Math.floor(1.6 * 1024 * 1024); // ~1.60 MB
+  const MAX_ASSET_PHOTO_BYTES = 2 * 1024 * 1024;
+  const SAFE_TARGET_MAX_BYTES = Math.floor(1.98 * 1024 * 1024);
+  const PREFERRED_MIN_BYTES = Math.floor(1.6 * 1024 * 1024);
 
   const LABEL_PRESETS = {
     '58x32': { widthMm: 58, heightMm: 32, qrMm: 18, codePt: 6, textPt: 6, metaPt: 5.5, scalePreview: 1.35 },
@@ -1028,9 +1030,6 @@
     }
   }
 
-  // =========================================================
-  // DETEKSI DUPLIKAT REAL-TIME PADA FORM TAMBAH & EDIT ASET
-  // =========================================================
   function openConflictAssetPreviewModal(conflictKey) {
     const c = conflictCacheMap.get(conflictKey);
     if (!c) return;
@@ -1078,7 +1077,7 @@
     inputIds.forEach(id => {
       const inp = document.getElementById(id);
       if (inp) {
-        inp.classList.remove('border-rose-500', 'dark:focus:border-rose-500');
+        inp.classList.remove('border-rose-500', 'focus:border-rose-500');
       }
     });
 
@@ -1104,7 +1103,7 @@
       duplicateState[mode][field] = false;
       errorEl.classList.add('hidden');
       errorEl.innerHTML = '';
-      inputEl.classList.remove('border-rose-500', 'dark:focus:border-rose-500');
+      inputEl.classList.remove('border-rose-500', 'focus:border-rose-500');
       updateSubmitButtonLock(mode);
       return;
     }
@@ -1122,7 +1121,7 @@
       if (data.duplicate && data.conflict) {
         const c = data.conflict;
         duplicateState[mode][field] = true;
-        inputEl.classList.add('border-rose-500', 'dark:focus:border-rose-500');
+        inputEl.classList.add('border-rose-500', 'focus:border-rose-500');
 
         if (c.can_access && c.detail_url) {
           errorEl.innerHTML = `
@@ -1148,7 +1147,7 @@
         errorEl.classList.remove('hidden');
       } else {
         duplicateState[mode][field] = false;
-        inputEl.classList.remove('border-rose-500', 'dark:focus:border-rose-500');
+        inputEl.classList.remove('border-rose-500', 'focus:border-rose-500');
         errorEl.classList.add('hidden');
         errorEl.innerHTML = '';
       }
@@ -1191,9 +1190,6 @@
     });
   }
 
-  // =========================================================
-  // AUTO-COMPRESS FOTO LAMPIRAN ASET JIKA MELEBIHI 2 MB
-  // =========================================================
   async function compressImageToLimit(file, maxBytes = SAFE_TARGET_MAX_BYTES) {
     if (!file || !file.type.startsWith('image/') || file.size <= MAX_ASSET_PHOTO_BYTES) {
       return file;
@@ -1319,9 +1315,6 @@
     });
   }
 
-  // =========================================================
-  // CASCADING KETAT: JENIS PERANGKAT -> BRAND -> MODEL
-  // =========================================================
   function onAssetDeviceTypeChange(prefix, selectedBrandId = '', selectedModelId = '') {
     const typeSelect = document.getElementById(`${prefix}_type_id`);
     const brandSelect = document.getElementById(`${prefix}_brand_id`);
@@ -1435,9 +1428,6 @@
     openModal('modal-add-asset');
   }
 
-  // =========================================================
-  // CHECKBOX SELECTION UNTUK CETAK MASSAL
-  // =========================================================
   function onAssetCheckboxChange(checkboxEl) {
     const id = String(checkboxEl.getAttribute('data-asset-id'));
     const row = checkboxEl.closest('tr');
@@ -1478,6 +1468,14 @@
       }
     }
 
+    document.querySelectorAll('#assets-table-body .asset-select-checkbox').forEach(cb => {
+      const id = String(cb.getAttribute('data-asset-id'));
+      const isSelected = selectedAssetsMap.has(id);
+      cb.checked = isSelected;
+      const row = cb.closest('tr');
+      if (row) row.classList.toggle('bg-amber-500/10', isSelected);
+    });
+
     const masterCb = document.getElementById('select-all-visible-assets');
     if (masterCb) {
       const visibleCheckboxes = Array.from(document.querySelectorAll('#assets-table-body .asset-row:not(.hidden) .asset-select-checkbox'));
@@ -1492,9 +1490,6 @@
     }
   }
 
-  // =========================================================
-  // TABEL, FILTER STATUS, SEARCH & PAGINATION
-  // =========================================================
   function loadAssetState() {
     const selectEl = document.getElementById('asset-per-page');
     const searchEl = document.getElementById('asset-search-input');
@@ -1507,7 +1502,7 @@
     try {
       const saved = JSON.parse(sessionStorage.getItem(ASSET_STATE_KEY));
       if (saved) assetState = { ...assetState, ...saved };
-    } catch (e) {}
+    } catch (_) {}
 
     if (!validOptions.includes(Number(assetState.perPage))) {
       assetState.perPage = defaultPerPage;
@@ -1687,7 +1682,7 @@
       }
     } else {
       duplicateState.add.asset_code = false;
-      inp.classList.remove('border-rose-500', 'dark:focus:border-rose-500');
+      inp.classList.remove('border-rose-500', 'focus:border-rose-500');
       if (errEl) {
         errEl.classList.add('hidden');
         errEl.innerHTML = '';
@@ -1696,7 +1691,11 @@
     }
   }
 
-  function openEditAssetModal(asset) {
+  function openEditAssetModal(btnOrAsset) {
+    const asset = btnOrAsset instanceof Element
+      ? JSON.parse(btnOrAsset.getAttribute('data-asset'))
+      : btnOrAsset;
+
     currentEditingAssetId = asset.id;
     resetDuplicateValidation('edit');
 
@@ -1820,15 +1819,14 @@
     }
   }
 
-  function openDeleteAssetModal(id, code) {
+  function openDeleteAssetModal(btn) {
+    const id = btn.getAttribute('data-asset-id');
+    const code = btn.getAttribute('data-asset-code');
     document.getElementById('delete-asset-code').textContent = code;
     document.getElementById('delete-asset-form').action = `/assets/${id}/delete`;
     openModal('modal-delete-asset');
   }
 
-  // =========================================================
-  // STIKER LABEL QR CODE (SATUAN & MASSAL - WYSIWYG)
-  // =========================================================
   function escapeHtml(str) {
     return String(str || '')
       .replace(/&/g, '&amp;')
@@ -2040,6 +2038,13 @@
     }).join('');
 
     const win = window.open('', '_blank', 'width=460,height=360');
+    if (!win) {
+      if (typeof window.showAppAlert === 'function') {
+        window.showAppAlert('warning', 'Pop-up Diblokir', 'Izinkan pop-up pada browser Anda untuk mencetak stiker label.');
+      }
+      return;
+    }
+
     win.document.write(`
       <!DOCTYPE html>
       <html>
@@ -2092,7 +2097,6 @@
     win.document.close();
   }
 
-  // Ekspos fungsi handler inline HTML ke window agar aman untuk navigasi SPA
   window.openBulkQrLabelModal = openBulkQrLabelModal;
   window.openAddAssetModal = openAddAssetModal;
   window.setAssetStatusFilter = setAssetStatusFilter;

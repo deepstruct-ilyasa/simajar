@@ -87,7 +87,7 @@ function deleteFileIfExists(publicRelativePath) {
   if (fs.existsSync(filePath)) {
     try {
       fs.unlinkSync(filePath);
-    } catch (e) {}
+    } catch (_) {}
   }
 }
 
@@ -166,7 +166,7 @@ function renamePhotoWithAssetCode(uploadedFile, assetCode, suffixType) {
   try {
     fs.renameSync(oldPath, newPath);
     return '/uploads/' + newFilename;
-  } catch (e) {
+  } catch (_) {
     return '/uploads/' + uploadedFile.filename;
   }
 }
@@ -190,7 +190,7 @@ function copyAuditEvidencePhoto(existingPublicPath, assetCode) {
   try {
     fs.copyFileSync(srcPath, destPath);
     return '/uploads/' + newFilename;
-  } catch (e) {
+  } catch (_) {
     return existingPublicPath;
   }
 }
@@ -252,7 +252,6 @@ exports.listAssets = (req, res) => {
   const models = db.prepare(`SELECT * FROM device_models ORDER BY model_name ASC`).all();
   const settings = getAssetSettings();
 
-  // Cek jika ada permintaan pendaftaran dari temuan audit unregistered (?register_audit_item=ID)
   let auditPrefillItem = null;
   if (req.query.register_audit_item) {
     const auditItemId = Number(req.query.register_audit_item);
@@ -374,12 +373,16 @@ exports.detailAsset = (req, res) => {
 
 // 3. POST /assets - Tambah Aset Baru (Termasuk Promosi dari Temuan Audit Unregistered)
 exports.createAsset = async (req, res) => {
+  const newlySavedPublicPaths = [];
   const cleanupUploadedFiles = () => {
     for (const field of ['physical_photo', 'sn_photo']) {
       const f = req.files?.[field]?.[0];
       if (f && f.path && fs.existsSync(f.path)) {
         try { fs.unlinkSync(f.path); } catch (_) {}
       }
+    }
+    for (const relPath of newlySavedPublicPaths) {
+      deleteFileIfExists(relPath);
     }
   };
 
@@ -430,7 +433,6 @@ exports.createAsset = async (req, res) => {
       });
     }
 
-    // Validasi & auto-compress foto maksimal 2 MB sebelum diproses
     for (const field of ['physical_photo', 'sn_photo']) {
       const f = req.files?.[field]?.[0];
       if (f) {
@@ -477,20 +479,26 @@ exports.createAsset = async (req, res) => {
       }
     }
 
-    // Penamaan file foto berdasarkan Kode Inventaris (jika tidak upload baru, pakai foto bukti audit jika ada)
-    let physicalPhoto = req.files?.['physical_photo']
+    let physicalPhoto = req.files?.['physical_photo']?.[0]
       ? renamePhotoWithAssetCode(req.files['physical_photo'][0], finalAssetCode, 'FISIK')
       : null;
+    if (physicalPhoto) newlySavedPublicPaths.push(physicalPhoto);
+
     if (!physicalPhoto && auditItem && auditItem.photo_evidence) {
       physicalPhoto = copyAuditEvidencePhoto(auditItem.photo_evidence, finalAssetCode);
+      if (physicalPhoto && physicalPhoto !== auditItem.photo_evidence) {
+        newlySavedPublicPaths.push(physicalPhoto);
+      }
     }
 
-    const snPhoto = req.files?.['sn_photo']
+    const snPhoto = req.files?.['sn_photo']?.[0]
       ? renamePhotoWithAssetCode(req.files['sn_photo'][0], finalAssetCode, 'SN')
       : null;
+    if (snPhoto) newlySavedPublicPaths.push(snPhoto);
 
-    const finalStatus = status || 'spare';
-    const finalCondition = condition || 'good';
+    const allowedInitialStatuses = ['spare', 'maintenance', 'broken'];
+    const finalStatus = allowedInitialStatuses.includes(status) ? status : 'spare';
+    const finalCondition = ['good', 'fair', 'damaged'].includes(condition) ? condition : 'good';
 
     const insertTx = db.transaction(() => {
       const info = db.prepare(`
@@ -534,7 +542,6 @@ exports.createAsset = async (req, res) => {
           : `Registrasi aset baru (${finalAssetCode})`
       );
 
-      // Jika berasal dari temuan audit unregistered, tautkan ke asset_audit_items
       if (auditItem) {
         const isDamaged = finalStatus === 'broken' || finalCondition === 'damaged' || finalCondition === 'fair';
         const auditCondLabel = finalCondition === 'damaged'
@@ -594,14 +601,18 @@ exports.createAsset = async (req, res) => {
   }
 };
 
-// 4. POST /assets/:id/update - Edit Data Administrasi & Fisik Aset (Single Source of Truth)
+// 4. POST /assets/:id/update - Edit Data Administrasi & Fisik Aset
 exports.updateAsset = async (req, res) => {
+  const newlySavedPublicPaths = [];
   const cleanupUploadedFiles = () => {
     for (const field of ['physical_photo', 'sn_photo']) {
       const f = req.files?.[field]?.[0];
       if (f && f.path && fs.existsSync(f.path)) {
         try { fs.unlinkSync(f.path); } catch (_) {}
       }
+    }
+    for (const relPath of newlySavedPublicPaths) {
+      deleteFileIfExists(relPath);
     }
   };
 
@@ -622,7 +633,6 @@ exports.updateAsset = async (req, res) => {
       });
     }
 
-    // Validasi & auto-compress foto maksimal 2 MB sebelum menghapus foto lama
     for (const field of ['physical_photo', 'sn_photo']) {
       const f = req.files?.[field]?.[0];
       if (f) {
@@ -684,18 +694,20 @@ exports.updateAsset = async (req, res) => {
     }
 
     let physicalPhoto = oldAsset.physical_photo;
-    if (req.files?.['physical_photo']) {
+    if (req.files?.['physical_photo']?.[0]) {
       deleteFileIfExists(oldAsset.physical_photo);
       physicalPhoto = renamePhotoWithAssetCode(req.files['physical_photo'][0], cleanCode, 'FISIK');
+      if (physicalPhoto) newlySavedPublicPaths.push(physicalPhoto);
     } else if (remove_physical_photo === '1') {
       deleteFileIfExists(oldAsset.physical_photo);
       physicalPhoto = null;
     }
 
     let snPhoto = oldAsset.sn_photo;
-    if (req.files?.['sn_photo']) {
+    if (req.files?.['sn_photo']?.[0]) {
       deleteFileIfExists(oldAsset.sn_photo);
       snPhoto = renamePhotoWithAssetCode(req.files['sn_photo'][0], cleanCode, 'SN');
+      if (snPhoto) newlySavedPublicPaths.push(snPhoto);
     } else if (remove_sn_photo === '1') {
       deleteFileIfExists(oldAsset.sn_photo);
       snPhoto = null;
@@ -746,7 +758,6 @@ exports.updateAsset = async (req, res) => {
         assetId
       );
 
-      // Jika status aset berubah dari active menjadi spare/maintenance/broken/disposed, otomatis lepas dari topologi/devices
       if (linkedDevice && newStatus !== 'use') {
         db.prepare(`
           INSERT INTO asset_movements (
@@ -842,6 +853,8 @@ exports.moveAsset = (req, res) => {
     }
 
     const { movement_type, to_branch_id, to_location, notes } = req.body;
+    const allowedMovements = ['MUTASI_CABANG', 'PINDAH_LOKASI', 'DISMANTLE', 'DISPOSAL', 'MASUK_GUDANG'];
+    const safeMovementType = allowedMovements.includes(movement_type) ? movement_type : 'MUTASI_CABANG';
     const targetBranchId = to_branch_id ? parseInt(to_branch_id, 10) : asset.branch_id;
 
     const targetBranch = db.prepare(`SELECT id FROM branches WHERE id = ?`).get(targetBranchId);
@@ -860,18 +873,18 @@ exports.moveAsset = (req, res) => {
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
       `).run(
         assetId,
-        movement_type || 'MUTASI_CABANG',
+        safeMovementType,
         asset.branch_id,
         targetBranchId,
         linkedDevice ? linkedDevice.room_location : 'Gudang',
-        to_location || '-',
+        to_location ? String(to_location).trim() : '-',
         req.user.full_name,
-        notes || null
+        notes ? String(notes).trim() : null
       );
 
       let nextStatus = asset.status;
-      if (movement_type === 'DISMANTLE') nextStatus = 'spare';
-      if (movement_type === 'DISPOSAL') nextStatus = 'disposed';
+      if (safeMovementType === 'DISMANTLE') nextStatus = 'spare';
+      if (safeMovementType === 'DISPOSAL') nextStatus = 'disposed';
 
       db.prepare(`UPDATE assets SET branch_id = ?, status = ? WHERE id = ?`).run(
         targetBranchId,
@@ -880,11 +893,11 @@ exports.moveAsset = (req, res) => {
       );
 
       if (linkedDevice) {
-        if (movement_type === 'DISMANTLE' || movement_type === 'DISPOSAL') {
+        if (safeMovementType === 'DISMANTLE' || safeMovementType === 'DISPOSAL') {
           db.prepare(`DELETE FROM devices WHERE id = ?`).run(linkedDevice.id);
-        } else if (to_location) {
+        } else if (to_location && String(to_location).trim() !== '') {
           db.prepare(`UPDATE devices SET room_location = ? WHERE id = ?`).run(
-            to_location,
+            String(to_location).trim(),
             linkedDevice.id
           );
         }
@@ -896,7 +909,7 @@ exports.moveAsset = (req, res) => {
       action: 'UPDATE',
       entityType: 'asset',
       entityId: assetId,
-      description: `Mutasi aset ${asset.asset_code} (${movement_type})`
+      description: `Mutasi aset ${asset.asset_code} (${safeMovementType})`
     });
 
     let redirectTarget = req.body.redirect_to || `/assets/${assetId}`;
