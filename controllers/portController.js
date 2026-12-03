@@ -46,7 +46,11 @@ exports.showVisual = (req, res) => {
         WHEN c.source_port_id = dp.id THEN c.target_port_id
         WHEN c.target_port_id = dp.id THEN c.source_port_id
         ELSE NULL
-      END AS peer_port_id
+      END AS peer_port_id,
+      CASE
+        WHEN c.target_port_id = dp.id AND c.source_port_id IS NOT NULL THEN 'downlink'
+        ELSE 'uplink'
+      END AS link_role
     FROM device_ports dp
     LEFT JOIN connections c ON (c.source_port_id = dp.id OR c.target_port_id = dp.id)
     WHERE dp.device_id = ?
@@ -163,9 +167,20 @@ exports.getAvailablePorts = (req, res) => {
 };
 
 // Simpan atau Perbarui Koneksi Port (POST /ports/:portId/connect)
+// Konvensi Baku: source_port_id = Uplink (Posisi Atas), target_port_id = Downlink (Posisi Bawah)
 exports.savePortConnection = (req, res) => {
   const { portId } = req.params;
-  const { port_name, connection_mode, target_port_id, end_device_info, cable_type, link_speed, vlan_info, notes } = req.body;
+  const {
+    port_name,
+    connection_mode,
+    link_role,
+    target_port_id,
+    end_device_info,
+    cable_type,
+    link_speed,
+    vlan_info,
+    notes
+  } = req.body;
 
   const port = db.prepare(`
     SELECT dp.*, d.id AS device_id, d.hostname, a.branch_id
@@ -185,6 +200,8 @@ exports.savePortConnection = (req, res) => {
       message: 'Anda tidak memiliki hak akses untuk mengubah koneksi pada cabang ini.'
     });
   }
+
+  const isCurrentDeviceDownlink = link_role === 'downlink';
 
   const tx = db.transaction(() => {
     if (port_name && port_name.trim() !== '') {
@@ -212,10 +229,14 @@ exports.savePortConnection = (req, res) => {
 
       db.prepare('DELETE FROM connections WHERE source_port_id = ? OR target_port_id = ?').run(target_port_id, target_port_id);
 
+      // source_port_id selalu menyimpan sisi Uplink (Atas), target_port_id menyimpan sisi Downlink (Bawah)
+      const uplinkPortId = isCurrentDeviceDownlink ? target_port_id : portId;
+      const downlinkPortId = isCurrentDeviceDownlink ? portId : target_port_id;
+
       db.prepare(`
         INSERT INTO connections (source_port_id, target_port_id, end_device_info, cable_type, link_speed, vlan_info, notes)
         VALUES (?, ?, NULL, ?, ?, ?, ?)
-      `).run(portId, target_port_id, cable_type || 'UTP Cat6', link_speed || '1G', vlan_info || null, notes || null);
+      `).run(uplinkPortId, downlinkPortId, cable_type || 'UTP Cat6', link_speed || '1G', vlan_info || null, notes || null);
     } else if (connection_mode === 'end_device' && end_device_info && end_device_info.trim() !== '') {
       db.prepare(`
         INSERT INTO connections (source_port_id, target_port_id, end_device_info, cable_type, link_speed, vlan_info, notes)
@@ -226,8 +247,9 @@ exports.savePortConnection = (req, res) => {
 
   try {
     tx();
+    const roleDesc = isCurrentDeviceDownlink ? 'sebagai Downlink dari' : 'sebagai Uplink ke';
     const targetDesc = connection_mode === 'device'
-      ? `ke port perangkat ID #${target_port_id}`
+      ? `${roleDesc} port perangkat ID #${target_port_id}`
       : (end_device_info && end_device_info.trim() !== ''
         ? `ke perangkat akhir "${end_device_info.trim()}"`
         : 'memperbarui label port');

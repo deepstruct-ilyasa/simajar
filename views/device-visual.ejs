@@ -118,7 +118,7 @@
   %>
 
   <div class="bg-slate-800 border border-slate-700 rounded-xl p-4 sm:p-6 shadow-xl space-y-4">
-    <!-- Bar Pencarian Port (Opsi A: Tepat di atas Visual Faceplate) -->
+    <!-- Bar Pencarian Port -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-700/80 pb-3.5">
       <div class="w-full sm:w-auto flex items-center justify-between sm:justify-start gap-2 text-sm text-slate-300">
         <div class="flex items-center gap-2">
@@ -180,6 +180,7 @@
             <thead>
               <tr class="bg-slate-50 text-center dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 uppercase">
                 <th class="py-2.5 px-4">Port</th>
+                <th class="py-2.5 px-4">Peran</th>
                 <th class="py-2.5 px-4">Target</th>
                 <th class="py-2.5 px-4">Speed</th>
                 <th class="py-2.5 px-4">Media</th>
@@ -199,10 +200,23 @@
                 } else if (spd === '25G' || spd === '40G' || spd === '100G') {
                   speedBadgeClass = 'bg-purple-100 text-purple-800 border-purple-200 dark:bg-purple-500/20 dark:text-purple-300 dark:border-purple-500/30';
                 }
+                const isDownlinkFromPeer = cp.peer_device_hostname && cp.link_role === 'downlink';
               %>
                 <tr data-port-row data-port="<%= JSON.stringify(cp) %>" class="hover:bg-slate-50 dark:hover:bg-slate-700/30 transition">
                   <td class="py-2.5 px-4 font-mono font-bold text-emerald-600 dark:text-emerald-400">
                     <%= cp.port_name %>
+                  </td>
+
+                  <td class="py-2.5 px-4">
+                    <% if (isDownlinkFromPeer) { %>
+                      <span class="inline-flex items-center gap-0.5 px-2 py-0.5 rounded border text-[11px] font-semibold bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30" title="Perangkat ini berada di bawah <%= cp.peer_device_hostname %>">
+                        &darr; Downlink
+                      </span>
+                    <% } else { %>
+                      <span class="inline-flex items-center gap-0.5 px-2 py-0.5 rounded border text-[11px] font-semibold bg-sky-100 text-sky-800 border-sky-200 dark:bg-sky-500/15 dark:text-sky-300 dark:border-sky-500/30" title="Perangkat ini berada di atas perangkat tujuan">
+                        &uarr; Uplink
+                      </span>
+                    <% } %>
                   </td>
 
                   <td class="py-2.5 px-4">
@@ -256,7 +270,7 @@
                 </tr>
               <% }) %>
               <tr id="port-table-empty-search" class="hidden">
-                <td colspan="7" class="py-6 px-4 text-center text-xs text-slate-400">
+                <td colspan="8" class="py-6 px-4 text-center text-xs text-slate-400">
                   Tidak ada koneksi port aktif yang cocok dengan kata kunci pencarian.
                 </td>
               </tr>
@@ -364,7 +378,7 @@
         </div>
 
         <div>
-          <label class="block text-slate-300 text-xs mb-1.5">Arah Koneksi Kabel</label>
+          <label class="block text-slate-300 text-xs mb-1.5">Target Koneksi Kabel</label>
           <div class="grid grid-cols-2 gap-2.5">
             <label class="flex items-center gap-2 bg-slate-900 border border-slate-600 rounded-lg p-2.5 cursor-pointer">
               <input type="radio" name="connection_mode" value="device" checked onchange="toggleConnectionMode()" class="text-emerald-500">
@@ -377,22 +391,51 @@
           </div>
         </div>
 
-        <!-- Mode A: Pilih Perangkat & Port Lawan -->
+        <!-- Mode A: Pilih Perangkat, Port Lawan & Posisi Hierarki Uplink/Downlink -->
         <div id="mode-device-fields" class="space-y-3 bg-slate-900/60 border border-slate-700 p-3.5 rounded-lg">
           <div>
-            <label class="block text-slate-300 text-xs mb-1">Perangkat Tujuan (Cabang <%= device.branch_code %>)</label>
-            <select id="select_peer_device" onchange="loadTargetPorts()" class="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-white text-xs disabled:opacity-70">
-              <option value="">-- Pilih Perangkat Tujuan --</option>
+            <label class="block text-slate-300 text-xs mb-1">Perangkat Lawan (Cabang <%= device.branch_code %>)</label>
+            <select id="select_peer_device" onchange="onPeerDeviceChange()" class="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-white text-xs disabled:opacity-70">
+              <option value="" data-hostname="">-- Pilih Perangkat Lawan --</option>
               <% peerDevices.forEach(pd => { %>
-                <option value="<%= pd.id %>"><%= pd.hostname %> (<%= pd.type_name %><%= pd.room_location ? ' - ' + pd.room_location : '' %>)</option>
+                <option value="<%= pd.id %>" data-hostname="<%= pd.hostname %>"><%= pd.hostname %> (<%= pd.type_name %><%= pd.room_location ? ' - ' + pd.room_location : '' %>)</option>
               <% }) %>
             </select>
           </div>
+
           <div>
-            <label class="block text-slate-300 text-xs mb-1">Port Tujuan (Hanya port kosong)</label>
+            <label class="block text-slate-300 text-xs mb-1">Port Lawan (Hanya port kosong)</label>
             <select name="target_port_id" id="select_target_port" class="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-white text-xs font-mono disabled:opacity-70">
-              <option value="">-- Pilih perangkat tujuan dulu --</option>
+              <option value="">-- Pilih perangkat lawan dulu --</option>
             </select>
+          </div>
+
+          <!-- Posisi Hierarki Topologi: Menjadi Downlink vs Menjadi Uplink -->
+          <div class="pt-1 border-t border-slate-700/80">
+            <label class="block text-slate-300 text-xs mb-1.5">
+              Posisi <strong class="text-emerald-400"><%= device.hostname %></strong> pada Topologi:
+            </label>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <label class="flex items-start gap-2 bg-slate-800 border border-slate-600 hover:border-amber-400/60 rounded-lg p-2.5 cursor-pointer transition">
+                <input type="radio" name="link_role" value="downlink" onchange="updateLinkRolePreview()" class="mt-0.5 text-amber-500">
+                <div class="leading-tight">
+                  <span class="block text-xs font-semibold text-amber-300">&darr; Menjadi Downlink Perangkat</span>
+                  <span id="role-downlink-hint" class="block text-[10px] text-slate-400 mt-0.5">
+                    <%= device.hostname %> berada di bawah perangkat lawan
+                  </span>
+                </div>
+              </label>
+
+              <label class="flex items-start gap-2 bg-slate-800 border border-slate-600 hover:border-sky-400/60 rounded-lg p-2.5 cursor-pointer transition">
+                <input type="radio" name="link_role" value="uplink" checked onchange="updateLinkRolePreview()" class="mt-0.5 text-sky-500">
+                <div class="leading-tight">
+                  <span class="block text-xs font-semibold text-sky-300">&uarr; Menjadi Uplink Perangkat</span>
+                  <span id="role-uplink-hint" class="block text-[10px] text-slate-400 mt-0.5">
+                    <%= device.hostname %> berada di atas perangkat lawan
+                  </span>
+                </div>
+              </label>
+            </div>
           </div>
         </div>
 
@@ -504,6 +547,7 @@
 
 <script>
   const CAN_CONNECT_PORT = <%= can('port.connect') ? 'true' : 'false' %>;
+  const CURRENT_DEVICE_HOSTNAME = <%- JSON.stringify(device.hostname) %>;
 
   function unlockPageScroll() {
     document.documentElement.classList.remove('overflow-hidden');
@@ -538,7 +582,8 @@
       port.link_speed,
       port.cable_type,
       port.vlan_info,
-      port.notes
+      port.notes,
+      port.link_role === 'downlink' ? 'downlink' : 'uplink'
     ]
       .filter(Boolean)
       .join(' ')
@@ -600,7 +645,6 @@
       }
     });
 
-    // Sinkronkan filter pada tabel Daftar Koneksi Port Aktif di bawahnya
     let matchedRowCount = 0;
     tableRows.forEach(row => {
       if (!query) {
@@ -623,7 +667,6 @@
       emptyTableRow.classList.toggle('hidden', !query || matchedRowCount > 0);
     }
 
-    // Update badge jumlah port yang ditemukan
     if (statusBadge) {
       if (!query) {
         statusBadge.classList.add('hidden');
@@ -644,6 +687,29 @@
       input.focus();
     }
     filterVisualPorts('');
+  }
+
+  function updateLinkRolePreview() {
+    const peerSelect = document.getElementById('select_peer_device');
+    const selectedOpt = peerSelect && peerSelect.selectedIndex >= 0
+      ? peerSelect.options[peerSelect.selectedIndex]
+      : null;
+    const peerName = (selectedOpt && selectedOpt.getAttribute('data-hostname')) || 'perangkat lawan';
+
+    const downlinkHint = document.getElementById('role-downlink-hint');
+    const uplinkHint = document.getElementById('role-uplink-hint');
+
+    if (downlinkHint) {
+      downlinkHint.innerHTML = `<strong class="text-slate-200">${CURRENT_DEVICE_HOSTNAME}</strong> berada di <u>bawah</u> <strong class="text-amber-300">${peerName}</strong>`;
+    }
+    if (uplinkHint) {
+      uplinkHint.innerHTML = `<strong class="text-slate-200">${CURRENT_DEVICE_HOSTNAME}</strong> berada di <u>atas</u> <strong class="text-sky-300">${peerName}</strong>`;
+    }
+  }
+
+  function onPeerDeviceChange() {
+    updateLinkRolePreview();
+    loadTargetPorts();
   }
 
   function openPortModal(btn) {
@@ -670,20 +736,32 @@
     const disconnectBtn = document.getElementById('btn-disconnect-port');
 
     document.getElementById('select_peer_device').value = '';
-    document.getElementById('select_target_port').innerHTML = '<option value="">-- Pilih perangkat tujuan dulu --</option>';
+    document.getElementById('select_target_port').innerHTML = '<option value="">-- Pilih perangkat lawan dulu --</option>';
     document.getElementById('input_end_device_info').value = '';
+
+    // Default link_role ke 'uplink' untuk koneksi baru
+    const defaultRoleRadio = document.querySelector('input[name="link_role"][value="uplink"]');
+    if (defaultRoleRadio) defaultRoleRadio.checked = true;
 
     if (port.connection_id) {
       connBox.classList.remove('hidden');
       if (disconnectBtn) disconnectBtn.classList.remove('hidden');
 
       if (port.peer_device_hostname) {
-        connText.innerHTML = `Terhubung ke <strong>${port.peer_device_hostname}</strong>`;
+        const roleBadgeText = port.link_role === 'downlink'
+          ? '(Downlink dari perangkat lawan)'
+          : '(Uplink ke perangkat lawan)';
+        connText.innerHTML = `Terhubung ke <strong>${port.peer_device_hostname}</strong> (${port.peer_port_name}) <span class="text-slate-400">${roleBadgeText}</span>`;
         jumpBtn.href = `/devices/${port.peer_device_id}/visual`;
         jumpBtn.classList.remove('hidden');
 
         document.querySelector('input[name="connection_mode"][value="device"]').checked = true;
         document.getElementById('select_peer_device').value = port.peer_device_id;
+
+        const activeRole = port.link_role === 'downlink' ? 'downlink' : 'uplink';
+        const roleRadio = document.querySelector(`input[name="link_role"][value="${activeRole}"]`);
+        if (roleRadio) roleRadio.checked = true;
+
         loadTargetPorts(port.peer_port_id, port.peer_port_name);
       } else {
         connText.innerHTML = `Terhubung ke End-Device: <strong>${port.end_device_info}</strong>`;
@@ -699,6 +777,7 @@
       document.querySelector('input[name="connection_mode"][value="device"]').checked = true;
     }
 
+    updateLinkRolePreview();
     toggleConnectionMode();
 
     document.querySelectorAll('#port-connect-form input, #port-connect-form select').forEach(el => {
@@ -759,7 +838,7 @@
     const portSelect = document.getElementById('select_target_port');
 
     if (!targetDeviceId) {
-      portSelect.innerHTML = '<option value="">-- Pilih perangkat tujuan dulu --</option>';
+      portSelect.innerHTML = '<option value="">-- Pilih perangkat lawan dulu --</option>';
       return;
     }
 
@@ -770,7 +849,7 @@
       const res = await fetch(`/api/devices/${targetDeviceId}/available-ports`);
       const ports = await res.json();
 
-      portSelect.innerHTML = '<option value="">-- Pilih Port Tujuan --</option>';
+      portSelect.innerHTML = '<option value="">-- Pilih Port Lawan --</option>';
 
       if (preselectPortId && preselectPortName) {
         const opt = document.createElement('option');
