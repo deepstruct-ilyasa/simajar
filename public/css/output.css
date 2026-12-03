@@ -2228,11 +2228,6 @@ video {
   border-color: rgb(63 63 70 / var(--tw-border-opacity, 1));
 }
 
-.border-amber-300 {
-  --tw-border-opacity: 1;
-  border-color: rgb(252 211 77 / var(--tw-border-opacity, 1));
-}
-
 .border-t-transparent {
   border-top-color: transparent;
 }
@@ -2272,10 +2267,6 @@ video {
 
 .bg-amber-500\/15 {
   background-color: rgb(245 158 11 / 0.15);
-}
-
-.bg-amber-500\/30 {
-  background-color: rgb(245 158 11 / 0.3);
 }
 
 .bg-amber-500\/90 {
@@ -3596,11 +3587,6 @@ video {
   color: rgb(161 161 170 / var(--tw-text-opacity, 1));
 }
 
-.text-amber-700 {
-  --tw-text-opacity: 1;
-  color: rgb(180 83 9 / var(--tw-text-opacity, 1));
-}
-
 .underline {
   text-decoration-line: underline;
 }
@@ -4412,10 +4398,6 @@ video {
   border-color: rgb(30 41 59 / 0.8);
 }
 
-.dark\:border-amber-700\/60:is(.dark *) {
-  border-color: rgb(180 83 9 / 0.6);
-}
-
 .dark\:bg-amber-500\/10:is(.dark *) {
   background-color: rgb(245 158 11 / 0.1);
 }
@@ -4538,35 +4520,6 @@ video {
 
 .dark\:bg-slate-950\/60:is(.dark *) {
   background-color: rgb(2 6 23 / 0.6);
-}
-
-.dark\:bg-amber-950\/80:is(.dark *) {
-  background-color: rgb(69 26 3 / 0.8);
-}
-
-.dark\:bg-emerald-400:is(.dark *) {
-  --tw-bg-opacity: 1;
-  background-color: rgb(52 211 153 / var(--tw-bg-opacity, 1));
-}
-
-.dark\:bg-sky-400:is(.dark *) {
-  --tw-bg-opacity: 1;
-  background-color: rgb(56 189 248 / var(--tw-bg-opacity, 1));
-}
-
-.dark\:from-slate-800:is(.dark *) {
-  --tw-gradient-from: #1e293b var(--tw-gradient-from-position);
-  --tw-gradient-to: rgb(30 41 59 / 0) var(--tw-gradient-to-position);
-  --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to);
-}
-
-.dark\:via-slate-700:is(.dark *) {
-  --tw-gradient-to: rgb(51 65 85 / 0)  var(--tw-gradient-to-position);
-  --tw-gradient-stops: var(--tw-gradient-from), #334155 var(--tw-gradient-via-position), var(--tw-gradient-to);
-}
-
-.dark\:to-slate-600:is(.dark *) {
-  --tw-gradient-to: #475569 var(--tw-gradient-to-position);
 }
 
 .dark\:text-amber-200\/90:is(.dark *) {
@@ -5045,10 +4998,6 @@ video {
 
   .md\:grid-cols-2 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .md\:justify-end {
-    justify-content: flex-end;
   }
 }
 

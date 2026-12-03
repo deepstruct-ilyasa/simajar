@@ -17,25 +17,25 @@
       </div>
       <p class="text-xs text-slate-400">Registrasi fisik perangkat, pelacakan status operasional, garansi, mutasi lokasi, dan riwayat perbaikan.</p>
     </div>
-    <div class="flex flex-wrap items-center justify-end gap-2">
+    <div class="w-full sm:w-auto flex items-stretch sm:items-center justify-end gap-2">
       <!-- Tombol Cetak Massal (Muncul otomatis saat ada checkbox dicentang) -->
-      <div id="bulk-print-toolbar" class="hidden items-center gap-1.5 text-slate-950 bg-amber-400 hover:bg-amber-500 border border-amber-500/40 px-2.5 py-2.5 rounded-lg transition">
+      <div id="bulk-print-toolbar" class="hidden flex-1 sm:flex-initial items-center justify-center gap-1.5 text-slate-950 bg-amber-400 hover:bg-amber-500 border border-amber-500/40 px-2.5 py-2.5 rounded-lg transition min-w-0">
         <button type="button" onclick="openBulkQrLabelModal()"
-          class="inline-flex items-center justify-center gap-1.5 font-semibold text-xs rounded-md transition shadow-sm cursor-pointer">
-          <i data-lucide="printer" class="w-3.5 h-3.5"></i>
-          <span>Cetak Label (<span id="bulk-selected-count">0</span>)</span>
+          class="w-full inline-flex items-center justify-center gap-1.5 font-semibold text-xs rounded-md transition cursor-pointer truncate">
+          <i data-lucide="printer" class="w-3.5 h-3.5 shrink-0"></i>
+          <span class="truncate">Cetak Label (<span id="bulk-selected-count">0</span>)</span>
         </button>
       </div>
 
       <% if (can('asset.write')) { %>
         <button type="button" onclick="openModal('modal-asset-settings')"
-          class="inline-flex items-center justify-center gap-2 bg-slate-700 hover:bg-slate-600 text-slate-200 border border-slate-600 font-medium text-xs px-3.5 py-2.5 rounded-lg transition cursor-pointer">
-          <i data-lucide="settings-2" class="w-4 h-4 text-sky-400"></i>
+          class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 bg-slate-700 hover:bg-slate-600 text-slate-200 border border-slate-600 font-medium text-xs px-3.5 py-2.5 rounded-lg transition cursor-pointer">
+          <i data-lucide="settings-2" class="w-4 h-4 text-sky-400 shrink-0"></i>
           <span>Format</span>
         </button>
         <button type="button" onclick="openAddAssetModal()" title="Tambah Aset"
-          class="inline-flex items-center justify-center gap-2 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-semibold text-sm px-4 py-2.5 rounded-lg transition shadow-sm cursor-pointer">
-          <i data-lucide="plus" class="w-4 h-4"></i>
+          class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-semibold text-sm px-4 py-2.5 rounded-lg transition shadow-sm cursor-pointer">
+          <i data-lucide="plus" class="w-4 h-4 shrink-0"></i>
         </button>
       <% } %>
     </div>
@@ -1075,9 +1075,9 @@
   const PREFERRED_MIN_BYTES = Math.floor(1.6 * 1024 * 1024);
 
   const LABEL_PRESETS = {
-    '58x32': { widthMm: 58, heightMm: 32, qrMm: 18, codePt: 6, textPt: 6, metaPt: 5.5, scalePreview: 1.35 },
-    '50x30': { widthMm: 50, heightMm: 30, qrMm: 16, codePt: 6, textPt: 5.3, metaPt: 5, scalePreview: 1.45 },
-    '60x40': { widthMm: 60, heightMm: 40, qrMm: 22, codePt: 7.8, textPt: 6.8, metaPt: 6.2, scalePreview: 1.3 },
+    '58x32': { widthMm: 58, heightMm: 32, qrMm: 18, codePt: 6, textPt: 6, metaPt: 6, scalePreview: 1.35 },
+    '50x30': { widthMm: 50, heightMm: 30, qrMm: 16, codePt: 5.5, textPt: 5.5, metaPt: 5, scalePreview: 1.45 },
+    '60x40': { widthMm: 60, heightMm: 40, qrMm: 25, codePt: 7.9, textPt: 6.5, metaPt: 6.5, scalePreview: 1.3 },
     '80x50': { widthMm: 80, heightMm: 50, qrMm: 28, codePt: 9.5, textPt: 8.2, metaPt: 7.5, scalePreview: 1.15 }
   };
 
