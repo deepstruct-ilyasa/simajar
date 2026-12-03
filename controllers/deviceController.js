@@ -187,7 +187,7 @@ exports.store = (req, res) => {
       }
     };
 
-    generateGroup(existingAsset.rj45_count, 'Port', 'RJ45', existingAsset.rj45_capacity || '1G');
+    generateGroup(existingAsset.rj45_count, 'LAN', 'RJ45', existingAsset.rj45_capacity || '1G');
     generateGroup(existingAsset.sfp_count, 'SFP', 'SFP', existingAsset.sfp_capacity || '1G');
     generateGroup(existingAsset.sfp_plus_count, 'SFP+', 'SFP+', existingAsset.sfp_plus_capacity || '10G');
     generateGroup(existingAsset.qsfp_plus_count, 'QSFP+', 'QSFP+', existingAsset.qsfp_plus_capacity || '40G');
@@ -297,7 +297,7 @@ exports.update = (req, res) => {
           );
         };
 
-        syncPorts('RJ45', 'Port', modelSpec.rj45_count || 0, modelSpec.rj45_capacity || '1G');
+        syncPorts('RJ45', 'LAN', modelSpec.rj45_count || 0, modelSpec.rj45_capacity || '1G');
         syncPorts('SFP', 'SFP', modelSpec.sfp_count || 0, modelSpec.sfp_capacity || '1G');
         syncPorts('SFP+', 'SFP+', modelSpec.sfp_plus_count || 0, modelSpec.sfp_plus_capacity || '10G');
         syncPorts('QSFP+', 'QSFP+', modelSpec.qsfp_plus_count || 0, modelSpec.qsfp_plus_capacity || '40G');
