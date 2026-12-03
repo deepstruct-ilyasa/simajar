@@ -5,7 +5,10 @@
   <!-- Header Bar -->
   <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-800 border border-slate-700 p-4 rounded-xl">
     <div>
-      <h2 class="text-base font-semibold text-white">Riwayat Service, Perbaikan & RMA Aset</h2>
+      <div class="flex items-center gap-2 flex-wrap">
+        <i data-lucide="wrench" class="w-4 h-4 text-emerald-500"></i>
+        <h2 class="text-base font-semibold text-white">Riwayat Service, Perbaikan & RMA Aset</h2>
+      </div>
       <p class="text-xs text-slate-400">Pencatatan keluhan kerusakan perangkat, tindakan perbaikan internal/vendor, status RMA, dan estimasi biaya.</p>
     </div>
     <% if (can('asset.write')) { %>

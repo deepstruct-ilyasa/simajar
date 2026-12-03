@@ -5,7 +5,10 @@
   <!-- Header Bar -->
   <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-800 border border-slate-700 p-4 rounded-xl">
     <div>
-      <h2 class="text-base font-semibold text-white">Daftar Pengguna</h2>
+      <div class="flex items-center gap-2 flex-wrap">
+        <i data-lucide="users" class="w-4 h-4 text-emerald-500"></i>
+        <h2 class="text-base font-semibold text-white">Daftar Pengguna</h2>
+      </div>
       <p class="text-xs text-slate-400">Kelola role Administrator, User Cabang, dan Viewer beserta cakupan cabang & menunya.</p>
     </div>
     <% if (can('user.write')) { %>

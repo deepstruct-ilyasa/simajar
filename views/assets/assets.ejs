@@ -11,7 +11,10 @@
   <!-- Header Bar -->
   <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-800 border border-slate-700 p-4 rounded-xl">
     <div>
-      <h2 class="text-base font-semibold text-white">Inventaris & Master Aset IT</h2>
+      <div class="flex items-center gap-2 flex-wrap">
+        <i data-lucide="boxes" class="w-4 h-4 text-emerald-500"></i>
+        <h2 class="text-base font-semibold text-white">Inventaris & Master Aset</h2>
+      </div>
       <p class="text-xs text-slate-400">Registrasi fisik perangkat, pelacakan status operasional, garansi, mutasi lokasi, dan riwayat perbaikan.</p>
     </div>
     <div class="flex flex-wrap items-center justify-end gap-2">
@@ -125,11 +128,11 @@
 
     <%
       const statusMap = {
-        use: { label: 'USE', cls: 'dark:bg-emerald-500/15 dark:text-emerald-400 border-2 border-emerald-500/30' },
-        spare: { label: 'SPARE', cls: 'dark:bg-amber-500/15 dark:text-amber-400 border-2 border-amber-500/30' },
-        maintenance: { label: 'SERVICE', cls: 'dark:bg-sky-500/15 dark:text-sky-400 border-2 border-sky-500/30' },
-        broken: { label: 'RUSAK', cls: 'dark:bg-rose-500/15 dark:text-rose-400 border-2 border-rose-500/30' },
-        disposed: { label: 'AFKIR', cls: 'dark:bg-slate-700 dark:text-slate-400 border-2 border-slate-600' }
+        use: { label: 'USE', cls: 'font-bold dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-2 border-emerald-500/30' },
+        spare: { label: 'SPARE', cls: 'font-bold dark:bg-amber-500/15 text-amber-600 dark:text-amber-400 border-2 border-amber-500/30' },
+        maintenance: { label: 'SERVICE', cls: 'font-bold dark:bg-sky-500/15 text-sky-600 dark:text-sky-400 border-2 border-sky-500/30' },
+        broken: { label: 'RUSAK', cls: 'font-bold dark:bg-rose-500/15 text-rose-600 dark:text-rose-400 border-2 border-rose-500/30' },
+        disposed: { label: 'AFKIR', cls: 'font-bold dark:bg-slate-700 text-slate-600 dark:text-slate-400 border-2 border-slate-600' }
       };
     %>
 
@@ -257,7 +260,7 @@
       <div class="hidden md:block overflow-x-auto relative">
         <table class="w-full text-left border-collapse text-sm whitespace-nowrap">
           <thead>
-            <tr class="bg-slate-900 border-b border-slate-700 text-slate-400 text-xs uppercase">
+            <tr class="bg-slate-900 border-b border-slate-700 py-3.5 text-slate-400 text-xs uppercase">
               <!-- Freeze Kolom 1: Checkbox -->
               <th class="sticky left-0 z-20 bg-slate-900 py-3 px-3 w-10 min-w-[2.5rem] max-w-[2.5rem] text-center">
                 <input type="checkbox" id="select-all-visible-assets" onchange="toggleSelectAllVisible(this.checked)"
@@ -365,7 +368,7 @@
                   <% } %>
                 </td>
                 <!-- Freeze Cell Kanan: Aksi -->
-                <td class="sticky right-0 z-10 bg-slate-800 group-hover:bg-slate-700 py-3.5 px-4 text-center space-x-1 border-l border-slate-700/80 shadow-[-4px_0_8px_-2px_rgba(0,0,0,0.25)] transition">
+                <td class="sticky right-0 z-10 bg-slate-800 group-hover:bg-slate-700 py-3.5 px-1.5 text-center space-x-1 border-l border-slate-700/80 shadow-[-4px_0_8px_-2px_rgba(0,0,0,0.25)] transition">
                   <a href="/assets/<%= a.id %>" title="Detail & Riwayat Aset"
                     class="inline-flex p-2 rounded-lg bg-slate-700/70 hover:bg-slate-700 text-slate-200 border border-slate-600 transition">
                     <i data-lucide="eye" class="w-4 h-4"></i>

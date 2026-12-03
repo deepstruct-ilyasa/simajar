@@ -5,26 +5,22 @@
 <main class="p-4 sm:p-6 flex-1 w-full space-y-5">
 
   <!-- Header & Tombol Tambah Faceplate -->
-  <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-4 sm:p-5 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-800 border border-slate-700 p-4 rounded-xl">
     <div>
       <div class="flex items-center gap-2 flex-wrap">
-        <i data-lucide="cpu" class="w-4 h-4 text-emerald-500"></i>
+        <i data-lucide="notebook-tabs" class="w-4 h-4 text-emerald-500"></i>
         <h2 class="text-base font-bold text-slate-800 dark:text-white">Daftar Faceplate Perangkat</h2>
       </div>
       <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
         Pratinjau langsung seluruh template. Setiap template baru otomatis tersinkron ke form Perangkat.
       </p>
     </div>
-
-    <div class="flex flex-wrap items-center gap-2">
-      <% if (can('device.write')) { %>
-        <button type="button" onclick="openCreateFaceplateModal()"
-          class="inline-flex items-center gap-2 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-semibold text-xs px-3.5 py-2 rounded-lg transition shadow-sm cursor-pointer">
-          <i data-lucide="plus" class="w-4 h-4"></i>
-          <span>Tambah Faceplate</span>
-        </button>
-      <% } %>
-    </div>
+    <% if (can('device.write')) { %>
+      <button onclick="openCreateFaceplateModal()" title="Tambah Faceplate"
+        class="inline-flex items-center justify-center gap-2 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-semibold text-sm px-4 py-2.5 rounded-lg transition shadow-sm cursor-pointer">
+        <i data-lucide="plus" class="w-4 h-4"></i>
+      </button>
+    <% } %>
   </div>
 
   <!-- Filter Kategori -->

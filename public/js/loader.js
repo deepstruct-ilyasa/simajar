@@ -77,7 +77,7 @@
         inset: 0;
         z-index: 30;
         display: flex;
-        align-items: flex-start;
+        align-items: center;
         justify-content: center;
         padding: 1rem;
         border-radius: inherit;
@@ -96,11 +96,10 @@
         visibility: visible;
       }
 
-      /* Kartu loader sticky agar tetap terlihat di tengah layar baik di desktop maupun mobile */
+      /* Kartu loader tepat di tengah area konten */
       .simajar-loader-card {
-        position: sticky;
-        top: min(38vh, 260px);
-        margin-top: clamp(2rem, 14vh, 8rem);
+        position: relative;
+        margin: auto;
         display: flex;
         flex-direction: column;
         align-items: center;
@@ -126,8 +125,6 @@
 
       @media (max-width: 640px) {
         .simajar-loader-card {
-          top: 32vh;
-          margin-top: 3.5rem;
           max-width: 240px;
           padding: 1rem 1.25rem;
         }

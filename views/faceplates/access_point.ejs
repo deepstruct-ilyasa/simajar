@@ -46,11 +46,11 @@
                             <line x1="24" y1="15" x2="24" y2="18.5" stroke="#f59e0b" stroke-width="1.2"/>
                         </svg>
                         <span class="text-[9px] font-mono font-bold truncate max-w-full leading-none">
-                            <%= port.port_name.replace('Port ', 'ETH') %>
+                            <%= port.port_name.replace('Port ', '') %>
                         </span>
                     </button>
                     <span class="text-[9px] font-mono font-bold text-slate-600">
-                        <%= idx === 0 ? 'ETH0 / PoE' : 'LAN' %>
+                        <%= idx === 0 ? 'LAN / PoE' : 'LAN' %>
                     </span>
                 </div>
                 <% }) %>

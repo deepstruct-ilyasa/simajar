@@ -14,29 +14,29 @@
         </div>
           <%
             const detailStatusMap = {
-              use: { label: 'USE', cls: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30' },
-              spare: { label: 'SPARE', cls: 'bg-amber-500/15 text-amber-400 border-amber-500/30' },
-              maintenance: { label: 'SERVICE', cls: 'bg-sky-500/15 text-sky-400 border-sky-500/30' },
-              broken: { label: 'RUSAK', cls: 'bg-rose-500/15 text-rose-400 border-rose-500/30' },
-              disposed: { label: 'AFKIR', cls: 'bg-slate-700 text-slate-400 border-slate-600' }
+              use: { label: 'USE', cls: 'font-bold dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-2 border-emerald-500/30' },
+              spare: { label: 'SPARE', cls: 'font-bold dark:bg-amber-500/15 text-amber-600 dark:text-amber-400 border-2 border-amber-500/30' },
+              maintenance: { label: 'SERVICE', cls: 'font-bold dark:bg-sky-500/15 text-sky-600 dark:text-sky-400 border-2 border-sky-500/30' },
+              broken: { label: 'RUSAK', cls: 'font-bold dark:bg-rose-500/15 text-rose-600 dark:text-rose-400 border-2 border-rose-500/30' },
+              disposed: { label: 'AFKIR', cls: 'font-bold dark:bg-slate-700 text-slate-600 dark:text-slate-400 border-2 border-slate-600' }
             };
             const detailSt = detailStatusMap[asset.status] || detailStatusMap.spare;
           %>
           <span class="px-2.5 py-0.5 rounded-md text-[11px] font-bold uppercase border <%= detailSt.cls %>">
             <%= detailSt.label %>
           </span>
-        <p class="text-xs text-slate-400"><%= asset.type_name %> — <%= asset.brand_name || '-' %> <%= asset.model_name || '' %></p>
+        <p class="text-xs text-slate-400 pt-1.5"><%= asset.type_name %> — <%= asset.brand_name || '-' %> <%= asset.model_name || '' %></p>
       </div>
     </div>
 
-    <div class="flex flex-wrap items-center gap-2 text-xs">
+    <div class="flex flex-wrap items-center justify-center gap-2 text-xs">
       <% if (can('asset.write')) { %>
         <button type="button" onclick="openModal('modal-move-asset')" title="Mutasi Lokasi"
-          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-400 border border-sky-500/30 font-semibold transition cursor-pointer">
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-400 border-2 border-sky-500/30 font-semibold transition cursor-pointer">
           <i data-lucide="arrow-left-right" class="w-4 h-4"></i>
         </button>
         <button type="button" onclick="openModal('modal-maintenance-asset')" title="Catat Service"
-          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-400 border border-amber-500/30 font-semibold transition cursor-pointer">
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-400 border-2 border-amber-500/30 font-semibold transition cursor-pointer">
           <i data-lucide="wrench" class="w-4 h-4"></i>
         </button>
       <% } %>

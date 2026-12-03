@@ -5,17 +5,17 @@
         <div class="w-full flex items-center justify-between border-b border-slate-700/80 pb-2.5">
             <div class="flex items-center gap-2">
                 <span class="w-3 h-3 rounded-full bg-emerald-400 ring-4 ring-emerald-500/20"></span>
-                <span class="text-xs font-bold text-slate-100 tracking-wide"><%= device.brand || 'VoIP Gateway' %></span>
-                <span class="text-xs text-slate-400 font-mono"><%= device.model || '' %></span>
+                <span class="text-xs font-bold text-zinc-200 tracking-wide"><%= device.brand || '' %></span>
+                <span class="text-xs text-zinc-200 font-mono"><%= device.model || '' %></span>
                 <% if (device.is_poe) { %>
                     <span class="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-amber-950/80 text-amber-300 border border-amber-700/60">PoE</span>
                 <% } %>
             </div>
             <div class="flex items-center gap-2">
-                <span class="flex items-center gap-1 text-[9px] font-mono text-slate-400">
+                <span class="flex items-center gap-1 text-[9px] font-mono text-zinc-200">
                     <span class="w-1.5 h-1.5 rounded-full bg-sky-400"></span>SYS
                 </span>
-                <span class="text-[10px] font-mono font-semibold text-slate-300 bg-slate-950 border border-slate-700 px-2 py-0.5 rounded-full">
+                <span class="text-[10px] font-mono font-semibold text-zinc-200 bg-slate-950 border border-slate-700 px-2 py-0.5 rounded-full">
                     <%= device.hostname %>
                 </span>
             </div>
@@ -56,7 +56,7 @@
                                     <line x1="24" y1="15" x2="24" y2="18.5" stroke="#f59e0b" stroke-width="1.2"/>
                                 </svg>
                                 <span class="text-[9px] font-mono font-bold truncate max-w-full leading-none">
-                                    <%= port.port_name.replace('Port ', 'ETH') %>
+                                    <%= port.port_name.replace('Port ', '') %>
                                 </span>
                             </button>
                             <span class="text-[9px] font-mono font-bold <%= idx === 0 ? 'text-sky-400' : 'text-emerald-400' %>">

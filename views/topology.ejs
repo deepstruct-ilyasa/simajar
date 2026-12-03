@@ -820,7 +820,13 @@
     }
 
     function updateTopologyTheme() {
-      if (!nodesDataSet || !edgesDataSet) return;
+      const canvasEl = document.getElementById('topology-canvas');
+      if (!canvasEl || !document.body.contains(canvasEl)) {
+        window.removeEventListener('themeChanged', updateTopologyTheme);
+        return;
+      }
+      if (!network || !network.canvas || !nodesDataSet || !edgesDataSet) return;
+
       const isDark = document.documentElement.classList.contains('dark');
 
       const updatedNodes = nodesDataSet.get().map(node => {
@@ -857,7 +863,9 @@
       });
       edgesDataSet.update(updatedEdges);
 
-      if (network) network.redraw();
+      if (network && network.canvas && network.canvas.frame) {
+        network.redraw();
+      }
     }
 
     if (window._topoThemeHandler) {

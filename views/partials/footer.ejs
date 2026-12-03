@@ -143,19 +143,19 @@
 
       let btnClass = 'bg-emerald-500 hover:bg-emerald-600 text-slate-950';
       if (type === 'error') {
-        iconBox.className = 'w-12 h-12 rounded-2xl mx-auto flex items-center justify-center bg-rose-500/15 text-rose-500 dark:text-rose-400 border border-rose-500/30';
+        iconBox.className = 'w-12 h-12 font-bold rounded-2xl mx-auto flex items-center justify-center bg-rose-500/15 text-rose-600 dark:text-rose-400 border-2 border-rose-500/30';
         iconBox.innerHTML = '<i data-lucide="alert-circle" class="w-6 h-6"></i>';
         btnClass = 'bg-rose-500 hover:bg-rose-600 text-white';
       } else if (type === 'warning') {
-        iconBox.className = 'w-12 h-12 rounded-2xl mx-auto flex items-center justify-center bg-amber-500/15 text-amber-500 dark:text-amber-400 border border-amber-500/30';
+        iconBox.className = 'w-12 h-12 font-bold rounded-2xl mx-auto flex items-center justify-center bg-amber-500/15 text-amber-600 dark:text-amber-400 border-2 border-amber-500/30';
         iconBox.innerHTML = '<i data-lucide="alert-triangle" class="w-6 h-6"></i>';
         btnClass = 'bg-amber-500 hover:bg-amber-600 text-slate-950';
       } else if (type === 'info') {
-        iconBox.className = 'w-12 h-12 rounded-2xl mx-auto flex items-center justify-center bg-sky-500/15 text-sky-500 dark:text-sky-400 border border-sky-500/30';
+        iconBox.className = 'w-12 h-12 font-bold rounded-2xl mx-auto flex items-center justify-center bg-sky-500/15 text-sky-600 dark:text-sky-400 border-2 border-sky-500/30';
         iconBox.innerHTML = '<i data-lucide="info" class="w-6 h-6"></i>';
         btnClass = 'bg-sky-500 hover:bg-sky-600 text-slate-950';
       } else {
-        iconBox.className = 'w-12 h-12 rounded-2xl mx-auto flex items-center justify-center bg-emerald-500/15 text-emerald-500 dark:text-emerald-400 border border-emerald-500/30';
+        iconBox.className = 'w-12 h-12 font-bold rounded-2xl mx-auto flex items-center justify-center bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-2 border-emerald-500/30';
         iconBox.innerHTML = '<i data-lucide="check-circle-2" class="w-6 h-6"></i>';
       }
 
@@ -199,19 +199,19 @@
       _globalConfirmCallback = typeof opts.onConfirm === 'function' ? opts.onConfirm : null;
 
       if (type === 'danger') {
-        iconBox.className = 'w-12 h-12 rounded-2xl mx-auto flex items-center justify-center bg-rose-500/15 text-rose-500 dark:text-rose-400 border border-rose-500/30';
+        iconBox.className = 'w-12 h-12 font-bold rounded-2xl mx-auto flex items-center justify-center bg-rose-500/15 text-rose-600 dark:text-rose-400 border-2 border-rose-500/30';
         iconBox.innerHTML = '<i data-lucide="trash-2" class="w-6 h-6"></i>';
         okBtn.className = 'py-2.5 px-4 rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-bold text-xs transition cursor-pointer';
       } else if (type === 'success') {
-        iconBox.className = 'w-12 h-12 rounded-2xl mx-auto flex items-center justify-center bg-emerald-500/15 text-emerald-500 dark:text-emerald-400 border border-emerald-500/30';
+        iconBox.className = 'w-12 h-12 font-bold rounded-2xl mx-auto flex items-center justify-center bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-2 border-emerald-500/30';
         iconBox.innerHTML = '<i data-lucide="check-circle-2" class="w-6 h-6"></i>';
         okBtn.className = 'py-2.5 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold text-xs transition cursor-pointer';
       } else if (type === 'info') {
-        iconBox.className = 'w-12 h-12 rounded-2xl mx-auto flex items-center justify-center bg-sky-500/15 text-sky-500 dark:text-sky-400 border border-sky-500/30';
+        iconBox.className = 'w-12 h-12 font-bold rounded-2xl mx-auto flex items-center justify-center bg-sky-500/15 text-sky-600 dark:text-sky-400 border-2 border-sky-500/30';
         iconBox.innerHTML = '<i data-lucide="info" class="w-6 h-6"></i>';
         okBtn.className = 'py-2.5 px-4 rounded-xl bg-sky-500 hover:bg-sky-600 text-slate-950 font-bold text-xs transition cursor-pointer';
       } else {
-        iconBox.className = 'w-12 h-12 rounded-2xl mx-auto flex items-center justify-center bg-amber-500/15 text-amber-500 dark:text-amber-400 border border-amber-500/30';
+        iconBox.className = 'w-12 h-12 font-bold rounded-2xl mx-auto flex items-center justify-center bg-amber-500/15 text-amber-600 dark:text-amber-400 border-2 border-amber-500/30';
         iconBox.innerHTML = '<i data-lucide="alert-triangle" class="w-6 h-6"></i>';
         okBtn.className = 'py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs transition cursor-pointer';
       }
