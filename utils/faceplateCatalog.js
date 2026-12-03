@@ -182,13 +182,13 @@ function buildDummyPortGroups(meta) {
     const isConnected = i === 1 || (totalRj45 >= 4 && i === 3);
     rj45.push({
       id: i,
-      port_name: `Port ${i}`,
+      port_name: `LAN ${i}`,
       port_type: 'RJ45',
       port_capacity: '1G',
       connection_id: isConnected ? i : null,
       link_speed: i === 1 ? '1G' : (i === 3 ? '100M' : null),
       peer_device_hostname: i === 1 ? 'SW-ACCESS-01' : null,
-      peer_port_name: i === 1 ? 'Port 12' : null,
+      peer_port_name: i === 1 ? 'LAN 12' : null,
       end_device_info: i === 3 ? 'Workstation Admin' : null
     });
   }
