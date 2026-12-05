@@ -405,8 +405,14 @@ exports.updateModel = (req, res) => {
         id
       );
 
-      // Sinkronkan brand_id pada assets yang menggunakan model ini
-      db.prepare('UPDATE assets SET brand_id = ? WHERE model_id = ?').run(brand_id, id);
+      // Sinkronkan brand_id dan device_type_id pada assets yang menggunakan model ini
+      if (typeIdVal !== null) {
+        db.prepare('UPDATE assets SET brand_id = ?, device_type_id = ? WHERE model_id = ?')
+          .run(brand_id, typeIdVal, id);
+      } else {
+        db.prepare('UPDATE assets SET brand_id = ? WHERE model_id = ?')
+          .run(brand_id, id);
+      }
 
       if (sync_existing_devices === '1') {
         const linkedDevices = db.prepare(`
@@ -457,7 +463,11 @@ exports.updateModel = (req, res) => {
     });
     res.redirect('/device-models?success=' + encodeURIComponent(`Model berhasil diperbarui menjadi "${model_name.trim()}".`));
   } catch (err) {
-    res.redirect('/device-models?error=' + encodeURIComponent('Gagal memperbarui model (duplikat pada brand tersebut).'));
+    console.error('[updateModel Error]:', err);
+    const msg = String(err.message || '').includes('UNIQUE')
+      ? 'Gagal memperbarui model (duplikat pada brand tersebut).'
+      : `Gagal memperbarui model: ${err.message}`;
+    res.redirect('/device-models?error=' + encodeURIComponent(msg));
   }
 };
 
