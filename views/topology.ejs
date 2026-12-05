@@ -10,7 +10,7 @@
       </h2>
       <p class="text-xs text-slate-500 dark:text-slate-400">
         Menampilkan <strong class="text-slate-700 dark:text-slate-200"><%= devices.length %></strong> perangkat dan 
-        <strong class="text-slate-700 dark:text-slate-200"><%= connections.length %></strong> jalur koneksi aktif. Klik perangkat untuk menyorot jalur, atau klik <strong class="text-emerald-600 dark:text-emerald-400">+ / −</strong> untuk collapse perangkat.
+        <strong class="text-slate-700 dark:text-slate-200"><%= connections.length %></strong> jalur koneksi aktif. Klik perangkat untuk menyorot jalur uplink sampai perangkat teratas, atau klik <strong class="text-emerald-600 dark:text-emerald-400">+ / −</strong> untuk collapse perangkat.
       </p>
     </div>
 
@@ -79,7 +79,7 @@
   <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 py-3 flex-1 min-h-0">
 
     <!-- Kanvas Vis.js -->
-    <div id="topology-canvas-wrapper" class="lg:col-span-12 relative bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-lg overflow-hidden flex flex-col min-h-[380px] lg:min-h-0 transition-all duration-200">
+    <div id="topology-canvas-wrapper" class="lg:col-span-12 relative bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-lg overflow-hidden flex flex-col min-h-[380px] lg:min-h-0">
       <% if (devices.length === 0) { %>
         <div class="flex-1 flex flex-col items-center justify-center p-8 text-center text-slate-500 dark:text-slate-400 text-sm">
           <i data-lucide="network" class="w-10 h-10 mb-3 text-slate-400"></i>
@@ -108,7 +108,7 @@
             <span class="w-3.5 h-0.5 border-t-2 border-dashed border-slate-400 inline-block"></span> End Device
           </span>
           <span class="inline-flex items-center gap-1.5 text-sky-600 dark:text-sky-400 font-medium">
-            <span class="w-3.5 h-1 rounded bg-sky-400 inline-block"></span> Uplink Aktif
+            <span class="w-3.5 h-1 rounded bg-sky-400 inline-block"></span> Jalur Uplink Aktif
           </span>
         </div>
       <% } %>
@@ -411,20 +411,50 @@
     }
 
     // =========================================================
-    // PENYESUAIAN MENYELURUH DINAMIS & SIMETRIS PER UPLINK:
-    // Semua node menyesuaikan agar tidak ada yang bertumpuk,
-    // 1 downlink lurus, 2 terbagi rata, 3 di tengah, dst.
+    // TELUSURI JALUR UPLINK BERANTAI SAMPAI PERANGKAT TERATAS
+    // =========================================================
+    function getUplinkChainToRoot(startNodeId) {
+      const activeNodeIds = new Set();
+      const activeEdgeIds = new Set();
+      if (!startNodeId || !edgesDataSet) return { activeNodeIds, activeEdgeIds };
+
+      const queue = [startNodeId];
+      activeNodeIds.add(startNodeId);
+
+      while (queue.length > 0) {
+        const currId = queue.shift();
+        edgesDataSet.forEach(edge => {
+          if (edge.hidden) return;
+          if (edge.to === currId) {
+            activeEdgeIds.add(edge.id);
+            if (!activeNodeIds.has(edge.from)) {
+              activeNodeIds.add(edge.from);
+              queue.push(edge.from);
+            }
+          }
+        });
+      }
+
+      return { activeNodeIds, activeEdgeIds };
+    }
+
+    // =========================================================
+    // PENATAAN POHON SUBTREE SECARA REKURSIF (ANTI BERTUMPUK)
+    // Menjamin dari render pertama tiap subtree terpisah rapi
+    // dan induk berada tepat di tengah anak-anaknya.
     // =========================================================
     function resolveDynamicNodeCollisions() {
       if (!network || !nodesDataSet || !edgesDataSet) return;
 
       const positions = network.getPositions();
       const visibleChildren = new Map();
+      const visibleParents = new Map();
       const levelGroups = new Map();
 
       nodesDataSet.forEach(node => {
         if (node.hidden || !positions[node.id]) return;
         visibleChildren.set(node.id, []);
+        visibleParents.set(node.id, []);
         const lvl = node.level ?? 0;
         if (!levelGroups.has(lvl)) levelGroups.set(lvl, []);
         levelGroups.get(lvl).push(node.id);
@@ -435,91 +465,126 @@
         if (visibleChildren.has(edge.from) && visibleChildren.has(edge.to)) {
           const list = visibleChildren.get(edge.from);
           if (!list.includes(edge.to)) list.push(edge.to);
+          visibleParents.get(edge.to).push(edge.from);
         }
       });
 
       const downlinkSpacing = 240;
-      const minNodeGap = 245;
+      const subtreeGap = 250;
+      const levelHeight = 230;
 
-      function shiftNodeAndDescendants(rootId, deltaX, visited = new Set()) {
-        if (visited.has(rootId) || !positions[rootId]) return;
-        visited.add(rootId);
-        positions[rootId].x += deltaX;
-        const kids = visibleChildren.get(rootId) || [];
-        kids.forEach(kId => shiftNodeAndDescendants(kId, deltaX, visited));
-      }
-
-      function spreadLevelNodes(ids) {
-        ids.sort((a, b) => positions[a].x - positions[b].x);
-        for (let i = 1; i < ids.length; i++) {
-          const prevId = ids[i - 1];
-          const currId = ids[i];
-          const diff = positions[currId].x - positions[prevId].x;
-          if (diff < minNodeGap) {
-            const shift = minNodeGap - diff;
-            shiftNodeAndDescendants(currId, shift);
-          }
+      const visibleRoots = [];
+      nodesDataSet.forEach(node => {
+        if (node.hidden || !positions[node.id]) return;
+        if ((visibleParents.get(node.id) || []).length === 0) {
+          visibleRoots.push(node.id);
         }
+      });
+
+      visibleRoots.sort((a, b) => {
+        const na = nodesDataSet.get(a);
+        const nb = nodesDataSet.get(b);
+        if (na && nb && na.branchId !== nb.branchId) {
+          return String(na.branchId).localeCompare(String(nb.branchId));
+        }
+        return (positions[a]?.x || 0) - (positions[b]?.x || 0);
+      });
+
+      const subtreeWidthCache = new Map();
+      const visitedTree = new Set();
+
+      function computeSubtreeWidth(nodeId, path = new Set()) {
+        if (subtreeWidthCache.has(nodeId)) return subtreeWidthCache.get(nodeId);
+        if (path.has(nodeId)) return downlinkSpacing;
+        path.add(nodeId);
+
+        const kids = (visibleChildren.get(nodeId) || []).filter(k => !visitedTree.has(k));
+        if (kids.length === 0) {
+          subtreeWidthCache.set(nodeId, downlinkSpacing);
+          return downlinkSpacing;
+        }
+
+        kids.sort((a, b) => {
+          const wa = (visibleChildren.get(a) || []).length;
+          const wb = (visibleChildren.get(b) || []).length;
+          if (wa !== wb) return wa - wb;
+          return a.localeCompare(b);
+        });
+
+        let totalW = 0;
+        kids.forEach((kid, idx) => {
+          totalW += computeSubtreeWidth(kid, new Set(path));
+          if (idx > 0) totalW += 20;
+        });
+
+        const finalW = Math.max(downlinkSpacing, totalW);
+        subtreeWidthCache.set(nodeId, finalW);
+        return finalW;
       }
+
+      const assignedNodes = new Set();
+
+      function layoutSubtree(nodeId, leftX) {
+        if (assignedNodes.has(nodeId)) return;
+        assignedNodes.add(nodeId);
+
+        const lvl = nodesDataSet.get(nodeId)?.level ?? 0;
+        const targetY = lvl * levelHeight;
+        const kids = (visibleChildren.get(nodeId) || []).filter(k => !assignedNodes.has(k));
+
+        if (kids.length === 0) {
+          const w = subtreeWidthCache.get(nodeId) || downlinkSpacing;
+          positions[nodeId] = { x: leftX + w / 2, y: targetY };
+          return;
+        }
+
+        let cursorX = leftX;
+        const kidCenters = [];
+
+        kids.forEach((kid, idx) => {
+          const kw = computeSubtreeWidth(kid);
+          layoutSubtree(kid, cursorX);
+          if (positions[kid]) {
+            kidCenters.push(positions[kid].x);
+          }
+          cursorX += kw + (idx < kids.length - 1 ? 20 : 0);
+        });
+
+        const minKidX = Math.min(...kidCenters);
+        const maxKidX = Math.max(...kidCenters);
+        positions[nodeId] = {
+          x: (minKidX + maxKidX) / 2,
+          y: targetY
+        };
+      }
+
+      let currentRootX = 0;
+      visibleRoots.forEach((rootId, idx) => {
+        const rw = computeSubtreeWidth(rootId);
+        layoutSubtree(rootId, currentRootX);
+        currentRootX += rw + (idx < visibleRoots.length - 1 ? subtreeGap : 0);
+      });
 
       const sortedLevelsAsc = Array.from(levelGroups.keys()).sort((a, b) => a - b);
-
-      for (let iter = 0; iter < 3; iter++) {
-        sortedLevelsAsc.forEach(lvl => {
-          spreadLevelNodes(levelGroups.get(lvl) || []);
-        });
-
-        sortedLevelsAsc.forEach(lvl => {
-          const parents = levelGroups.get(lvl) || [];
-          parents.forEach(parentId => {
-            const pPos = positions[parentId];
-            if (!pPos) return;
-            const kids = (visibleChildren.get(parentId) || []).filter(k => positions[k]);
-            if (kids.length === 0) return;
-
-            kids.sort((a, b) => positions[a].x - positions[b].x);
-            const count = kids.length;
-            kids.forEach((kidId, idx) => {
-              const offset = (idx - (count - 1) / 2) * downlinkSpacing;
-              positions[kidId].x = pPos.x + offset;
-            });
-          });
-
-          const nextLvl = lvl + 1;
-          if (levelGroups.has(nextLvl)) {
-            spreadLevelNodes(levelGroups.get(nextLvl) || []);
-          }
-        });
-
-        const sortedLevelsDesc = [...sortedLevelsAsc].reverse();
-        sortedLevelsDesc.forEach(lvl => {
-          const ids = levelGroups.get(lvl) || [];
-          ids.forEach(nId => {
-            const kids = (visibleChildren.get(nId) || []).filter(k => positions[k]);
-            if (kids.length > 0 && positions[nId]) {
-              const minKidX = Math.min(...kids.map(k => positions[k].x));
-              const maxKidX = Math.max(...kids.map(k => positions[k].x));
-              positions[nId].x = (minKidX + maxKidX) / 2;
-            }
-          });
-          spreadLevelNodes(ids);
-        });
-      }
-
       sortedLevelsAsc.forEach(lvl => {
         const ids = (levelGroups.get(lvl) || []).sort((a, b) => positions[a].x - positions[b].x);
         for (let i = 1; i < ids.length; i++) {
           const prev = positions[ids[i - 1]];
           const curr = positions[ids[i]];
-          if (curr.x - prev.x < minNodeGap) {
-            curr.x = prev.x + minNodeGap;
+          if (curr.x - prev.x < downlinkSpacing) {
+            curr.x = prev.x + downlinkSpacing;
           }
         }
       });
 
-      Object.keys(positions).forEach(nId => {
-        network.moveNode(nId, positions[nId].x, positions[nId].y);
-      });
+      const allX = Object.values(positions).map(p => p.x);
+      if (allX.length > 0) {
+        const centerOffsetX = (Math.min(...allX) + Math.max(...allX)) / 2;
+        Object.keys(positions).forEach(nId => {
+          positions[nId].x -= centerOffsetX;
+          network.moveNode(nId, positions[nId].x, positions[nId].y);
+        });
+      }
     }
 
     function escapeXml(unsafe) {
@@ -673,24 +738,21 @@
     }
 
     // =========================================================
-    // SINKRONISASI OPACITY NODE SAAT NODE / KABEL DIKLIK
+    // SINKRONISASI OPACITY NODE (MENYOROT RANTAI UPLINK KE ROOT)
     // =========================================================
     function syncNodesDimmingState() {
       if (!nodesDataSet || !edgesDataSet) return;
 
-      const activeNodeIds = new Set();
+      let activeNodeIds = new Set();
 
       if (selectedDeviceNodeId) {
-        activeNodeIds.add(selectedDeviceNodeId);
-        edgesDataSet.forEach(edge => {
-          if (!edge.hidden && edge.to === selectedDeviceNodeId) {
-            activeNodeIds.add(edge.from);
-          }
-        });
+        const chain = getUplinkChainToRoot(selectedDeviceNodeId);
+        activeNodeIds = chain.activeNodeIds;
       } else if (selectedEdgeId) {
         const edge = edgesDataSet.get(selectedEdgeId);
         if (edge) {
-          activeNodeIds.add(edge.from);
+          const chainFromUplink = getUplinkChainToRoot(edge.from);
+          activeNodeIds = chainFromUplink.activeNodeIds;
           activeNodeIds.add(edge.to);
         }
       }
@@ -711,7 +773,7 @@
       }
     }
 
-    // Terkunci pada arah Uplink -> Downlink (tidak dibalik berdasarkan posisi kiri/kanan)
+    // Terkunci pada arah Uplink -> Downlink
     function buildSpacedPortLabelItems(conn) {
       const portUplink = conn.port_a_name || '-';
       const speed = conn.link_speed || '1G';
@@ -811,6 +873,17 @@
         edgesByParent.get(item.edge.from).push(item);
       });
 
+      let activeUplinkEdgeIds = new Set();
+      if (selectedDeviceNodeId) {
+        activeUplinkEdgeIds = getUplinkChainToRoot(selectedDeviceNodeId).activeEdgeIds;
+      } else if (selectedEdgeId) {
+        const clickedEdge = edgesDataSet.get(selectedEdgeId);
+        if (clickedEdge) {
+          activeUplinkEdgeIds = getUplinkChainToRoot(clickedEdge.from).activeEdgeIds;
+          activeUplinkEdgeIds.add(selectedEdgeId);
+        }
+      }
+
       const hasAnySelection = Boolean(selectedDeviceNodeId || selectedEdgeId);
       const normalPass = [];
       const highlightedPass = [];
@@ -859,7 +932,7 @@
           const busY = baseBusY + (hasMultipleUplinks ? centeredIncoming * 10 : 0);
 
           const isEdgeClicked = selectedEdgeId === edge.id;
-          const isUplinkOfSelectedNode = Boolean(selectedDeviceNodeId && edge.to === selectedDeviceNodeId);
+          const isUplinkOfSelectedNode = activeUplinkEdgeIds.has(edge.id);
           const isHighlighted = isEdgeClicked || isUplinkOfSelectedNode;
 
           const renderItem = {
@@ -900,15 +973,15 @@
         }
 
         ctx.save();
-        ctx.globalAlpha = isDimmed ? 0.20 : 1.0;
+        ctx.globalAlpha = isDimmed ? 0.16 : 1.0;
         ctx.strokeStyle = strokeColor;
-        ctx.lineWidth = isHighlighted ? (edge.width || 2.3) + 1.6 : (edge.width || 2.3);
+        ctx.lineWidth = isHighlighted ? (edge.width || 2.3) + 1.8 : (edge.width || 2.3);
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
 
         if (isHighlighted) {
           ctx.shadowColor = strokeColor;
-          ctx.shadowBlur = 11;
+          ctx.shadowBlur = 12;
         }
 
         if (edge.dashes) {
@@ -921,7 +994,7 @@
 
         ctx.fillStyle = strokeColor;
         ctx.beginPath();
-        ctx.arc(endPt.x, endPt.y, isHighlighted ? 3.5 : 2.5, 0, Math.PI * 2);
+        ctx.arc(endPt.x, endPt.y, isHighlighted ? 3.8 : 2.5, 0, Math.PI * 2);
         ctx.fill();
 
         if (edge.rawConn) {
@@ -1007,6 +1080,9 @@
       const descendants = getAllDescendants(nodeId);
       if (descendants.size === 0) return;
 
+      const prevViewPos = network ? network.getViewPosition() : null;
+      const prevScale = network ? network.getScale() : null;
+
       if (collapsedNodeIds.has(nodeId)) {
         collapsedNodeIds.delete(nodeId);
       } else {
@@ -1014,6 +1090,10 @@
       }
       applyCollapseState();
       syncEdgeLabelsOrientation();
+
+      if (network && prevViewPos && prevScale) {
+        network.moveTo({ position: prevViewPos, scale: prevScale, animation: false });
+      }
       if (network && network.canvas && network.canvas.frame) {
         network.redraw();
       }
@@ -1073,19 +1153,46 @@
         : `Minimize Cabang (−${cInfo.totalDescendants} perangkat)`;
     }
 
+    // Jaga kamera tetap terkunci pada titik awal sebelum kontainer kanvas berubah lebar
+    function preserveCameraWhileResizing(callback) {
+      if (!network) {
+        callback();
+        return;
+      }
+      const prevViewPos = network.getViewPosition();
+      const prevScale = network.getScale();
+      callback();
+
+      const container = document.getElementById('topology-canvas');
+      if (container) {
+        const rect = container.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) {
+          network.setSize(`${Math.round(rect.width)}px`, `${Math.round(rect.height)}px`);
+        }
+      }
+      network.moveTo({
+        position: prevViewPos,
+        scale: prevScale,
+        animation: false
+      });
+      if (network.canvas && network.canvas.frame) {
+        network.redraw();
+      }
+    }
+
     function openInspectorPanel() {
       const canvasWrap = document.getElementById('topology-canvas-wrapper');
       const panel = document.getElementById('inspector-panel');
       if (!canvasWrap || !panel) return;
 
       const wasHidden = panel.classList.contains('hidden');
-      canvasWrap.classList.remove('lg:col-span-12');
-      canvasWrap.classList.add('lg:col-span-9');
-      panel.classList.remove('hidden');
-      panel.classList.add('flex');
-
-      if (wasHidden && network && network.canvas && network.canvas.frame) {
-        requestAnimationFrame(() => network.redraw());
+      if (wasHidden) {
+        preserveCameraWhileResizing(() => {
+          canvasWrap.classList.remove('lg:col-span-12');
+          canvasWrap.classList.add('lg:col-span-9');
+          panel.classList.remove('hidden');
+          panel.classList.add('flex');
+        });
       }
     }
 
@@ -1098,15 +1205,19 @@
       const panel = document.getElementById('inspector-panel');
       if (!canvasWrap || !panel) return;
 
-      panel.classList.add('hidden');
-      panel.classList.remove('flex');
-      canvasWrap.classList.remove('lg:col-span-9');
-      canvasWrap.classList.add('lg:col-span-12');
-
-      if (network) {
+      const wasVisible = !panel.classList.contains('hidden');
+      if (wasVisible) {
+        preserveCameraWhileResizing(() => {
+          panel.classList.add('hidden');
+          panel.classList.remove('flex');
+          canvasWrap.classList.remove('lg:col-span-9');
+          canvasWrap.classList.add('lg:col-span-12');
+          if (network) network.unselectAll();
+        });
+      } else if (network) {
         network.unselectAll();
         if (network.canvas && network.canvas.frame) {
-          requestAnimationFrame(() => network.redraw());
+          network.redraw();
         }
       }
     };
@@ -1249,6 +1360,11 @@
         window._activeTopologyNetwork = null;
       }
 
+      if (window._topoResizeObserver) {
+        window._topoResizeObserver.disconnect();
+        window._topoResizeObserver = null;
+      }
+
       buildHierarchyTree();
 
       const isDark = document.documentElement.classList.contains('dark');
@@ -1337,6 +1453,7 @@
       edgesDataSet = new vis.DataSet(edgesArray);
 
       const options = {
+        autoResize: false,
         layout: {
           hierarchical: {
             enabled: true,
@@ -1364,10 +1481,39 @@
       network = new vis.Network(container, { nodes: nodesDataSet, edges: edgesDataSet }, options);
       window._activeTopologyNetwork = network;
 
-      network.once('stabilized', () => {
-        resolveDynamicNodeCollisions();
-        syncEdgeLabelsOrientation();
+      // Sinkronkan ukuran kanvas secara manual agar vis.Network tidak menggeser kamera saat resize
+      const syncCanvasSizeKeepCamera = () => {
+        if (!network || !container || !document.body.contains(container)) return;
+        const pos = network.getViewPosition();
+        const scl = network.getScale();
+        const rect = container.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) {
+          network.setSize(`${Math.round(rect.width)}px`, `${Math.round(rect.height)}px`);
+          network.moveTo({ position: pos, scale: scl, animation: false });
+          network.redraw();
+        }
+      };
+
+      window._topoResizeObserver = new ResizeObserver(() => {
+        syncCanvasSizeKeepCamera();
       });
+      window._topoResizeObserver.observe(container);
+
+      window._onPageCleanup = function () {
+        if (window._topoResizeObserver) {
+          window._topoResizeObserver.disconnect();
+          window._topoResizeObserver = null;
+        }
+      };
+
+      // Set ukuran awal kanvas dan tata posisi subtree secara sinkron
+      const initialRect = container.getBoundingClientRect();
+      if (initialRect.width > 0 && initialRect.height > 0) {
+        network.setSize(`${Math.round(initialRect.width)}px`, `${Math.round(initialRect.height)}px`);
+      }
+      resolveDynamicNodeCollisions();
+      syncEdgeLabelsOrientation();
+      network.fit({ animation: false });
 
       network.on('dragging', function () {
         syncEdgeLabelsOrientation();
@@ -1452,12 +1598,9 @@
         }
       });
 
-      requestAnimationFrame(() => {
-        resolveDynamicNodeCollisions();
-        syncEdgeLabelsOrientation();
-        if (network) network.fit({ animation: false });
+      setTimeout(() => {
         if (window.SimajarLoader) window.SimajarLoader.hide();
-      });
+      }, 60);
     }
 
     function updateTopologyTheme() {
@@ -1667,7 +1810,12 @@
           container.style.width = origInlineWidth;
           container.style.height = origInlineHeight;
 
-          network.setSize('100%', '100%');
+          const rect = container.getBoundingClientRect();
+          if (rect.width > 0 && rect.height > 0) {
+            network.setSize(`${Math.round(rect.width)}px`, `${Math.round(rect.height)}px`);
+          } else {
+            network.setSize('100%', '100%');
+          }
           network.moveTo({
             position: origViewPos,
             scale: origScale,

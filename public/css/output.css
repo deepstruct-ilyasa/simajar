@@ -1169,6 +1169,10 @@ video {
   max-height: 92vh;
 }
 
+.max-h-\[calc\(100\%-1\.5rem\)\] {
+  max-height: calc(100% - 1.5rem);
+}
+
 .min-h-0 {
   min-height: 0px;
 }
@@ -5058,6 +5062,14 @@ video {
     inset: 0px;
   }
 
+  .lg\:right-3 {
+    right: 0.75rem;
+  }
+
+  .lg\:top-3 {
+    top: 0.75rem;
+  }
+
   .lg\:col-span-12 {
     grid-column: span 12 / span 12;
   }
@@ -5124,6 +5136,10 @@ video {
 
   .lg\:min-h-0 {
     min-height: 0px;
+  }
+
+  .lg\:w-80 {
+    width: 20rem;
   }
 
   .lg\:translate-x-0 {
