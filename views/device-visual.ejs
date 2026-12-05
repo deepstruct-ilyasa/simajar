@@ -1,6 +1,6 @@
 <%- include('partials/header', { pageTitle: `` }) %>
 
-<main class="p-4 sm:p-6 flex-1 w-full space-y-6">
+<main class="p-4 sm:p-6 pb-28 md:pb-8 flex-1 w-full space-y-6" style="padding-bottom: calc(7rem + env(safe-area-inset-bottom, 0px));">
 
   <!-- Breadcrumb & Info Header Perangkat -->
   <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-slate-800 border border-slate-700 p-4 sm:p-5 rounded-xl shadow">
@@ -374,7 +374,8 @@
 
         <div>
           <label class="block text-slate-300 text-xs mb-1">Nama Port</label>
-          <input type="text" name="port_name" id="input_port_name" required class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white font-mono text-xs dark:focus:outline-none dark:focus:border-emerald-400 disabled:opacity-70">
+          <input type="text" name="port_name" id="input_port_name" required readonly tabindex="-1"
+            class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-slate-400 font-mono text-xs caret-transparent pointer-events-none select-none opacity-75 focus:outline-none">
         </div>
 
         <div>
@@ -386,7 +387,7 @@
             </label>
             <label class="flex items-center gap-2 bg-slate-900 border border-slate-600 rounded-lg p-2.5 cursor-pointer">
               <input type="radio" name="connection_mode" value="end_device" onchange="toggleConnectionMode()" class="text-sky-500">
-              <span class="text-xs text-slate-200">End-Device / Ruangan</span>
+              <span class="text-xs text-slate-200">End-Device</span>
             </label>
           </div>
         </div>
@@ -404,7 +405,7 @@
           </div>
 
           <div>
-            <label class="block text-slate-300 text-xs mb-1">Port Lawan (Hanya port kosong)</label>
+            <label class="block text-slate-300 text-xs mb-1">Interface Lawan</label>
             <select name="target_port_id" id="select_target_port" class="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-white text-xs font-mono disabled:opacity-70">
               <option value="">-- Pilih perangkat lawan dulu --</option>
             </select>
@@ -416,22 +417,22 @@
               Posisi <strong class="text-emerald-400"><%= device.hostname %></strong> pada Topologi:
             </label>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <label class="flex items-start gap-2 bg-slate-800 border border-slate-600 hover:border-amber-400/60 rounded-lg p-2.5 cursor-pointer transition">
-                <input type="radio" name="link_role" value="downlink" onchange="updateLinkRolePreview()" class="mt-0.5 text-amber-500">
+              <label class="flex items-start gap-2 bg-slate-800 border border-slate-600 hover:border-sky-400/60 rounded-lg p-2.5 cursor-pointer transition">
+                <input type="radio" name="link_role" value="uplink" checked onchange="updateLinkRolePreview()" class="mt-0.5 text-sky-500">
                 <div class="leading-tight">
-                  <span class="block text-xs font-semibold text-amber-300">&darr; Menjadi Downlink Perangkat</span>
-                  <span id="role-downlink-hint" class="block text-[10px] text-slate-400 mt-0.5">
-                    <%= device.hostname %> berada di bawah perangkat lawan
+                  <span class="block text-xs font-semibold border-b mb-2 text-sky-300">&uarr; Menjadi Uplink Perangkat</span>
+                  <span id="role-uplink-hint" class="block text-[11px] text-slate-400 mt-0.5">
+                    <%= device.hostname %> berada di atas perangkat lawan
                   </span>
                 </div>
               </label>
 
-              <label class="flex items-start gap-2 bg-slate-800 border border-slate-600 hover:border-sky-400/60 rounded-lg p-2.5 cursor-pointer transition">
-                <input type="radio" name="link_role" value="uplink" checked onchange="updateLinkRolePreview()" class="mt-0.5 text-sky-500">
+              <label class="flex items-start gap-2 bg-slate-800 border border-slate-600 hover:border-amber-400/60 rounded-lg p-2.5 cursor-pointer transition">
+                <input type="radio" name="link_role" value="downlink" onchange="updateLinkRolePreview()" class="mt-0.5 text-amber-500">
                 <div class="leading-tight">
-                  <span class="block text-xs font-semibold text-sky-300">&uarr; Menjadi Uplink Perangkat</span>
-                  <span id="role-uplink-hint" class="block text-[10px] text-slate-400 mt-0.5">
-                    <%= device.hostname %> berada di atas perangkat lawan
+                  <span class="block text-xs font-semibold border-b mb-2 text-amber-300">&darr; Menjadi Downlink Perangkat</span>
+                  <span id="role-downlink-hint" class="block text-[11px] text-slate-400 mt-0.5">
+                    <%= device.hostname %> berada di bawah perangkat lawan
                   </span>
                 </div>
               </label>
@@ -548,6 +549,14 @@
 <script>
   const CAN_CONNECT_PORT = <%= can('port.connect') ? 'true' : 'false' %>;
   const CURRENT_DEVICE_HOSTNAME = <%- JSON.stringify(device.hostname) %>;
+
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
 
   function unlockPageScroll() {
     document.documentElement.classList.remove('overflow-hidden');
@@ -694,16 +703,17 @@
     const selectedOpt = peerSelect && peerSelect.selectedIndex >= 0
       ? peerSelect.options[peerSelect.selectedIndex]
       : null;
-    const peerName = (selectedOpt && selectedOpt.getAttribute('data-hostname')) || 'perangkat lawan';
+    const peerName = escapeHtml((selectedOpt && selectedOpt.getAttribute('data-hostname')) || 'perangkat lawan');
+    const safeCurrentHost = escapeHtml(CURRENT_DEVICE_HOSTNAME);
 
     const downlinkHint = document.getElementById('role-downlink-hint');
     const uplinkHint = document.getElementById('role-uplink-hint');
 
     if (downlinkHint) {
-      downlinkHint.innerHTML = `<strong class="text-slate-200">${CURRENT_DEVICE_HOSTNAME}</strong> berada di <u>bawah</u> <strong class="text-amber-300">${peerName}</strong>`;
+      downlinkHint.innerHTML = `<strong class="text-slate-200">${safeCurrentHost}</strong> berada di <u>bawah</u> <strong class="text-amber-300">${peerName}</strong>`;
     }
     if (uplinkHint) {
-      uplinkHint.innerHTML = `<strong class="text-slate-200">${CURRENT_DEVICE_HOSTNAME}</strong> berada di <u>atas</u> <strong class="text-sky-300">${peerName}</strong>`;
+      uplinkHint.innerHTML = `<strong class="text-slate-200">${safeCurrentHost}</strong> berada di <u>atas</u> <strong class="text-sky-300">${peerName}</strong>`;
     }
   }
 
@@ -739,7 +749,6 @@
     document.getElementById('select_target_port').innerHTML = '<option value="">-- Pilih perangkat lawan dulu --</option>';
     document.getElementById('input_end_device_info').value = '';
 
-    // Default link_role ke 'uplink' untuk koneksi baru
     const defaultRoleRadio = document.querySelector('input[name="link_role"][value="uplink"]');
     if (defaultRoleRadio) defaultRoleRadio.checked = true;
 
@@ -751,8 +760,8 @@
         const roleBadgeText = port.link_role === 'downlink'
           ? '(Downlink dari perangkat lawan)'
           : '(Uplink ke perangkat lawan)';
-        connText.innerHTML = `Terhubung ke <strong>${port.peer_device_hostname}</strong> (${port.peer_port_name}) <span class="text-slate-400">${roleBadgeText}</span>`;
-        jumpBtn.href = `/devices/${port.peer_device_id}/visual`;
+        connText.innerHTML = `Terhubung ke <strong>${escapeHtml(port.peer_device_hostname)}</strong> (${escapeHtml(port.peer_port_name)}) <span class="text-slate-400">${escapeHtml(roleBadgeText)}</span>`;
+        jumpBtn.href = `/devices/${encodeURIComponent(port.peer_device_id)}/visual`;
         jumpBtn.classList.remove('hidden');
 
         document.querySelector('input[name="connection_mode"][value="device"]').checked = true;
@@ -764,7 +773,7 @@
 
         loadTargetPorts(port.peer_port_id, port.peer_port_name);
       } else {
-        connText.innerHTML = `Terhubung ke End-Device: <strong>${port.end_device_info}</strong>`;
+        connText.innerHTML = `Terhubung ke End-Device: <strong>${escapeHtml(port.end_device_info)}</strong>`;
         jumpBtn.classList.add('hidden');
 
         document.querySelector('input[name="connection_mode"][value="end_device"]').checked = true;
@@ -846,7 +855,7 @@
     portSelect.disabled = true;
 
     try {
-      const res = await fetch(`/api/devices/${targetDeviceId}/available-ports`);
+      const res = await fetch(`/api/devices/${encodeURIComponent(targetDeviceId)}/available-ports`);
       const ports = await res.json();
 
       portSelect.innerHTML = '<option value="">-- Pilih Port Lawan --</option>';

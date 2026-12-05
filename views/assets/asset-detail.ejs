@@ -163,7 +163,7 @@
   </div>
 
   <!-- Riwayat Mutasi & Riwayat Service -->
-  <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 mb-24 lg:mb-0">
     <!-- Timeline Mutasi -->
     <div class="bg-slate-800 border border-slate-700 rounded-xl p-5 space-y-3">
       <h3 class="text-sm font-semibold text-sky-400 border-b border-slate-700 pb-2.5">Riwayat Mutasi & Penempatan</h3>
@@ -430,7 +430,7 @@
     btn.dataset.isLoading = 'true';
     btn.disabled = true;
     btn.classList.add('opacity-75', 'cursor-not-allowed');
-    btn.innerHTML = `<svg class="animate-spin h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path></svg><span>${text}</span>`;
+    btn.innerHTML = `<svg class="animate-spin h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path></svg><span>${escapeHtml(text)}</span>`;
   }
 
   function bindFormLoadingStates() {
@@ -497,8 +497,12 @@
   }
 
   function buildSingleStickerInnerHtml(d, p) {
-    const qrImgTag = d.qrDataUrl
-      ? `<img src="${d.qrDataUrl}" style="width:${p.qrMm}mm;height:${p.qrMm}mm;display:block;object-fit:contain;" />`
+    const safeQrUrl = typeof d.qrDataUrl === 'string' && d.qrDataUrl.startsWith('data:image/')
+      ? d.qrDataUrl
+      : null;
+
+    const qrImgTag = safeQrUrl
+      ? `<img src="${safeQrUrl}" style="width:${p.qrMm}mm;height:${p.qrMm}mm;display:block;object-fit:contain;" />`
       : `<div style="width:${p.qrMm}mm;height:${p.qrMm}mm;border:1px solid #000;display:flex;align-items:center;justify-content:center;font-size:6pt;text-align:center;">NO QR</div>`;
 
     return `
@@ -638,6 +642,13 @@
     const p = LABEL_PRESETS[sizeKey] || LABEL_PRESETS['58x32'];
 
     const win = window.open('', '_blank', 'width=460,height=360');
+    if (!win) {
+      if (typeof showAppAlert === 'function') {
+        showAppAlert('error', 'Popup Diblokir', 'Izinkan popup browser untuk mencetak stiker.');
+      }
+      return;
+    }
+
     win.document.write(`
       <!DOCTYPE html>
       <html>

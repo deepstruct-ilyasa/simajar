@@ -111,7 +111,7 @@
                   MAC: <span class="text-slate-300"><%= dev.mac_address || '-' %></span>
                 </div>
                 <div class="truncate text-right font-mono">
-                  IP: <strong class="text-slate-200"><%= dev.ip_address || 'No IP' %></strong>
+                  IP: <strong class="text-slate-200"><%= dev.ip_address || '-' %></strong>
                 </div>
               </div>
 
@@ -178,7 +178,7 @@
               <th class="py-3 px-4">IP Address</th>
               <th class="py-3 px-4">MAC Address</th>
               <!-- Freeze Kolom Kanan: Aksi -->
-              <th class="sticky right-0 z-20 bg-slate-900 py-3 px-4 text-center border-l border-slate-700 shadow-[-4px_0_8px_-2px_rgba(0,0,0,0.35)]">
+              <th class="sticky right-0 z-20 bg-slate-900 py-3 px-3 text-center border-l border-slate-700 shadow-[-4px_0_8px_-2px_rgba(0,0,0,0.35)]">
                 Aksi
               </th>
             </tr>
@@ -229,7 +229,7 @@
                   <div class="text-slate-200 font-medium"><%= dev.display_model || dev.model || '-' %></div>
                 </td>
                 <td class="py-3.5 px-4 font-mono">
-                  <div class="text-slate-200 font-medium"><%= dev.ip_address || 'No IP' %></div>
+                  <div class="text-slate-200 font-medium"><%= dev.ip_address || '-' %></div>
                 </td>
                 <td class="py-3.5 px-4 font-mono">
                   <div class="text-slate-200 font-medium"><%= dev.mac_address || '-' %></div>
@@ -828,9 +828,47 @@
     });
   }
 
+  const STORAGE_KEY_DEVICES_TABLE = 'simajar_devices_table_state';
+
   let currentPage = 1;
   let perPage = 8;
   let searchQuery = '';
+
+  function saveDeviceTableState() {
+    try {
+      sessionStorage.setItem(STORAGE_KEY_DEVICES_TABLE, JSON.stringify({
+        currentPage,
+        perPage,
+        searchQuery
+      }));
+    } catch (_) {}
+  }
+
+  function restoreDeviceTableState() {
+    try {
+      const raw = sessionStorage.getItem(STORAGE_KEY_DEVICES_TABLE);
+      if (!raw) return;
+      const saved = JSON.parse(raw);
+
+      if (saved.perPage === 'all' || Number.isInteger(saved.perPage)) {
+        perPage = saved.perPage;
+        const perPageSelect = document.getElementById('devices-per-page');
+        if (perPageSelect) perPageSelect.value = String(perPage);
+      }
+
+      if (typeof saved.searchQuery === 'string' && saved.searchQuery.length > 0) {
+        searchQuery = saved.searchQuery;
+        const searchInput = document.getElementById('device-search-input');
+        const clearBtn = document.getElementById('clear-search-btn');
+        if (searchInput) searchInput.value = searchQuery;
+        if (clearBtn) clearBtn.classList.remove('hidden');
+      }
+
+      if (Number.isInteger(saved.currentPage) && saved.currentPage >= 1) {
+        currentPage = saved.currentPage;
+      }
+    } catch (_) {}
+  }
 
   function renderDeviceTable() {
     const tbody = document.getElementById('devices-table-body');
@@ -861,6 +899,7 @@
       noResultBox.classList.remove('hidden');
       paginationFooter.classList.add('hidden');
       document.getElementById('search-query-label').textContent = `"${document.getElementById('device-search-input').value}"`;
+      saveDeviceTableState();
       return;
     }
 
@@ -870,6 +909,8 @@
     const totalPages = perPage === 'all' ? 1 : Math.ceil(totalFiltered / perPage);
     if (currentPage > totalPages) currentPage = totalPages;
     if (currentPage < 1) currentPage = 1;
+
+    saveDeviceTableState();
 
     const startIndex = perPage === 'all' ? 0 : (currentPage - 1) * perPage;
     const endIndex = perPage === 'all' ? totalFiltered : Math.min(startIndex + perPage, totalFiltered);
@@ -968,6 +1009,13 @@
   }
 
   document.addEventListener('DOMContentLoaded', () => {
+    // Reset halaman ke 1 saat menambah perangkat baru
+    document.getElementById('add-device-form')?.addEventListener('submit', () => {
+      currentPage = 1;
+      saveDeviceTableState();
+    });
+
+    restoreDeviceTableState();
     renderDeviceTable();
 
     const serverError = <%- JSON.stringify(typeof errorMsg !== 'undefined' ? errorMsg : null) %>;

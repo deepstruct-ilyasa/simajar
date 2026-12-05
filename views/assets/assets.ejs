@@ -1,7 +1,6 @@
 <%- include('../partials/header', { pageTitle: 'Data Inventaris Aset' }) %>
 
 <%
-  // Ambil daftar cabang yang dapat diakses dari res.locals.navBranches (branchContext.js)
   const branchList = Array.isArray(navBranches) ? navBranches : [];
   const showBranchCol = branchList.length > 1;
 %>
@@ -368,9 +367,9 @@
                   <% } %>
                 </td>
                 <!-- Freeze Cell Kanan: Aksi -->
-                <td class="sticky right-0 z-10 bg-slate-800 group-hover:bg-slate-700 py-3.5 px-1.5 text-center space-x-1 border-l border-slate-700/80 shadow-[-4px_0_8px_-2px_rgba(0,0,0,0.25)] transition">
+                <td class="sticky right-0 z-10 bg-slate-800 group-hover:bg-slate-700 py-3 px-0.5 text-center space-x-1 border-l border-slate-700/80 shadow-[-4px_0_8px_-2px_rgba(0,0,0,0.25)] transition">
                   <a href="/assets/<%= a.id %>" title="Detail & Riwayat Aset"
-                    class="inline-flex p-2 rounded-lg bg-slate-700/70 hover:bg-slate-700 text-slate-200 border border-slate-600 transition">
+                    class="inline-flex p-2 rounded-lg font-bold bg-slate-700/70 hover:bg-slate-700 text-slate-200 border-2 border-slate-600 transition">
                     <i data-lucide="eye" class="w-4 h-4"></i>
                   </a>
                   <button type="button" title="Cetak Label QR Aset"
@@ -1061,7 +1060,7 @@
   let preparedStickersList = [];
   let currentEditingAssetId = null;
 
-  const ASSET_STATE_KEY = 'netmgmt_assets_table_state';
+  const ASSET_STATE_KEY = 'simajar_assets_table_state';
   let assetState = { page: 1, perPage: 8, status: 'all', search: '' };
 
   const duplicateState = {

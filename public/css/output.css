@@ -855,6 +855,10 @@ video {
   margin-bottom: 0.5rem;
 }
 
+.mb-24 {
+  margin-bottom: 6rem;
+}
+
 .mb-3 {
   margin-bottom: 0.75rem;
 }
@@ -3044,6 +3048,10 @@ video {
   padding-bottom: 0.625rem;
 }
 
+.pb-28 {
+  padding-bottom: 7rem;
+}
+
 .pb-3 {
   padding-bottom: 0.75rem;
 }
@@ -3612,6 +3620,10 @@ video {
   color: rgb(148 163 184 / var(--tw-placeholder-opacity, 1));
 }
 
+.caret-transparent {
+  caret-color: transparent;
+}
+
 .accent-emerald-500 {
   accent-color: #10b981;
 }
@@ -4000,6 +4012,10 @@ video {
   border-color: rgb(251 191 36 / var(--tw-border-opacity, 1));
 }
 
+.hover\:border-amber-400\/60:hover {
+  border-color: rgb(251 191 36 / 0.6);
+}
+
 .hover\:border-amber-500\/60:hover {
   border-color: rgb(245 158 11 / 0.6);
 }
@@ -4038,17 +4054,13 @@ video {
   border-color: rgb(56 189 248 / var(--tw-border-opacity, 1));
 }
 
+.hover\:border-sky-400\/60:hover {
+  border-color: rgb(56 189 248 / 0.6);
+}
+
 .hover\:border-slate-500:hover {
   --tw-border-opacity: 1;
   border-color: rgb(100 116 139 / var(--tw-border-opacity, 1));
-}
-
-.hover\:border-amber-400\/60:hover {
-  border-color: rgb(251 191 36 / 0.6);
-}
-
-.hover\:border-sky-400\/60:hover {
-  border-color: rgb(56 189 248 / 0.6);
 }
 
 .hover\:bg-amber-400:hover {
@@ -5027,6 +5039,10 @@ video {
   .md\:grid-cols-2 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
+  .md\:pb-8 {
+    padding-bottom: 2rem;
+  }
 }
 
 @media (min-width: 1024px) {
@@ -5092,6 +5108,10 @@ video {
 
   .lg\:row-start-2 {
     grid-row-start: 2;
+  }
+
+  .lg\:mb-0 {
+    margin-bottom: 0px;
   }
 
   .lg\:hidden {
