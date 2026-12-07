@@ -10,7 +10,7 @@
       </h2>
       <p class="text-xs text-slate-500 dark:text-slate-400">
         Menampilkan <strong class="text-slate-700 dark:text-slate-200"><%= devices.length %></strong> perangkat dan 
-        <strong class="text-slate-700 dark:text-slate-200"><%= connections.length %></strong> jalur koneksi aktif. Klik perangkat untuk menyorot jalur uplink sampai perangkat teratas, atau klik <strong class="text-emerald-600 dark:text-emerald-400">+ / −</strong> untuk collapse perangkat.
+        <strong class="text-slate-700 dark:text-slate-200"><%= connections.length %></strong> jalur koneksi aktif. Klik perangkat untuk menyorot jalur uplink sampai perangkat teratas, atau klik card grup untuk expand &amp; pill <strong class="text-emerald-600 dark:text-emerald-400">−</strong> untuk collapse.
       </p>
     </div>
 
@@ -114,7 +114,7 @@
       <% } %>
     </div>
 
-    <!-- Panel Inspector Detail Node / Link -->
+    <!-- Panel Inspector Detail Node / Link / Cluster -->
     <div id="inspector-panel" class="hidden lg:col-span-3 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-4 shadow-lg flex-col justify-between h-fit lg:max-h-full lg:overflow-y-auto space-y-4">
       <div>
         <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-700 pb-2.5 mb-3">
@@ -175,11 +175,36 @@
               <span id="insp-dev-toggle-text">Minimize Cabang</span>
             </button>
 
+            <button type="button" id="insp-dev-recluster-btn" onclick="reclusterSelectedDeviceGroup()"
+              class="hidden w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-600 dark:text-amber-300 border border-amber-500/40 font-semibold transition cursor-pointer">
+              <span id="insp-dev-recluster-text">Gabungkan Kembali Grup</span>
+            </button>
+
             <a id="insp-dev-link" href="#"
               class="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-semibold transition">
               <i data-lucide="network" class="w-4 h-4"></i>
               <span>Buka Visual Faceplate</span>
             </a>
+          </div>
+        </div>
+
+        <!-- Detail Grup Perangkat Sejenis (Auto-Cluster > 3 unit di bawah Switch) -->
+        <div id="inspector-cluster" class="hidden space-y-3 text-xs">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h4 id="insp-cluster-title" class="text-sm font-bold text-slate-800 dark:text-white"></h4>
+              <p id="insp-cluster-subtitle" class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5"></p>
+            </div>
+            <span id="insp-cluster-badge" class="shrink-0 inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300"></span>
+          </div>
+
+          <button type="button" onclick="expandSelectedCluster()"
+            class="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-semibold transition cursor-pointer">
+            <i data-lucide="unfold-horizontal" class="w-4 h-4"></i>
+            <span>Tampilkan Semua Perangkat</span>
+          </button>
+
+          <div class="bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700 rounded-lg divide-y divide-slate-200 dark:divide-slate-800 max-h-64 overflow-y-auto" id="insp-cluster-list">
           </div>
         </div>
 
@@ -275,16 +300,27 @@
     const rawConnections = <%- JSON.stringify(connections) %>;
     const activeBranchFilter = <%- JSON.stringify(String(selectedBranchId)) %>;
 
+    const AUTO_CLUSTER_THRESHOLD = 3; // Lebih dari 3 perangkat sejenis di bawah Switch otomatis di-collapse
+    const STACK_PILL_STEP_Y = 25; // Jarak vertikal antar tumpukan tombol collapse di bawah Switch
+
     let network = null;
     let nodesDataSet = null;
     let edgesDataSet = null;
     let selectedDeviceNodeId = null;
     let selectedEdgeId = null;
 
+    // Hitbox interaktif pill collapse yang digambar langsung pada jalur kabel
+    let cableControlPillHitboxes = [];
+
     // Struktur Pohon Hirarki & State Collapse
     const childrenMap = new Map(); // nodeId -> Array<childNodeId>
     const nodeLevelMap = new Map(); // nodeId -> number (0 = root)
-    const collapsedNodeIds = new Set(); // Set<nodeId> yang sedang di-minimize
+    const collapsedNodeIds = new Set(); // Set<nodeId> yang sedang di-minimize manual
+
+    // Struktur Auto-Cluster untuk > 3 perangkat sejenis di bawah Switch
+    const autoClusterGroups = new Map(); // clusterId -> { clusterId, parentNodeId, parentHostname, typeName, accentColor, iconSvg, branchId, memberNodeIds, memberDevices, memberConns, summarySpeed }
+    const expandedClusterIds = new Set(); // Set<clusterId> yang sedang di-expand
+    const nodeToClusterMap = new Map(); // memberNodeId -> clusterId
 
     if (typeof window.setAllBranchDropdownValues === 'function') {
       window.setAllBranchDropdownValues(activeBranchFilter);
@@ -325,6 +361,70 @@
     });
 
     const isMultiBranchGroupingActive = activeBranchFilter === 'all' && branchGroupMeta.length > 1;
+
+    function isSwitchDevice(dev) {
+      if (!dev) return false;
+      if (dev.is_switch === 1 || dev.is_switch === true) return true;
+      return String(dev.type_name || '').toLowerCase().includes('switch');
+    }
+
+    // Ambil hanya grup yang sedang di-expand milik induk tertentu (untuk badge collapse)
+    function getExpandedClustersForParent(parentNodeId) {
+      const list = [];
+      autoClusterGroups.forEach((cluster, cId) => {
+        if (cluster.parentNodeId === parentNodeId && expandedClusterIds.has(cId)) {
+          list.push(cluster);
+        }
+      });
+      list.sort((a, b) => String(a.typeName || '').localeCompare(String(b.typeName || ''), 'id', { numeric: true }));
+      return list;
+    }
+
+    // Helper kunci pengurutan agar node dengan jenis (type_name) sama selalu berdampingan
+    function getNodeGroupingMeta(nodeId) {
+      if (!nodesDataSet) {
+        return { isLeaf: true, typeKey: 'zzz', hostnameKey: nodeId };
+      }
+      const node = nodesDataSet.get(nodeId);
+      if (!node) {
+        return { isLeaf: true, typeKey: 'zzz', hostnameKey: nodeId };
+      }
+      if (node.isCluster && node.clusterData) {
+        return {
+          isLeaf: true,
+          typeKey: String(node.clusterData.typeName || '').toLowerCase(),
+          hostnameKey: String(node.clusterData.typeName || '').toLowerCase()
+        };
+      }
+      if (node.rawDevice) {
+        const hasKids = (childrenMap.get(nodeId) || []).length > 0;
+        return {
+          isLeaf: !hasKids,
+          typeKey: String(node.rawDevice.type_name || '').toLowerCase(),
+          hostnameKey: String(node.rawDevice.hostname || '').toLowerCase()
+        };
+      }
+      if (node.isEndDevice && node.rawConn) {
+        return {
+          isLeaf: true,
+          typeKey: 'zzz_end_device',
+          hostnameKey: String(node.rawConn.end_device_info || '').toLowerCase()
+        };
+      }
+      return { isLeaf: true, typeKey: 'zzz', hostnameKey: nodeId };
+    }
+
+    function compareNodesGroupedByType(a, b) {
+      const ma = getNodeGroupingMeta(a);
+      const mb = getNodeGroupingMeta(b);
+
+      const byType = ma.typeKey.localeCompare(mb.typeKey, 'id', { numeric: true });
+      if (byType !== 0) return byType;
+
+      if (ma.isLeaf !== mb.isLeaf) return ma.isLeaf ? -1 : 1;
+
+      return ma.hostnameKey.localeCompare(mb.hostnameKey, 'id', { numeric: true });
+    }
 
     // =========================================================
     // BANGUN HIRARKI POHON BERDASARKAN ARAH UPLINK -> DOWNLINK
@@ -399,6 +499,82 @@
       });
     }
 
+    // =========================================================
+    // DETEKSI GRUP PERANGKAT SEJENIS (> 3 UNIT) DI BAWAH SWITCH
+    // =========================================================
+    function buildAutoClusterGroups() {
+      autoClusterGroups.clear();
+      nodeToClusterMap.clear();
+
+      const devById = new Map();
+      rawDevices.forEach(d => devById.set(d.id, d));
+
+      const incomingConnsByDev = new Map();
+      const outgoingConnsByDev = new Map();
+
+      rawConnections.forEach(conn => {
+        if (!outgoingConnsByDev.has(conn.device_a_id)) outgoingConnsByDev.set(conn.device_a_id, []);
+        outgoingConnsByDev.get(conn.device_a_id).push(conn);
+
+        if (conn.device_b_id) {
+          if (!incomingConnsByDev.has(conn.device_b_id)) incomingConnsByDev.set(conn.device_b_id, []);
+          incomingConnsByDev.get(conn.device_b_id).push(conn);
+        }
+      });
+
+      rawDevices.forEach(parentDev => {
+        if (!isSwitchDevice(parentDev)) return;
+
+        const parentNodeId = `dev_${parentDev.id}`;
+        const outConns = outgoingConnsByDev.get(parentDev.id) || [];
+        const candidatesByType = new Map();
+
+        outConns.forEach(conn => {
+          if (!conn.device_b_id) return;
+          const childDev = devById.get(conn.device_b_id);
+          if (!childDev) return;
+
+          const childOut = outgoingConnsByDev.get(childDev.id) || [];
+          const childIn = incomingConnsByDev.get(childDev.id) || [];
+          if (childOut.length > 0 || childIn.length !== 1) return;
+
+          const typeKey = String(childDev.type_name || 'Perangkat').trim();
+          if (!candidatesByType.has(typeKey)) candidatesByType.set(typeKey, []);
+          candidatesByType.get(typeKey).push({ dev: childDev, conn });
+        });
+
+        candidatesByType.forEach((items, typeName) => {
+          if (items.length <= AUTO_CLUSTER_THRESHOLD) return;
+
+          items.sort((a, b) => String(a.dev.hostname || '').localeCompare(String(b.dev.hostname || ''), 'id', { numeric: true }));
+
+          const slugType = typeName.toLowerCase().replace(/[^a-z0-9]+/g, '_');
+          const clusterId = `cluster_${parentDev.id}_${slugType}`;
+          const sampleDev = items[0].dev;
+
+          const memberNodeIds = items.map(it => `dev_${it.dev.id}`);
+          memberNodeIds.forEach(mId => nodeToClusterMap.set(mId, clusterId));
+
+          const speeds = Array.from(new Set(items.map(it => it.conn.link_speed || '1G')));
+          const summarySpeed = speeds.length === 1 ? speeds[0] : speeds.join('/');
+
+          autoClusterGroups.set(clusterId, {
+            clusterId,
+            parentNodeId,
+            parentHostname: parentDev.hostname,
+            typeName,
+            accentColor: sampleDev.topology_accent_color || '#64748b',
+            iconSvg: sampleDev.topology_icon_svg || null,
+            branchId: String(parentDev.branch_id),
+            memberNodeIds,
+            memberDevices: items.map(it => it.dev),
+            memberConns: items.map(it => it.conn),
+            summarySpeed
+          });
+        });
+      });
+    }
+
     function getAllDescendants(nodeId, acc = new Set()) {
       const kids = childrenMap.get(nodeId) || [];
       kids.forEach(kid => {
@@ -439,9 +615,7 @@
     }
 
     // =========================================================
-    // PENATAAN POHON SUBTREE SECARA REKURSIF (ANTI BERTUMPUK)
-    // Menjamin dari render pertama tiap subtree terpisah rapi
-    // dan induk berada tepat di tengah anak-anaknya.
+    // PENATAAN POHON SUBTREE (DIJEJERKAN PER JENIS + RUANG TUMPUKAN BADGE COLLAPSE)
     // =========================================================
     function resolveDynamicNodeCollisions() {
       if (!network || !nodesDataSet || !edgesDataSet) return;
@@ -470,8 +644,40 @@
       });
 
       const downlinkSpacing = 240;
+      const sameTypeGap = 16;
+      const diffTypeGap = 36;
       const subtreeGap = 250;
-      const levelHeight = 230;
+      const baseLevelHeight = 235;
+
+      // Tambahan ruang vertikal hanya saat ada grup yang sedang di-expand (menampilkan badge collapse di bawah tombol −)
+      const extraStackHeightByLevel = new Map();
+      nodesDataSet.forEach(node => {
+        if (node.hidden || !node.rawDevice) return;
+        if (collapsedNodeIds.has(node.id)) return;
+        const expandedClusters = getExpandedClustersForParent(node.id);
+        if (expandedClusters.length > 0) {
+          const lvl = node.level ?? 0;
+          const extra = expandedClusters.length * STACK_PILL_STEP_Y + 12;
+          const prevExtra = extraStackHeightByLevel.get(lvl) || 0;
+          if (extra > prevExtra) {
+            extraStackHeightByLevel.set(lvl, extra);
+          }
+        }
+      });
+
+      const levelYOffsetMap = new Map();
+      const allLevelsSorted = Array.from(levelGroups.keys()).sort((a, b) => a - b);
+      let accY = 0;
+      allLevelsSorted.forEach((lvl, idx) => {
+        if (idx === 0) {
+          levelYOffsetMap.set(lvl, 0);
+        } else {
+          const prevLvl = allLevelsSorted[idx - 1];
+          const stepH = baseLevelHeight + (extraStackHeightByLevel.get(prevLvl) || 0);
+          accY += stepH;
+          levelYOffsetMap.set(lvl, accY);
+        }
+      });
 
       const visibleRoots = [];
       nodesDataSet.forEach(node => {
@@ -487,7 +693,7 @@
         if (na && nb && na.branchId !== nb.branchId) {
           return String(na.branchId).localeCompare(String(nb.branchId));
         }
-        return (positions[a]?.x || 0) - (positions[b]?.x || 0);
+        return compareNodesGroupedByType(a, b);
       });
 
       const subtreeWidthCache = new Map();
@@ -498,23 +704,23 @@
         if (path.has(nodeId)) return downlinkSpacing;
         path.add(nodeId);
 
-        const kids = (visibleChildren.get(nodeId) || []).filter(k => !visitedTree.has(k));
+        const kids = (visibleChildren.get(nodeId) || [])
+          .filter(k => !visitedTree.has(k))
+          .sort(compareNodesGroupedByType);
+
         if (kids.length === 0) {
           subtreeWidthCache.set(nodeId, downlinkSpacing);
           return downlinkSpacing;
         }
 
-        kids.sort((a, b) => {
-          const wa = (visibleChildren.get(a) || []).length;
-          const wb = (visibleChildren.get(b) || []).length;
-          if (wa !== wb) return wa - wb;
-          return a.localeCompare(b);
-        });
-
         let totalW = 0;
         kids.forEach((kid, idx) => {
           totalW += computeSubtreeWidth(kid, new Set(path));
-          if (idx > 0) totalW += 20;
+          if (idx > 0) {
+            const prevType = getNodeGroupingMeta(kids[idx - 1]).typeKey;
+            const currType = getNodeGroupingMeta(kid).typeKey;
+            totalW += (prevType === currType) ? sameTypeGap : diffTypeGap;
+          }
         });
 
         const finalW = Math.max(downlinkSpacing, totalW);
@@ -529,8 +735,10 @@
         assignedNodes.add(nodeId);
 
         const lvl = nodesDataSet.get(nodeId)?.level ?? 0;
-        const targetY = lvl * levelHeight;
-        const kids = (visibleChildren.get(nodeId) || []).filter(k => !assignedNodes.has(k));
+        const targetY = levelYOffsetMap.get(lvl) ?? (lvl * baseLevelHeight);
+        const kids = (visibleChildren.get(nodeId) || [])
+          .filter(k => !assignedNodes.has(k))
+          .sort(compareNodesGroupedByType);
 
         if (kids.length === 0) {
           const w = subtreeWidthCache.get(nodeId) || downlinkSpacing;
@@ -547,7 +755,13 @@
           if (positions[kid]) {
             kidCenters.push(positions[kid].x);
           }
-          cursorX += kw + (idx < kids.length - 1 ? 20 : 0);
+          if (idx < kids.length - 1) {
+            const currType = getNodeGroupingMeta(kid).typeKey;
+            const nextType = getNodeGroupingMeta(kids[idx + 1]).typeKey;
+            cursorX += kw + ((currType === nextType) ? sameTypeGap : diffTypeGap);
+          } else {
+            cursorX += kw;
+          }
         });
 
         const minKidX = Math.min(...kidCenters);
@@ -565,8 +779,7 @@
         currentRootX += rw + (idx < visibleRoots.length - 1 ? subtreeGap : 0);
       });
 
-      const sortedLevelsAsc = Array.from(levelGroups.keys()).sort((a, b) => a - b);
-      sortedLevelsAsc.forEach(lvl => {
+      allLevelsSorted.forEach(lvl => {
         const ids = (levelGroups.get(lvl) || []).sort((a, b) => positions[a].x - positions[b].x);
         for (let i = 1; i < ids.length; i++) {
           const prev = positions[ids[i - 1]];
@@ -620,7 +833,7 @@
       <rect x="15" y="34" width="34" height="8" rx="2" fill="#0f172a"/>
     `;
 
-    function createDeviceCardSvgUri(dev, isDark, collapseInfo = null) {
+    function createDeviceCardSvgUri(dev, isDark) {
       const rawColor = (dev.topology_accent_color || '').trim();
       const borderColor = /^#[0-9A-Fa-f]{6}$/.test(rawColor) ? rawColor : '#64748b';
       const iconInnerSvg = (dev.topology_icon_svg && dev.topology_icon_svg.trim())
@@ -632,9 +845,7 @@
 
       const maxChars = Math.max(hostname.length, ipText.length);
       const cardWidth = Math.max(146, Math.min(234, maxChars * 8 + 38));
-      const baseCardHeight = 104;
-      const hasChildren = collapseInfo && collapseInfo.totalDescendants > 0;
-      const svgHeight = hasChildren ? 122 : baseCardHeight;
+      const cardHeight = 104;
       const centerX = cardWidth / 2;
 
       const cardBg = isDark ? '#1e293b' : '#ffffff';
@@ -642,32 +853,9 @@
       const ipBg = isDark ? '#0f172a' : '#f1f5f9';
       const ipColor = isDark ? '#34d399' : '#047857';
 
-      let toggleBadgeSvg = '';
-      if (hasChildren) {
-        const isCollapsed = collapseInfo.isCollapsed;
-        const badgeLabel = isCollapsed ? `+${collapseInfo.totalDescendants}` : '−';
-        const pillW = isCollapsed ? 42 : 26;
-        const pillH = 20;
-        const pillX = centerX - pillW / 2;
-        const pillY = baseCardHeight - 7;
-        const pillFill = isCollapsed ? '#f59e0b' : (isDark ? '#0f172a' : '#e2e8f0');
-        const pillStroke = isCollapsed ? '#fbbf24' : borderColor;
-        const pillTextCol = isCollapsed ? '#0f172a' : (isDark ? '#f8fafc' : '#0f172a');
-
-        toggleBadgeSvg = `
-          <rect x="${pillX}" y="${pillY}" width="${pillW}" height="${pillH}" rx="10"
-                fill="${pillFill}" stroke="${pillStroke}" stroke-width="1.8"/>
-          <text x="${centerX}" y="${pillY + 13.5}" text-anchor="middle"
-                font-family="ui-monospace, SFMono-Regular, monospace" font-size="11.5" font-weight="800"
-                fill="${pillTextCol}">
-            ${badgeLabel}
-          </text>
-        `;
-      }
-
       const cardSvg = `
-        <svg xmlns="http://www.w3.org/2000/svg" width="${cardWidth}" height="${svgHeight}" viewBox="0 0 ${cardWidth} ${svgHeight}">
-          <rect x="2" y="2" width="${cardWidth - 4}" height="${baseCardHeight - 4}" rx="12"
+        <svg xmlns="http://www.w3.org/2000/svg" width="${cardWidth}" height="${cardHeight}" viewBox="0 0 ${cardWidth} ${cardHeight}">
+          <rect x="2" y="2" width="${cardWidth - 4}" height="${cardHeight - 4}" rx="12"
                 fill="${cardBg}" stroke="${borderColor}" stroke-width="2.5"/>
           <path d="M14 2 H${cardWidth - 14} Q${cardWidth - 2} 2 ${cardWidth - 2} 10 V12 H2 V10 Q2 2 14 2 Z"
                 fill="${borderColor}" opacity="0.25"/>
@@ -685,7 +873,60 @@
                 fill="${ipColor}">
             ${ipText}
           </text>
-          ${toggleBadgeSvg}
+        </svg>
+      `;
+
+      return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(cardSvg.trim());
+    }
+
+    function createClusterCardSvgUri(cluster, isDark) {
+      const rawColor = (cluster.accentColor || '').trim();
+      const borderColor = /^#[0-9A-Fa-f]{6}$/.test(rawColor) ? rawColor : '#f59e0b';
+      const iconInnerSvg = (cluster.iconSvg && cluster.iconSvg.trim())
+        ? cluster.iconSvg
+        : GENERIC_FALLBACK_ICON_SVG;
+
+      const count = cluster.memberDevices.length;
+      const titleText = escapeXml(`${cluster.typeName}`);
+      const subText = escapeXml(`Klik untuk Expand (${count})`);
+
+      const maxChars = Math.max(titleText.length, subText.length);
+      const cardWidth = Math.max(166, Math.min(240, maxChars * 8 + 44));
+      const cardHeight = 104;
+      const centerX = cardWidth / 2;
+
+      const cardBg = isDark ? '#1e293b' : '#ffffff';
+      const stackBg = isDark ? '#0f172a' : '#e2e8f0';
+      const titleColor = isDark ? '#f8fafc' : '#0f172a';
+      const pillBg = isDark ? '#0f172a' : '#fef3c7';
+      const pillText = isDark ? '#fbbf24' : '#b45309';
+
+      const cardSvg = `
+        <svg xmlns="http://www.w3.org/2000/svg" width="${cardWidth}" height="${cardHeight}" viewBox="0 0 ${cardWidth} ${cardHeight}">
+          <!-- Layer tumpukan di belakang -->
+          <rect x="8" y="6" width="${cardWidth - 12}" height="${cardHeight - 4}" rx="12"
+                fill="${stackBg}" stroke="${borderColor}" stroke-width="1.6" opacity="0.55"/>
+          <rect x="5" y="4" width="${cardWidth - 8}" height="${cardHeight - 4}" rx="12"
+                fill="${stackBg}" stroke="${borderColor}" stroke-width="1.8" opacity="0.8"/>
+          <!-- Kartu utama -->
+          <rect x="2" y="2" width="${cardWidth - 6}" height="${cardHeight - 4}" rx="12"
+                fill="${cardBg}" stroke="${borderColor}" stroke-width="2.5"/>
+          <path d="M14 2 H${cardWidth - 16} Q${cardWidth - 4} 2 ${cardWidth - 4} 10 V12 H2 V10 Q2 2 14 2 Z"
+                fill="${borderColor}" opacity="0.28"/>
+          <g transform="translate(${centerX - 24}, 9) scale(0.718)">
+            ${iconInnerSvg}
+          </g>
+          <text x="${centerX - 1}" y="70" text-anchor="middle"
+                font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="800"
+                fill="${titleColor}">
+            ${titleText}
+          </text>
+          <rect x="${centerX - 66}" y="77" width="130" height="19" rx="5" fill="${pillBg}"/>
+          <text x="${centerX - 1}" y="90" text-anchor="middle"
+                font-family="ui-sans-serif, system-ui, sans-serif" font-size="10.5" font-weight="700"
+                fill="${pillText}">
+            ${subText}
+          </text>
         </svg>
       `;
 
@@ -773,7 +1014,6 @@
       }
     }
 
-    // Terkunci pada arah Uplink -> Downlink
     function buildSpacedPortLabelItems(conn) {
       const portUplink = conn.port_a_name || '-';
       const speed = conn.link_speed || '1G';
@@ -842,11 +1082,72 @@
       ctx.stroke();
     }
 
+    // Gambar pill tombol interaktif langsung pada titik jalur kabel & simpan hitbox kliknya
+    function drawCableControlPill(ctx, pill, isDark) {
+      const { x, y, text, variant } = pill;
+      ctx.save();
+      ctx.font = '800 10.5px ui-monospace, SFMono-Regular, monospace';
+      const textW = ctx.measureText(text).width;
+      const w = Math.max(26, textW + 14);
+      const h = 20;
+      const rx = x - w / 2;
+      const ry = y - h / 2;
+
+      let fill = isDark ? '#0f172a' : '#ffffff';
+      let stroke = isDark ? '#475569' : '#94a3b8';
+      let textCol = isDark ? '#f8fafc' : '#0f172a';
+
+      if (variant === 'expand_tree') {
+        fill = '#f59e0b';
+        stroke = '#fbbf24';
+        textCol = '#0f172a';
+      } else if (variant === 'collapse_cluster') {
+        fill = isDark ? '#451a03' : '#fef3c7';
+        stroke = '#f59e0b';
+        textCol = isDark ? '#fbbf24' : '#b45309';
+      }
+
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.28)';
+      ctx.shadowBlur = 4;
+      ctx.shadowOffsetY = 1;
+
+      ctx.beginPath();
+      if (typeof ctx.roundRect === 'function') {
+        ctx.roundRect(rx, ry, w, h, 10);
+      } else {
+        ctx.rect(rx, ry, w, h);
+      }
+      ctx.fillStyle = fill;
+      ctx.fill();
+
+      ctx.shadowBlur = 0;
+      ctx.shadowOffsetY = 0;
+      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = stroke;
+      ctx.stroke();
+
+      ctx.fillStyle = textCol;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, x, y + 0.5);
+      ctx.restore();
+
+      cableControlPillHitboxes.push({
+        ...pill,
+        minX: rx - 4,
+        maxX: rx + w + 4,
+        minY: ry - 4,
+        maxY: ry + h + 4
+      });
+    }
+
     function drawCleanOrthogonalEdges(ctx) {
       if (!network || !nodesDataSet || !edgesDataSet) return;
 
+      cableControlPillHitboxes = [];
       const positions = network.getPositions();
       const isDark = document.documentElement.classList.contains('dark');
+      const queuedCablePills = [];
 
       const visibleEdges = [];
       edgesDataSet.forEach(edge => {
@@ -889,14 +1190,16 @@
       const highlightedPass = [];
 
       edgesByParent.forEach((items, parentId) => {
-        const parentNode = nodesDataSet.get(parentId);
-        const parentHasBadge = parentNode && getNodeCollapseInfo(parentId).totalDescendants > 0;
         const hasHorizontalSpread = items.some(({ pFrom, pTo }) => Math.abs(pTo.x - pFrom.x) >= 4);
+        const expandedClusters = getExpandedClustersForParent(parentId);
+        const stackClearence = expandedClusters.length > 0
+          ? (34 + expandedClusters.length * STACK_PILL_STEP_Y)
+          : 30;
 
         let minEndY = Infinity;
         let maxStartY = -Infinity;
         items.forEach(({ edge, pFrom, pTo }) => {
-          const sy = pFrom.y + (parentHasBadge ? 58 : 47);
+          const sy = pFrom.y + 47;
           const targetNode = nodesDataSet.get(edge.to);
           const ey = pTo.y - (targetNode && targetNode.isEndDevice ? 35 : 47);
           if (sy > maxStartY) maxStartY = sy;
@@ -905,7 +1208,7 @@
 
         const baseBusY = isFinite(minEndY) && isFinite(maxStartY)
           ? (hasHorizontalSpread
-            ? maxStartY + Math.max(30, (minEndY - maxStartY) * 0.22)
+            ? Math.min(minEndY - 22, maxStartY + Math.max(stackClearence, (minEndY - maxStartY) * 0.24))
             : (maxStartY + minEndY) / 2)
           : (items[0].pFrom.y + 62);
 
@@ -920,7 +1223,7 @@
 
           const trunkPt = {
             x: pFrom.x + parallelOffset,
-            y: pFrom.y + (parentHasBadge ? 58 : 47)
+            y: pFrom.y + 47
           };
 
           const targetNode = nodesDataSet.get(edge.to);
@@ -997,7 +1300,25 @@
         ctx.arc(endPt.x, endPt.y, isHighlighted ? 3.8 : 2.5, 0, Math.PI * 2);
         ctx.fill();
 
-        if (edge.rawConn) {
+        if (edge.isClusterEdge && edge.clusterData) {
+          // Saat grup dalam posisi collapse, tampilkan hanya label speedlink di tengah jalur
+          const cData = edge.clusterData;
+          const spanStart = hasHorizontalSpread ? Math.max(trunkPt.y + 14, busY + 18) : (trunkPt.y + 15);
+          const spanEnd = Math.max(spanStart + 36, endPt.y - 15);
+          const yPos = (spanStart + spanEnd) / 2;
+          const labelX = endPt.x + 8;
+
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'middle';
+          ctx.font = '700 10px ui-monospace, SFMono-Regular, monospace';
+
+          ctx.lineWidth = 3.2;
+          ctx.strokeStyle = isDark ? 'rgba(15, 23, 42, 0.90)' : 'rgba(255, 255, 255, 0.94)';
+          ctx.strokeText(cData.summarySpeed, labelX, yPos);
+
+          ctx.fillStyle = getSpeedLabelColor(cData.summarySpeed, isDark, isHighlighted, strokeColor);
+          ctx.fillText(cData.summarySpeed, labelX, yPos);
+        } else if (edge.rawConn) {
           const items = buildSpacedPortLabelItems(edge.rawConn);
           const spanStart = hasHorizontalSpread ? Math.max(trunkPt.y + 14, busY + 18) : (trunkPt.y + 15);
           const spanEnd = Math.max(spanStart + 36, endPt.y - 15);
@@ -1031,6 +1352,49 @@
 
         ctx.restore();
       });
+
+      // Susun tombol kontrol di bawah induk:
+      // 1. Paling atas (p.y + 61): tombol (− / +N) untuk minimize/expand keseluruhan child
+      // 2. Tepat di bawahnya (HANYA saat ada grup yang sedang di-expand): badge collapse (− 10x CCTV, dst.)
+      nodesDataSet.forEach(node => {
+        if (node.hidden || !node.rawDevice) return;
+        const p = positions[node.id];
+        if (!p) return;
+
+        const cInfo = getNodeCollapseInfo(node.id);
+        if (cInfo.totalDescendants === 0) return;
+
+        let stackY = p.y + 61;
+
+        queuedCablePills.push({
+          action: 'toggle_tree',
+          nodeId: node.id,
+          x: p.x,
+          y: stackY,
+          text: cInfo.isCollapsed ? `+${cInfo.totalDescendants}` : '−',
+          variant: cInfo.isCollapsed ? 'expand_tree' : 'collapse_tree'
+        });
+
+        // Munculkan badge collapse hanya untuk grup yang sedang dalam posisi expand
+        if (!cInfo.isCollapsed) {
+          const expandedClusters = getExpandedClustersForParent(node.id);
+          expandedClusters.forEach(c => {
+            stackY += STACK_PILL_STEP_Y;
+            const shortType = c.typeName.length > 12 ? c.typeName.slice(0, 11) + '…' : c.typeName;
+
+            queuedCablePills.push({
+              action: 'collapse_cluster',
+              clusterId: c.clusterId,
+              x: p.x,
+              y: stackY,
+              text: `− ${c.memberDevices.length}x ${shortType}`,
+              variant: 'collapse_cluster'
+            });
+          });
+        }
+      });
+
+      queuedCablePills.forEach(pill => drawCableControlPill(ctx, pill, isDark));
     }
 
     function getNodeCollapseInfo(nodeId) {
@@ -1045,28 +1409,57 @@
       if (!nodesDataSet || !edgesDataSet) return;
       const isDark = document.documentElement.classList.contains('dark');
 
-      const hiddenNodeIds = new Set();
+      const manualHiddenNodeIds = new Set();
       collapsedNodeIds.forEach(cId => {
-        getAllDescendants(cId).forEach(descId => hiddenNodeIds.add(descId));
+        getAllDescendants(cId).forEach(descId => manualHiddenNodeIds.add(descId));
+      });
+
+      const clusteredMemberHiddenIds = new Set();
+      const visibleClusterIds = new Set();
+
+      autoClusterGroups.forEach((cluster, clusterId) => {
+        const isParentHidden = manualHiddenNodeIds.has(cluster.parentNodeId);
+        const isExpanded = expandedClusterIds.has(clusterId);
+
+        if (isParentHidden) {
+          cluster.memberNodeIds.forEach(mId => clusteredMemberHiddenIds.add(mId));
+        } else if (!isExpanded) {
+          visibleClusterIds.add(clusterId);
+          cluster.memberNodeIds.forEach(mId => clusteredMemberHiddenIds.add(mId));
+        }
       });
 
       const nodeUpdates = [];
       nodesDataSet.forEach(node => {
-        const shouldHide = hiddenNodeIds.has(node.id);
+        if (node.isCluster) {
+          const shouldHide = !visibleClusterIds.has(node.id);
+          nodeUpdates.push({
+            id: node.id,
+            hidden: shouldHide,
+            image: createClusterCardSvgUri(node.clusterData, isDark)
+          });
+          return;
+        }
+
+        const shouldHide = manualHiddenNodeIds.has(node.id) || clusteredMemberHiddenIds.has(node.id);
         const updateObj = { id: node.id, hidden: shouldHide };
 
         if (node.rawDevice) {
-          const cInfo = getNodeCollapseInfo(node.id);
-          updateObj.image = createDeviceCardSvgUri(node.rawDevice, isDark, cInfo);
-          updateObj.size = cInfo.totalDescendants > 0 ? 52 : 46;
+          updateObj.image = createDeviceCardSvgUri(node.rawDevice, isDark);
+          updateObj.size = 46;
         }
         nodeUpdates.push(updateObj);
       });
       nodesDataSet.update(nodeUpdates);
 
+      const hiddenLookup = new Set();
+      nodeUpdates.forEach(u => {
+        if (u.hidden) hiddenLookup.add(u.id);
+      });
+
       const edgeUpdates = [];
       edgesDataSet.forEach(edge => {
-        const shouldHide = hiddenNodeIds.has(edge.from) || hiddenNodeIds.has(edge.to);
+        const shouldHide = hiddenLookup.has(edge.from) || hiddenLookup.has(edge.to);
         edgeUpdates.push({ id: edge.id, hidden: shouldHide });
       });
       edgesDataSet.update(edgeUpdates);
@@ -1105,8 +1498,59 @@
       }
     };
 
+    window.expandClusterById = function (clusterId) {
+      if (!clusterId || !autoClusterGroups.has(clusterId)) return;
+
+      const prevViewPos = network ? network.getViewPosition() : null;
+      const prevScale = network ? network.getScale() : null;
+
+      expandedClusterIds.add(clusterId);
+      applyCollapseState();
+      syncEdgeLabelsOrientation();
+      window.closeInspectorPanel();
+
+      if (network && prevViewPos && prevScale) {
+        network.moveTo({ position: prevViewPos, scale: prevScale, animation: false });
+      }
+      if (network && network.canvas && network.canvas.frame) {
+        network.redraw();
+      }
+    };
+
+    window.collapseClusterById = function (clusterId) {
+      if (!clusterId || !autoClusterGroups.has(clusterId)) return;
+
+      const prevViewPos = network ? network.getViewPosition() : null;
+      const prevScale = network ? network.getScale() : null;
+
+      expandedClusterIds.delete(clusterId);
+      applyCollapseState();
+      syncEdgeLabelsOrientation();
+      window.closeInspectorPanel();
+
+      if (network && prevViewPos && prevScale) {
+        network.moveTo({ position: prevViewPos, scale: prevScale, animation: false });
+      }
+      if (network && network.canvas && network.canvas.frame) {
+        network.redraw();
+      }
+    };
+
+    window.expandSelectedCluster = function () {
+      if (selectedDeviceNodeId && autoClusterGroups.has(selectedDeviceNodeId)) {
+        window.expandClusterById(selectedDeviceNodeId);
+      }
+    };
+
+    window.reclusterSelectedDeviceGroup = function () {
+      if (!selectedDeviceNodeId || !nodeToClusterMap.has(selectedDeviceNodeId)) return;
+      const clusterId = nodeToClusterMap.get(selectedDeviceNodeId);
+      window.collapseClusterById(clusterId);
+    };
+
     window.expandAllNodes = function () {
       collapsedNodeIds.clear();
+      autoClusterGroups.forEach((_, cId) => expandedClusterIds.add(cId));
       applyCollapseState();
       syncEdgeLabelsOrientation();
       if (network) network.fit({ animation: true });
@@ -1114,6 +1558,7 @@
 
     window.collapseAllNodes = function () {
       collapsedNodeIds.clear();
+      expandedClusterIds.clear();
       childrenMap.forEach((kids, nId) => {
         const lvl = nodeLevelMap.get(nId) || 0;
         if (kids.length > 0 && lvl >= 2) {
@@ -1139,6 +1584,20 @@
     function updateInspectorCollapseButton() {
       const btn = document.getElementById('insp-dev-toggle-collapse');
       const txt = document.getElementById('insp-dev-toggle-text');
+      const reclusterBtn = document.getElementById('insp-dev-recluster-btn');
+      const reclusterTxt = document.getElementById('insp-dev-recluster-text');
+
+      if (reclusterBtn && reclusterTxt) {
+        if (selectedDeviceNodeId && nodeToClusterMap.has(selectedDeviceNodeId)) {
+          const cId = nodeToClusterMap.get(selectedDeviceNodeId);
+          const cluster = autoClusterGroups.get(cId);
+          reclusterBtn.classList.remove('hidden');
+          reclusterTxt.textContent = `Gabungkan Kembali (${cluster.memberDevices.length}x ${cluster.typeName})`;
+        } else {
+          reclusterBtn.classList.add('hidden');
+        }
+      }
+
       if (!btn || !txt || !selectedDeviceNodeId) return;
 
       const cInfo = getNodeCollapseInfo(selectedDeviceNodeId);
@@ -1153,7 +1612,6 @@
         : `Minimize Cabang (−${cInfo.totalDescendants} perangkat)`;
     }
 
-    // Jaga kamera tetap terkunci pada titik awal sebelum kontainer kanvas berubah lebar
     function preserveCameraWhileResizing(callback) {
       if (!network) {
         callback();
@@ -1228,6 +1686,7 @@
       syncNodesDimmingState();
       openInspectorPanel();
       document.getElementById('inspector-device').classList.add('hidden');
+      document.getElementById('inspector-cluster').classList.add('hidden');
       document.getElementById('inspector-edge').classList.remove('hidden');
 
       document.getElementById('insp-edge-a').textContent = `${c.device_a_hostname} (${c.port_a_name})`;
@@ -1366,6 +1825,7 @@
       }
 
       buildHierarchyTree();
+      buildAutoClusterGroups();
 
       const isDark = document.documentElement.classList.contains('dark');
       const nodesArray = [];
@@ -1374,22 +1834,60 @@
       rawDevices.forEach((dev) => {
         const nodeId = `dev_${dev.id}`;
         const bKey = String(dev.branch_id);
-        const cInfo = getNodeCollapseInfo(nodeId);
         const level = nodeLevelMap.has(nodeId) ? nodeLevelMap.get(nodeId) : 0;
+        const isAutoHidden = nodeToClusterMap.has(nodeId);
 
         nodesArray.push({
           id: nodeId,
           level,
+          hidden: isAutoHidden,
           opacity: 1.0,
           shape: 'image',
-          image: createDeviceCardSvgUri(dev, isDark, cInfo),
-          size: cInfo.totalDescendants > 0 ? 52 : 46,
+          image: createDeviceCardSvgUri(dev, isDark),
+          size: 46,
           shapeProperties: {
             useBorderWithImage: false
           },
           shadow: { enabled: true, color: 'rgba(0,0,0,0.30)', size: 10, x: 0, y: 4 },
           branchId: bKey,
           rawDevice: dev
+        });
+      });
+
+      // Tambahkan node ringkasan & edge ringkasan untuk grup > 3 perangkat sejenis di bawah Switch
+      autoClusterGroups.forEach((cluster, clusterId) => {
+        const parentLevel = nodeLevelMap.get(cluster.parentNodeId) ?? 0;
+        const style = getEdgeStyleBySpeed(cluster.summarySpeed);
+
+        nodesArray.push({
+          id: clusterId,
+          level: parentLevel + 1,
+          hidden: false,
+          opacity: 1.0,
+          shape: 'image',
+          image: createClusterCardSvgUri(cluster, isDark),
+          size: 46,
+          shapeProperties: {
+            useBorderWithImage: false
+          },
+          shadow: { enabled: true, color: 'rgba(0,0,0,0.30)', size: 10, x: 0, y: 4 },
+          branchId: cluster.branchId,
+          isCluster: true,
+          clusterData: cluster
+        });
+
+        edgesArray.push({
+          id: `edge_${clusterId}`,
+          from: cluster.parentNodeId,
+          to: clusterId,
+          hidden: false,
+          label: `${cluster.summarySpeed}`,
+          color: { color: style.color, opacity: 0, highlight: '#f43f5e', hover: style.color },
+          width: style.width,
+          font: { size: 0, color: 'rgba(0,0,0,0)', strokeWidth: 0 },
+          smooth: false,
+          isClusterEdge: true,
+          clusterData: cluster
         });
       });
 
@@ -1400,11 +1898,13 @@
 
         if (conn.device_b_id) {
           const downlinkNodeId = `dev_${conn.device_b_id}`;
+          const isAutoHidden = nodeToClusterMap.has(downlinkNodeId);
 
           edgesArray.push({
             id: `edge_${conn.connection_id}`,
             from: uplinkNodeId,
             to: downlinkNodeId,
+            hidden: isAutoHidden,
             label: `${conn.port_a_name} | ${conn.link_speed || '1G'} | ${conn.port_b_name}`,
             color: { color: style.color, opacity: 0, highlight: '#f43f5e', hover: style.color },
             width: style.width,
@@ -1459,7 +1959,7 @@
             enabled: true,
             direction: 'UD',
             sortMethod: 'directed',
-            levelSeparation: 230,
+            levelSeparation: 235,
             nodeSpacing: 245,
             treeSpacing: 280,
             blockShifting: true,
@@ -1481,7 +1981,6 @@
       network = new vis.Network(container, { nodes: nodesDataSet, edges: edgesDataSet }, options);
       window._activeTopologyNetwork = network;
 
-      // Sinkronkan ukuran kanvas secara manual agar vis.Network tidak menggeser kamera saat resize
       const syncCanvasSizeKeepCamera = () => {
         if (!network || !container || !document.body.contains(container)) return;
         const pos = network.getViewPosition();
@@ -1506,7 +2005,6 @@
         }
       };
 
-      // Set ukuran awal kanvas dan tata posisi subtree secara sinkron
       const initialRect = container.getBoundingClientRect();
       if (initialRect.width > 0 && initialRect.height > 0) {
         network.setSize(`${Math.round(initialRect.width)}px`, `${Math.round(initialRect.height)}px`);
@@ -1527,33 +2025,63 @@
         drawCleanOrthogonalEdges(ctx);
       });
 
+      network.on('hoverNode', function (params) {
+        const hoveredNode = nodesDataSet.get(params.node);
+        if (hoveredNode && hoveredNode.isCluster) {
+          container.style.cursor = 'pointer';
+        }
+      });
+      network.on('blurNode', function () {
+        container.style.cursor = 'default';
+      });
+      network.on('hoverEdge', function () {
+        container.style.cursor = 'pointer';
+      });
+      network.on('blurEdge', function () {
+        container.style.cursor = 'default';
+      });
+
       network.on('click', function (params) {
         const devBox = document.getElementById('inspector-device');
         const edgeBox = document.getElementById('inspector-edge');
+        const clusterBox = document.getElementById('inspector-cluster');
+
+        // 1. Cek terlebih dahulu apakah klik mengenai pill collapse pada jalur kabel
+        const clickWorld = params.pointer && params.pointer.canvas;
+        if (clickWorld && cableControlPillHitboxes.length > 0) {
+          const hitPill = cableControlPillHitboxes.find(hb =>
+            clickWorld.x >= hb.minX && clickWorld.x <= hb.maxX &&
+            clickWorld.y >= hb.minY && clickWorld.y <= hb.maxY
+          );
+
+          if (hitPill) {
+            if (hitPill.action === 'collapse_cluster') {
+              window.collapseClusterById(hitPill.clusterId);
+              return;
+            }
+            if (hitPill.action === 'toggle_tree') {
+              toggleNodeCollapse(hitPill.nodeId);
+              return;
+            }
+          }
+        }
 
         if (params.nodes.length > 0) {
           const nodeId = params.nodes[0];
           const clickedNode = nodesDataSet.get(nodeId);
 
-          if (clickedNode && clickedNode.rawDevice) {
-            const cInfo = getNodeCollapseInfo(nodeId);
-            const nodePos = network.getPositions([nodeId])[nodeId];
-            const clickWorld = params.pointer && params.pointer.canvas;
-
-            if (cInfo.totalDescendants > 0 && nodePos && clickWorld) {
-              const dy = clickWorld.y - nodePos.y;
-              if (dy >= 24) {
-                toggleNodeCollapse(nodeId);
-                return;
-              }
-            }
-
+          // Klik langsung pada card grup (misal 10x CCTV) -> langsung expand!
+          if (clickedNode && clickedNode.isCluster && clickedNode.clusterData) {
+            window.expandClusterById(clickedNode.clusterData.clusterId);
+            return;
+          } else if (clickedNode && clickedNode.rawDevice) {
             const d = clickedNode.rawDevice;
             selectedDeviceNodeId = nodeId;
             selectedEdgeId = null;
             syncNodesDimmingState();
             openInspectorPanel();
             edgeBox.classList.add('hidden');
+            clusterBox.classList.add('hidden');
             devBox.classList.remove('hidden');
 
             document.getElementById('insp-dev-type').textContent = d.type_name;
@@ -1575,6 +2103,7 @@
             syncNodesDimmingState();
             openInspectorPanel();
             document.getElementById('inspector-device').classList.add('hidden');
+            document.getElementById('inspector-cluster').classList.add('hidden');
             document.getElementById('inspector-edge').classList.remove('hidden');
 
             const c = clickedNode.rawConn;
@@ -1590,7 +2119,11 @@
         } else if (params.edges.length > 0) {
           const edgeId = params.edges[0];
           const clickedEdge = edgesDataSet.get(edgeId);
-          if (clickedEdge && clickedEdge.rawConn) {
+          // Klik jalur menuju card grup juga langsung expand
+          if (clickedEdge && clickedEdge.isClusterEdge && clickedEdge.clusterData) {
+            window.expandClusterById(clickedEdge.clusterData.clusterId);
+            return;
+          } else if (clickedEdge && clickedEdge.rawConn) {
             showEdgeDetails(clickedEdge.rawConn);
           }
         } else {
@@ -1614,11 +2147,16 @@
       const isDark = document.documentElement.classList.contains('dark');
 
       const updatedNodes = nodesDataSet.get().map(node => {
-        if (node.rawDevice) {
-          const cInfo = getNodeCollapseInfo(node.id);
+        if (node.isCluster && node.clusterData) {
           return {
             id: node.id,
-            image: createDeviceCardSvgUri(node.rawDevice, isDark, cInfo)
+            image: createClusterCardSvgUri(node.clusterData, isDark)
+          };
+        }
+        if (node.rawDevice) {
+          return {
+            id: node.id,
+            image: createDeviceCardSvgUri(node.rawDevice, isDark)
           };
         }
         if (node.isEndDevice && node.rawConn) {
