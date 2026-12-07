@@ -68,20 +68,41 @@
            ========================================================= -->
       <div id="devices-mobile-cards" class="block md:hidden divide-y divide-slate-700/70">
         <% devices.forEach(dev => { %>
-          <div class="device-card-item p-4 space-y-3 bg-slate-800 hover:bg-slate-700/20 transition">
-            <!-- Header Card: Hostname, Kode Aset & Badge Cabang (hanya jika > 1 cabang) -->
+          <%
+            const modelText = dev.display_model || dev.model || '';
+            const brandText = dev.display_brand || dev.brand || '-';
+          %>
+          <div class="device-card-item p-4 space-y-3 bg-slate-800 hover:bg-slate-700/20 transition" data-device-id="<%= dev.id %>">
+            <!-- Header Card: Hostname, Kode Aset & Badge Cabang -->
             <div class="flex items-start justify-between gap-2">
-              <div class="min-w-0">
-                <a href="/devices/<%= dev.id %>/visual" class="font-bold text-sm text-emerald-400 hover:underline block truncate">
-                  <%= dev.hostname %>
-                </a>
-                <div class="flex items-center gap-2 mt-0.5 flex-wrap">
-                  <% if (dev.asset_code) { %>
+              <div class="min-w-0 space-y-1">
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <a href="/devices/<%= dev.id %>/visual" class="font-bold text-sm text-emerald-400 hover:underline truncate">
+                    <%= dev.hostname %>
+                  </a>
+                  <% if (dev.hostname) { %>
+                    <button type="button" onclick="copyDeviceField(this, <%= JSON.stringify(dev.hostname) %>)"
+                      title="Copy Hostname"
+                      class="text-slate-400 hover:text-emerald-400 transition cursor-pointer shrink-0">
+                      <svg class="copy-icon-default w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                      <svg class="copy-icon-check hidden w-3 h-3 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                    </button>
+                  <% } %>
+                </div>
+
+                <% if (dev.asset_code) { %>
+                  <div class="flex items-center gap-1.5 flex-wrap">
                     <a href="/assets/<%= dev.asset_id %>" class="text-[11px] font-mono text-sky-600 font-bold dark:text-sky-400 hover:underline">
                       <%= dev.asset_code %>
                     </a>
-                  <% } %>
-                </div>
+                    <button type="button" onclick="copyDeviceField(this, <%= JSON.stringify(dev.asset_code) %>)"
+                      title="Copy Kode Aset"
+                      class="text-slate-400 hover:text-sky-400 transition cursor-pointer shrink-0">
+                      <svg class="copy-icon-default w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                      <svg class="copy-icon-check hidden w-3 h-3 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                    </button>
+                  </div>
+                <% } %>
               </div>
               <% if (showBranchCol) { %>
                 <span class="px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-[11px] font-semibold text-emerald-400 shrink-0">
@@ -93,9 +114,19 @@
             <!-- Box Info Perangkat, Lokasi, IP & MAC -->
             <div class="bg-slate-900/60 border border-slate-700/70 rounded-lg p-2.5 space-y-1.5 text-xs">
               <div class="flex items-center justify-between gap-2">
-                <span class="font-semibold text-white truncate">
-                  <%= dev.display_brand || dev.brand || '-' %> <%= dev.display_model || dev.model || '' %>
-                </span>
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <span class="font-semibold text-white truncate">
+                    <%= brandText %> <%= modelText %>
+                  </span>
+                  <% if (modelText) { %>
+                    <button type="button" onclick="copyDeviceField(this, <%= JSON.stringify(modelText) %>)"
+                      title="Copy Model"
+                      class="text-slate-400 hover:text-emerald-400 transition cursor-pointer shrink-0">
+                      <svg class="copy-icon-default w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                      <svg class="copy-icon-check hidden w-3 h-3 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                    </button>
+                  <% } %>
+                </div>
                 <% if (dev.is_switch === 1) { %>
                   <span class="text-[11px] text-slate-300 shrink-0">
                     <%= dev.switch_management %>
@@ -107,11 +138,27 @@
               </div>
 
               <div class="grid grid-cols-2 gap-1.5 text-[11px] text-slate-400 pt-0.5">
-                <div class="truncate">
-                  MAC: <span class="text-slate-300"><%= dev.mac_address || '-' %></span>
+                <div class="flex items-center gap-1 min-w-0">
+                  <span class="truncate font-mono">MAC: <span class="text-slate-300"><%= dev.mac_address || '-' %></span></span>
+                  <% if (dev.mac_address) { %>
+                    <button type="button" onclick="copyDeviceField(this, <%= JSON.stringify(dev.mac_address) %>)"
+                      title="Copy MAC Address"
+                      class="text-slate-400 hover:text-emerald-400 transition cursor-pointer shrink-0">
+                      <svg class="copy-icon-default w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                      <svg class="copy-icon-check hidden w-3 h-3 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                    </button>
+                  <% } %>
                 </div>
-                <div class="truncate text-right font-mono">
-                  IP: <strong class="text-slate-200"><%= dev.ip_address || '-' %></strong>
+                <div class="flex items-center justify-end gap-1 min-w-0 font-mono">
+                  <span class="truncate">IP: <strong class="text-slate-200"><%= dev.ip_address || '-' %></strong></span>
+                  <% if (dev.ip_address) { %>
+                    <button type="button" onclick="copyDeviceField(this, <%= JSON.stringify(dev.ip_address) %>)"
+                      title="Copy IP Address"
+                      class="text-slate-400 hover:text-emerald-400 transition cursor-pointer shrink-0">
+                      <svg class="copy-icon-default w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                      <svg class="copy-icon-check hidden w-3 h-3 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                    </button>
+                  <% } %>
                 </div>
               </div>
 
@@ -157,26 +204,60 @@
       </div>
 
       <!-- =========================================================
-           2. TAMPILAN TABEL DESKTOP DENGAN FREEZE KOLOM (>= 768px)
+           2. TAMPILAN TABEL DESKTOP DENGAN FREEZE KOLOM + SORTING (>= 768px)
            ========================================================= -->
       <div class="hidden md:block overflow-x-auto relative">
         <table class="w-full text-left border-collapse text-sm whitespace-nowrap">
           <thead>
             <tr class="bg-slate-900 border-b border-slate-700 text-slate-400 text-xs uppercase">
               <!-- Freeze Kolom Kiri: Hostname & Kode Aset -->
-              <th class="sticky left-0 z-20 bg-slate-900 py-3.5 px-2 border-r border-slate-700 shadow-[4px_0_8px_-2px_rgba(0,0,0,0.35)]">
-                Hostname & Kode Aset
+              <th data-sort-key="hostname" onclick="toggleDeviceSort('hostname')"
+                title="Klik untuk mengurutkan Hostname"
+                class="sticky left-0 z-20 bg-slate-900 py-3.5 px-2.5 border-r border-slate-700 shadow-[4px_0_8px_-2px_rgba(0,0,0,0.35)] cursor-pointer select-none hover:text-emerald-400 transition">
+                Hostname & Kode Aset <span class="sort-indicator ml-1 text-slate-500">⇅</span>
               </th>
               <% if (showBranchCol) { %>
-                <th class="py-3 px-4">Cabang</th>
+                <th data-sort-key="branch" onclick="toggleDeviceSort('branch')"
+                  title="Klik untuk mengurutkan Cabang"
+                  class="py-3 px-4 cursor-pointer select-none hover:text-emerald-400 transition">
+                  Cabang <span class="sort-indicator ml-1 text-slate-500">⇅</span>
+                </th>
               <% } %>
-              <th class="py-3 px-4">Lokasi</th>
-              <th class="py-3 px-4">Jenis</th>
-              <th class="py-3 px-4">Spesifikasi</th>
-              <th class="py-3 px-4">Brand</th>
-              <th class="py-3 px-4">Model</th>
-              <th class="py-3 px-4">IP Address</th>
-              <th class="py-3 px-4">MAC Address</th>
+              <th data-sort-key="location" onclick="toggleDeviceSort('location')"
+                title="Klik untuk mengurutkan Lokasi"
+                class="py-3 px-4 cursor-pointer select-none hover:text-emerald-400 transition">
+                Lokasi <span class="sort-indicator ml-1 text-slate-500">⇅</span>
+              </th>
+              <th data-sort-key="type" onclick="toggleDeviceSort('type')"
+                title="Klik untuk mengurutkan Jenis"
+                class="py-3 px-4 cursor-pointer select-none hover:text-emerald-400 transition">
+                Jenis <span class="sort-indicator ml-1 text-slate-500">⇅</span>
+              </th>
+              <th data-sort-key="spec" onclick="toggleDeviceSort('spec')"
+                title="Klik untuk mengurutkan Spesifikasi"
+                class="py-3 px-4 cursor-pointer select-none hover:text-emerald-400 transition">
+                Spesifikasi <span class="sort-indicator ml-1 text-slate-500">⇅</span>
+              </th>
+              <th data-sort-key="brand" onclick="toggleDeviceSort('brand')"
+                title="Klik untuk mengurutkan Brand"
+                class="py-3 px-4 cursor-pointer select-none hover:text-emerald-400 transition">
+                Brand <span class="sort-indicator ml-1 text-slate-500">⇅</span>
+              </th>
+              <th data-sort-key="model" onclick="toggleDeviceSort('model')"
+                title="Klik untuk mengurutkan Model"
+                class="py-3 px-4 cursor-pointer select-none hover:text-emerald-400 transition">
+                Model <span class="sort-indicator ml-1 text-slate-500">⇅</span>
+              </th>
+              <th data-sort-key="ip" onclick="toggleDeviceSort('ip')"
+                title="Klik untuk mengurutkan IP Address"
+                class="py-3 px-4 cursor-pointer select-none hover:text-emerald-400 transition">
+                IP Address <span class="sort-indicator ml-1 text-slate-500">⇅</span>
+              </th>
+              <th data-sort-key="mac" onclick="toggleDeviceSort('mac')"
+                title="Klik untuk mengurutkan MAC Address"
+                class="py-3 px-4 cursor-pointer select-none hover:text-emerald-400 transition">
+                MAC Address <span class="sort-indicator ml-1 text-slate-500">⇅</span>
+              </th>
               <!-- Freeze Kolom Kanan: Aksi -->
               <th class="sticky right-0 z-20 bg-slate-900 py-3 px-3 text-center border-l border-slate-700 shadow-[-4px_0_8px_-2px_rgba(0,0,0,0.35)]">
                 Aksi
@@ -184,21 +265,57 @@
             </tr>
           </thead>
           <tbody id="devices-table-body" class="divide-y divide-slate-700/60">
-            <% devices.forEach(dev => { %>
-              <tr class="device-row group bg-slate-800 hover:bg-slate-700/40 transition">
-                <!-- Freeze Cell Kiri -->
-                <td class="sticky left-0 z-10 bg-slate-800 group-hover:bg-slate-700 py-3 px-2 border-r border-slate-700/80 shadow-[4px_0_8px_-2px_rgba(0,0,0,0.25)] transition">
-                  <div class="text-slate-200 font-medium">
+            <% devices.forEach((dev, idx) => { %>
+              <%
+                const brandText = dev.display_brand || dev.brand || '-';
+                const modelText = dev.display_model || dev.model || '-';
+                const specText = dev.is_switch === 1
+                  ? `${dev.switch_management || ''}${dev.is_poe === 1 ? ' poe' : ''}`.trim()
+                  : '';
+              %>
+              <tr class="device-row group bg-slate-800 hover:bg-slate-700/40 transition"
+                data-orig-idx="<%= idx %>"
+                data-device-id="<%= dev.id %>"
+                data-sort-hostname="<%= (dev.hostname || '').toLowerCase() %>"
+                data-sort-branch="<%= (dev.branch_code || '').toLowerCase() %>"
+                data-sort-location="<%= (dev.room_location || '').toLowerCase() %>"
+                data-sort-type="<%= (dev.type_name || '').toLowerCase() %>"
+                data-sort-spec="<%= specText.toLowerCase() %>"
+                data-sort-brand="<%= brandText === '-' ? '' : brandText.toLowerCase() %>"
+                data-sort-model="<%= modelText === '-' ? '' : modelText.toLowerCase() %>"
+                data-sort-ip="<%= (dev.ip_address || '').toLowerCase() %>"
+                data-sort-mac="<%= (dev.mac_address || '').toLowerCase() %>">
+                <!-- Freeze Cell Kiri: Hostname (Copy) & Kode Aset (Copy) -->
+                <td class="sticky left-0 z-10 bg-slate-800 group-hover:bg-slate-700 py-3 px-2.5 border-r border-slate-700/80 shadow-[4px_0_8px_-2px_rgba(0,0,0,0.25)] transition">
+                  <div class="flex items-center gap-2 text-slate-200 font-medium">
                     <a href="/devices/<%= dev.id %>/visual" class="text-emerald-400 hover:underline">
                       <%= dev.hostname %>
                     </a>
+                    <% if (dev.hostname) { %>
+                      <button type="button" onclick="copyDeviceField(this, <%= JSON.stringify(dev.hostname) %>)"
+                        title="Copy Hostname"
+                        class="text-slate-400 hover:text-emerald-400 transition cursor-pointer shrink-0">
+                        <svg class="copy-icon-default w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                        <svg class="copy-icon-check hidden w-3.5 h-3.5 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                      </button>
+                    <% } %>
                   </div>
+
                   <% if (dev.asset_code) { %>
-                    <a href="/assets/<%= dev.asset_id %>" class="inline-block mt-0.5 text-[11px] font-mono font-bold text-sky-700 dark:text-sky-500 hover:underline">
-                      <%= dev.asset_code %>
-                    </a>
+                    <div class="flex items-center gap-2 mt-1">
+                      <a href="/assets/<%= dev.asset_id %>" class="text-[11px] font-mono font-bold text-sky-700 dark:text-sky-500 hover:underline">
+                        <%= dev.asset_code %>
+                      </a>
+                      <button type="button" onclick="copyDeviceField(this, <%= JSON.stringify(dev.asset_code) %>)"
+                        title="Copy Kode Aset"
+                        class="text-slate-400 hover:text-emerald-400 transition cursor-pointer shrink-0">
+                        <svg class="copy-icon-default w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                        <svg class="copy-icon-check hidden w-3 h-3 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                      </button>
+                    </div>
                   <% } %>
                 </td>
+
                 <% if (showBranchCol) { %>
                   <td class="py-3.5 px-4">
                     <span class="px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-xs font-semibold text-emerald-400">
@@ -225,17 +342,54 @@
                   <% } %>
                 </td>
                 <td class="py-3.5 px-4">
-                  <div class="text-slate-200 font-medium"><%= dev.display_brand || dev.brand || '-' %></div>
+                  <div class="text-slate-200 font-medium"><%= brandText %></div>
                 </td>
+
+                <!-- Model + Copy -->
                 <td class="py-3.5 px-4">
-                  <div class="text-slate-200 font-medium"><%= dev.display_model || dev.model || '-' %></div>
+                  <div class="inline-flex items-center gap-1.5 text-slate-200 font-medium">
+                    <span><%= modelText %></span>
+                    <% if (modelText && modelText !== '-') { %>
+                      <button type="button" onclick="copyDeviceField(this, <%= JSON.stringify(modelText) %>)"
+                        title="Copy Model"
+                        class="text-slate-400 hover:text-emerald-400 transition cursor-pointer shrink-0">
+                        <svg class="copy-icon-default w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                        <svg class="copy-icon-check hidden w-3.5 h-3.5 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                      </button>
+                    <% } %>
+                  </div>
                 </td>
+
+                <!-- IP Address + Copy -->
                 <td class="py-3.5 px-4 font-mono">
-                  <div class="text-slate-200 font-medium"><%= dev.ip_address || '-' %></div>
+                  <div class="inline-flex items-center gap-1.5 text-slate-200 font-medium">
+                    <span><%= dev.ip_address || '-' %></span>
+                    <% if (dev.ip_address) { %>
+                      <button type="button" onclick="copyDeviceField(this, <%= JSON.stringify(dev.ip_address) %>)"
+                        title="Copy IP Address"
+                        class="text-slate-400 hover:text-emerald-400 transition cursor-pointer shrink-0">
+                        <svg class="copy-icon-default w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                        <svg class="copy-icon-check hidden w-3.5 h-3.5 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                      </button>
+                    <% } %>
+                  </div>
                 </td>
+
+                <!-- MAC Address + Copy -->
                 <td class="py-3.5 px-4 font-mono">
-                  <div class="text-slate-200 font-medium"><%= dev.mac_address || '-' %></div>
+                  <div class="inline-flex items-center gap-1.5 text-slate-200 font-medium">
+                    <span><%= dev.mac_address || '-' %></span>
+                    <% if (dev.mac_address) { %>
+                      <button type="button" onclick="copyDeviceField(this, <%= JSON.stringify(dev.mac_address) %>)"
+                        title="Copy MAC Address"
+                        class="text-slate-400 hover:text-emerald-400 transition cursor-pointer shrink-0">
+                        <svg class="copy-icon-default w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                        <svg class="copy-icon-check hidden w-3.5 h-3.5 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                      </button>
+                    <% } %>
+                  </div>
                 </td>
+
                 <!-- Freeze Cell Kanan -->
                 <td class="sticky right-0 z-10 bg-slate-800 group-hover:bg-slate-700 py-2 px-2 text-center border-l border-slate-700/80 shadow-[-4px_0_8px_-2px_rgba(0,0,0,0.25)] transition">
                   <div class="inline-flex items-center gap-1.5">
@@ -541,7 +695,7 @@
   </div>
 </div>
 
-<!-- Script Interaksi Modal, Konfirmasi Bongkar, Search & Pagination -->
+<!-- Script Interaksi Modal, Konfirmasi Bongkar, Copy, Sorting, Search & Pagination -->
 <script>
   const SHOW_BRANCH_COL = <%= JSON.stringify(showBranchCol) %>;
 
@@ -551,6 +705,48 @@
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;');
+  }
+
+  // =========================================================
+  // COPY TO CLIPBOARD DENGAN FEEDBACK IKON CENTANG
+  // =========================================================
+  async function copyDeviceField(btn, text) {
+    const val = String(text || '').trim();
+    if (!val || val === '-') return;
+
+    let copied = false;
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(val);
+        copied = true;
+      }
+    } catch (_) {}
+
+    if (!copied) {
+      const textarea = document.createElement('textarea');
+      textarea.value = val;
+      textarea.style.position = 'fixed';
+      textarea.style.left = '-9999px';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        copied = document.execCommand('copy');
+      } catch (_) {}
+      textarea.remove();
+    }
+
+    if (copied && btn) {
+      const defaultIcon = btn.querySelector('.copy-icon-default');
+      const checkIcon = btn.querySelector('.copy-icon-check');
+      if (defaultIcon) defaultIcon.classList.add('hidden');
+      if (checkIcon) checkIcon.classList.remove('hidden');
+
+      clearTimeout(btn._copyTimer);
+      btn._copyTimer = setTimeout(() => {
+        if (defaultIcon) defaultIcon.classList.remove('hidden');
+        if (checkIcon) checkIcon.classList.add('hidden');
+      }, 1500);
+    }
   }
 
   function openAddDeviceModal() {
@@ -835,13 +1031,70 @@
   let currentPage = 1;
   let perPage = 8;
   let searchQuery = '';
+  let sortBy = '';
+  let sortDir = 'asc';
+
+  // Helper perbandingan IPv4 agar 10.10.1.2 berada di atas 10.10.1.10
+  function compareIpValues(ipA, ipB) {
+    const parseIp = (ip) => {
+      const parts = ip.split('.');
+      if (parts.length !== 4 || parts.some(p => p === '' || isNaN(Number(p)))) return null;
+      return parts.map(Number);
+    };
+    const a = parseIp(ipA);
+    const b = parseIp(ipB);
+    if (a && b) {
+      for (let i = 0; i < 4; i++) {
+        if (a[i] !== b[i]) return a[i] - b[i];
+      }
+      return 0;
+    }
+    return ipA.localeCompare(ipB, 'id', { numeric: true, sensitivity: 'base' });
+  }
+
+  function toggleDeviceSort(key) {
+    if (sortBy === key) {
+      if (sortDir === 'asc') {
+        sortDir = 'desc';
+      } else {
+        sortBy = '';
+        sortDir = 'asc';
+      }
+    } else {
+      sortBy = key;
+      sortDir = 'asc';
+    }
+    currentPage = 1;
+    updateDeviceSortHeadersUI();
+    renderDeviceTable();
+  }
+
+  function updateDeviceSortHeadersUI() {
+    document.querySelectorAll('th[data-sort-key]').forEach(th => {
+      const key = th.getAttribute('data-sort-key');
+      const indicator = th.querySelector('.sort-indicator');
+      if (!indicator) return;
+
+      if (sortBy === key) {
+        indicator.textContent = sortDir === 'asc' ? '▲' : '▼';
+        indicator.className = 'sort-indicator ml-1 text-emerald-400 font-bold';
+        th.classList.add('text-emerald-400');
+      } else {
+        indicator.textContent = '⇅';
+        indicator.className = 'sort-indicator ml-1 text-slate-500';
+        th.classList.remove('text-emerald-400');
+      }
+    });
+  }
 
   function saveDeviceTableState() {
     try {
       sessionStorage.setItem(STORAGE_KEY_DEVICES_TABLE, JSON.stringify({
         currentPage,
         perPage,
-        searchQuery
+        searchQuery,
+        sortBy,
+        sortDir
       }));
     } catch (_) {}
   }
@@ -866,10 +1119,17 @@
         if (clearBtn) clearBtn.classList.remove('hidden');
       }
 
+      if (typeof saved.sortBy === 'string') {
+        sortBy = saved.sortBy;
+        sortDir = saved.sortDir === 'desc' ? 'desc' : 'asc';
+      }
+
       if (Number.isInteger(saved.currentPage) && saved.currentPage >= 1) {
         currentPage = saved.currentPage;
       }
     } catch (_) {}
+
+    updateDeviceSortHeadersUI();
   }
 
   function renderDeviceTable() {
@@ -878,19 +1138,53 @@
 
     const allRows = Array.from(document.querySelectorAll('.device-row'));
     const allCards = Array.from(document.querySelectorAll('.device-card-item'));
-    const filteredIndices = [];
 
-    allRows.forEach((row, idx) => {
+    const cardByDeviceId = new Map();
+    allCards.forEach(card => {
+      cardByDeviceId.set(String(card.getAttribute('data-device-id')), card);
+    });
+
+    // Susun ulang urutan baris DOM pada tabel desktop sesuai status sorting
+    const orderedRows = [...allRows];
+    if (sortBy) {
+      const attrName = `data-sort-${sortBy}`;
+      const dir = sortDir === 'desc' ? -1 : 1;
+
+      orderedRows.sort((rowA, rowB) => {
+        const valA = (rowA.getAttribute(attrName) || '').trim();
+        const valB = (rowB.getAttribute(attrName) || '').trim();
+
+        if (!valA && valB) return 1;
+        if (valA && !valB) return -1;
+
+        if (sortBy === 'ip') {
+          return compareIpValues(valA, valB) * dir;
+        }
+        return valA.localeCompare(valB, 'id', { numeric: true, sensitivity: 'base' }) * dir;
+      });
+    } else {
+      orderedRows.sort((rowA, rowB) =>
+        Number(rowA.getAttribute('data-orig-idx')) - Number(rowB.getAttribute('data-orig-idx'))
+      );
+    }
+
+    orderedRows.forEach(row => tbody.appendChild(row));
+
+    const filteredRows = [];
+    orderedRows.forEach(row => {
+      const devId = String(row.getAttribute('data-device-id'));
+      const card = cardByDeviceId.get(devId);
       const match = !searchQuery || row.textContent.toLowerCase().includes(searchQuery);
+
       if (match) {
-        filteredIndices.push(idx);
+        filteredRows.push(row);
       } else {
         row.classList.add('hidden');
-        if (allCards[idx]) allCards[idx].classList.add('hidden');
+        if (card) card.classList.add('hidden');
       }
     });
 
-    const totalFiltered = filteredIndices.length;
+    const totalFiltered = filteredRows.length;
 
     const noResultBox = document.getElementById('no-search-results');
     const paginationFooter = document.getElementById('pagination-footer');
@@ -917,10 +1211,13 @@
     const startIndex = perPage === 'all' ? 0 : (currentPage - 1) * perPage;
     const endIndex = perPage === 'all' ? totalFiltered : Math.min(startIndex + perPage, totalFiltered);
 
-    filteredIndices.forEach((origIdx, pos) => {
+    filteredRows.forEach((row, pos) => {
       const show = pos >= startIndex && pos < endIndex;
-      allRows[origIdx].classList.toggle('hidden', !show);
-      if (allCards[origIdx]) allCards[origIdx].classList.toggle('hidden', !show);
+      const devId = String(row.getAttribute('data-device-id'));
+      const card = cardByDeviceId.get(devId);
+
+      row.classList.toggle('hidden', !show);
+      if (card) card.classList.toggle('hidden', !show);
     });
 
     paginationInfo.innerHTML = `Menampilkan <span class="text-slate-900 dark:text-white font-semibold">${startIndex + 1}</span> - <span class="text-slate-900 dark:text-white font-semibold">${endIndex}</span> dari <span class="text-slate-900 dark:text-white font-semibold">${totalFiltered}</span> perangkat`;
