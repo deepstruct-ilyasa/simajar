@@ -252,7 +252,7 @@
       </div>
 
       <!-- =========================================================
-           2. TAMPILAN TABEL DESKTOP DENGAN FREEZE KOLOM (>= 768px)
+           2. TAMPILAN TABEL DESKTOP DENGAN FREEZE KOLOM + SORTING (>= 768px)
            Freeze Kiri: Checkbox (left-0, w-10) -> No (left-10, w-12) -> Kode Aset (left-[5.5rem])
            Freeze Kanan: Aksi (right-0)
            ========================================================= -->
@@ -271,18 +271,48 @@
                 No
               </th>
               <!-- Freeze Kolom 3 (Batas Freeze Kiri): Kode Aset -->
-              <th class="sticky left-[5.5rem] z-20 bg-slate-900 py-3 px-4 border-r border-slate-700 shadow-[4px_0_8px_-2px_rgba(0,0,0,0.35)]">
-                Kode Aset
+              <th data-sort-key="code" onclick="toggleAssetSort('code')"
+                title="Klik untuk mengurutkan Kode Aset"
+                class="sticky left-[5.5rem] z-20 bg-slate-900 py-3 px-4 border-r border-slate-700 shadow-[4px_0_8px_-2px_rgba(0,0,0,0.35)] cursor-pointer select-none hover:text-emerald-400 transition">
+                Kode Aset <span class="sort-indicator ml-1 text-slate-500">⇅</span>
               </th>
               <% if (showBranchCol) { %>
-                <th class="py-3 px-4">Cabang</th>
+                <th data-sort-key="branch" onclick="toggleAssetSort('branch')"
+                  title="Klik untuk mengurutkan Cabang"
+                  class="py-3 px-4 cursor-pointer select-none hover:text-emerald-400 transition">
+                  Cabang <span class="sort-indicator ml-1 text-slate-500">⇅</span>
+                </th>
               <% } %>
-              <th class="py-3 px-4">Jenis Perangkat</th>
-              <th class="py-3 px-4">Perangkat</th>
-              <th class="py-3 px-4">Serial Number</th>
-              <th class="py-3 px-4">Hostname</th>
-              <th class="py-3 px-4 text-center">Status</th>
-              <th class="py-3 px-4">Garansi</th>
+              <th data-sort-key="type" onclick="toggleAssetSort('type')"
+                title="Klik untuk mengurutkan Jenis Perangkat"
+                class="py-3 px-4 cursor-pointer select-none hover:text-emerald-400 transition">
+                Jenis Perangkat <span class="sort-indicator ml-1 text-slate-500">⇅</span>
+              </th>
+              <th data-sort-key="device" onclick="toggleAssetSort('device')"
+                title="Klik untuk mengurutkan Brand & Model"
+                class="py-3 px-4 cursor-pointer select-none hover:text-emerald-400 transition">
+                Perangkat <span class="sort-indicator ml-1 text-slate-500">⇅</span>
+              </th>
+              <th data-sort-key="sn" onclick="toggleAssetSort('sn')"
+                title="Klik untuk mengurutkan Serial Number"
+                class="py-3 px-4 cursor-pointer select-none hover:text-emerald-400 transition">
+                Serial Number <span class="sort-indicator ml-1 text-slate-500">⇅</span>
+              </th>
+              <th data-sort-key="hostname" onclick="toggleAssetSort('hostname')"
+                title="Klik untuk mengurutkan Hostname"
+                class="py-3 px-4 cursor-pointer select-none hover:text-emerald-400 transition">
+                Hostname <span class="sort-indicator ml-1 text-slate-500">⇅</span>
+              </th>
+              <th data-sort-key="status" onclick="toggleAssetSort('status')"
+                title="Klik untuk mengurutkan Status"
+                class="py-3 px-4 text-center cursor-pointer select-none hover:text-emerald-400 transition">
+                Status <span class="sort-indicator ml-1 text-slate-500">⇅</span>
+              </th>
+              <th data-sort-key="warranty" onclick="toggleAssetSort('warranty')"
+                title="Klik untuk mengurutkan Tanggal Garansi"
+                class="py-3 px-4 cursor-pointer select-none hover:text-emerald-400 transition">
+                Garansi <span class="sort-indicator ml-1 text-slate-500">⇅</span>
+              </th>
               <!-- Freeze Kolom Kanan: Aksi -->
               <th class="sticky right-0 z-20 bg-slate-900 py-3 px-4 text-center border-l border-slate-700 shadow-[-4px_0_8px_-2px_rgba(0,0,0,0.35)]">
                 Aksi
@@ -301,7 +331,18 @@
                 });
                 const st = statusMap[a.status] || statusMap.spare;
               %>
-              <tr class="asset-row group bg-slate-800 hover:bg-slate-700/40 transition" data-status="<%= a.status %>" data-asset-id="<%= a.id %>">
+              <tr class="asset-row group bg-slate-800 hover:bg-slate-700/40 transition"
+                data-orig-idx="<%= idx %>"
+                data-status="<%= a.status %>"
+                data-asset-id="<%= a.id %>"
+                data-sort-code="<%= (a.asset_code || '').toLowerCase() %>"
+                data-sort-branch="<%= (a.branch_code || '').toLowerCase() %>"
+                data-sort-type="<%= (a.type_name || '').toLowerCase() %>"
+                data-sort-device="<%= `${a.brand_name || ''} ${a.model_name || ''}`.trim().toLowerCase() %>"
+                data-sort-sn="<%= (a.serial_number || '').toLowerCase() %>"
+                data-sort-hostname="<%= (a.linked_hostname || '').toLowerCase() %>"
+                data-sort-status="<%= (st.label || a.status || '').toLowerCase() %>"
+                data-sort-warranty="<%= a.warranty_end || '' %>">
                 <!-- Freeze Cell 1: Checkbox -->
                 <td class="sticky left-0 z-10 bg-slate-800 group-hover:bg-slate-700 py-2.5 px-3 w-10 min-w-[2.5rem] max-w-[2.5rem] text-center transition">
                   <input type="checkbox"
@@ -1061,7 +1102,7 @@
   let currentEditingAssetId = null;
 
   const ASSET_STATE_KEY = 'simajar_assets_table_state';
-  let assetState = { page: 1, perPage: 8, status: 'all', search: '' };
+  let assetState = { page: 1, perPage: 8, status: 'all', search: '', sortBy: '', sortDir: 'asc' };
 
   const duplicateState = {
     add: { asset_code: false, serial_number: false, mac_address: false },
@@ -1079,6 +1120,299 @@
     '60x40': { widthMm: 60, heightMm: 40, qrMm: 20, codePt: 7.9, textPt: 6.5, metaPt: 6.5, scalePreview: 1.3 },
     '80x50': { widthMm: 80, heightMm: 50, qrMm: 26, codePt: 9.5, textPt: 8.2, metaPt: 7.5, scalePreview: 1.15 }
   };
+
+  function safeOpenModal(id) {
+    if (typeof window.openModal === 'function') {
+      window.openModal(id);
+    } else {
+      const el = document.getElementById(id);
+      if (el) el.classList.remove('hidden');
+    }
+  }
+
+  function safeCloseModal(id) {
+    if (typeof window.closeModal === 'function') {
+      window.closeModal(id);
+    } else {
+      const el = document.getElementById(id);
+      if (el) el.classList.add('hidden');
+    }
+  }
+
+  // =========================================================
+  // SEARCHABLE DROPDOWN (COMBOBOX) UNTUK JENIS, BRAND & MODEL
+  // =========================================================
+  const searchableSelectRegistry = new Map();
+
+  function setupSearchableSelect(selectId, searchPlaceholder = 'Ketik untuk mencari...') {
+    const selectEl = document.getElementById(selectId);
+    if (!selectEl) return null;
+    if (searchableSelectRegistry.has(selectId)) {
+      return searchableSelectRegistry.get(selectId);
+    }
+
+    selectEl.style.display = 'none';
+
+    const wrapper = document.createElement('div');
+    wrapper.style.position = 'relative';
+    wrapper.style.width = '100%';
+    selectEl.parentNode.insertBefore(wrapper, selectEl);
+    wrapper.appendChild(selectEl);
+
+    const triggerBtn = document.createElement('button');
+    triggerBtn.type = 'button';
+    triggerBtn.className =
+      'w-full bg-slate-900 border border-slate-600 rounded-lg px-2.5 sm:px-3 py-2 text-left text-xs flex items-center justify-between gap-2 focus:outline-none focus:border-emerald-400 disabled:opacity-50 disabled:cursor-not-allowed transition cursor-pointer';
+
+    const labelSpan = document.createElement('span');
+    labelSpan.className = 'truncate';
+
+    const chevronSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    chevronSvg.setAttribute('viewBox', '0 0 24 24');
+    chevronSvg.setAttribute('fill', 'none');
+    chevronSvg.setAttribute('stroke', 'currentColor');
+    chevronSvg.setAttribute('stroke-width', '2');
+    chevronSvg.setAttribute('class', 'w-3.5 h-3.5 text-slate-400 shrink-0 transition-transform duration-150');
+    chevronSvg.innerHTML = '<polyline points="6 9 12 15 18 9"></polyline>';
+
+    triggerBtn.appendChild(labelSpan);
+    triggerBtn.appendChild(chevronSvg);
+    wrapper.appendChild(triggerBtn);
+
+    const dropdown = document.createElement('div');
+    dropdown.style.display = 'none';
+    dropdown.style.position = 'absolute';
+    dropdown.style.left = '0';
+    dropdown.style.right = '0';
+    dropdown.style.top = 'calc(100% + 4px)';
+    dropdown.style.zIndex = '9999';
+    dropdown.style.backgroundColor = '#0f172a';
+    dropdown.style.border = '1px solid #475569';
+    dropdown.style.borderRadius = '0.75rem';
+    dropdown.style.boxShadow = '0 20px 25px -5px rgba(0, 0, 0, 0.75), 0 8px 10px -6px rgba(0, 0, 0, 0.7)';
+    dropdown.style.overflow = 'hidden';
+
+    const searchWrap = document.createElement('div');
+    searchWrap.style.padding = '6px';
+    searchWrap.style.backgroundColor = '#020617';
+    searchWrap.style.borderBottom = '1px solid #334155';
+
+    const searchInput = document.createElement('input');
+    searchInput.type = 'text';
+    searchInput.placeholder = searchPlaceholder;
+    searchInput.autocomplete = 'off';
+    searchInput.className =
+      'w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-emerald-400';
+
+    searchWrap.appendChild(searchInput);
+    dropdown.appendChild(searchWrap);
+
+    const optionsList = document.createElement('div');
+    optionsList.style.maxHeight = '195px';
+    optionsList.style.overflowY = 'auto';
+    optionsList.style.backgroundColor = '#0f172a';
+    optionsList.className = 'py-1 divide-y divide-slate-800';
+    dropdown.appendChild(optionsList);
+
+    wrapper.appendChild(dropdown);
+
+    let isOpen = false;
+    let highlightedIndex = -1;
+
+    function syncTriggerDisplay() {
+      triggerBtn.disabled = selectEl.disabled;
+      const selectedOpt = selectEl.options[selectEl.selectedIndex] || selectEl.options[0];
+      const text = selectedOpt ? selectedOpt.textContent : '-- Pilih --';
+      const isPlaceholder = !selectedOpt || !selectedOpt.value;
+
+      labelSpan.textContent = text;
+      labelSpan.style.color = isPlaceholder ? '#94a3b8' : '#ffffff';
+      labelSpan.style.fontWeight = isPlaceholder ? '400' : '500';
+    }
+
+    function renderFilteredOptions(filterQuery = '') {
+      const q = filterQuery.trim().toLowerCase();
+      optionsList.innerHTML = '';
+      highlightedIndex = -1;
+
+      const opts = Array.from(selectEl.options);
+      const matched = opts.filter(opt => {
+        if (!q) return true;
+        return opt.textContent.toLowerCase().includes(q);
+      });
+
+      if (matched.length === 0) {
+        const emptyEl = document.createElement('div');
+        emptyEl.style.padding = '10px 12px';
+        emptyEl.style.fontSize = '11px';
+        emptyEl.style.color = '#94a3b8';
+        emptyEl.style.textAlign = 'center';
+        emptyEl.textContent = 'Tidak ditemukan';
+        optionsList.appendChild(emptyEl);
+        return;
+      }
+
+      matched.forEach((opt, idx) => {
+        const itemBtn = document.createElement('button');
+        itemBtn.type = 'button';
+        const isSelected = selectEl.value === opt.value;
+        itemBtn.dataset.optValue = opt.value;
+        itemBtn.dataset.selected = isSelected ? '1' : '0';
+
+        itemBtn.style.width = '100%';
+        itemBtn.style.padding = '8px 12px';
+        itemBtn.style.textAlign = 'left';
+        itemBtn.style.fontSize = '12px';
+        itemBtn.style.display = 'flex';
+        itemBtn.style.alignItems = 'center';
+        itemBtn.style.justifyContent = 'space-between';
+        itemBtn.style.gap = '8px';
+        itemBtn.style.cursor = 'pointer';
+        itemBtn.style.backgroundColor = isSelected ? 'rgba(16, 185, 129, 0.18)' : '#0f172a';
+        itemBtn.style.color = isSelected ? '#6ee7b7' : (opt.value ? '#e2e8f0' : '#94a3b8');
+        itemBtn.style.fontWeight = isSelected ? '600' : '400';
+
+        const textSpan = document.createElement('span');
+        textSpan.className = 'truncate';
+        textSpan.textContent = opt.textContent;
+        itemBtn.appendChild(textSpan);
+
+        if (isSelected && opt.value) {
+          const checkSpan = document.createElement('span');
+          checkSpan.style.color = '#34d399';
+          checkSpan.style.fontSize = '11px';
+          checkSpan.style.fontWeight = '700';
+          checkSpan.textContent = '✓';
+          itemBtn.appendChild(checkSpan);
+        }
+
+        itemBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          selectEl.value = opt.value;
+          syncTriggerDisplay();
+          closeDropdown();
+          selectEl.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+
+        itemBtn.addEventListener('mouseenter', () => {
+          highlightedIndex = idx;
+          updateKeyboardHighlight();
+        });
+
+        itemBtn.addEventListener('mouseleave', () => {
+          if (itemBtn.dataset.selected !== '1') {
+            itemBtn.style.backgroundColor = '#0f172a';
+          }
+        });
+
+        optionsList.appendChild(itemBtn);
+      });
+    }
+
+    function updateKeyboardHighlight() {
+      const items = optionsList.querySelectorAll('button');
+      items.forEach((btn, i) => {
+        if (i === highlightedIndex) {
+          btn.style.backgroundColor = '#1e293b';
+        } else if (btn.dataset.selected === '1') {
+          btn.style.backgroundColor = 'rgba(16, 185, 129, 0.18)';
+        } else {
+          btn.style.backgroundColor = '#0f172a';
+        }
+      });
+    }
+
+    function openDropdown() {
+      if (selectEl.disabled) return;
+      searchableSelectRegistry.forEach((inst, id) => {
+        if (id !== selectId) inst.close();
+      });
+      isOpen = true;
+      dropdown.style.display = 'block';
+      chevronSvg.style.transform = 'rotate(180deg)';
+      searchInput.value = '';
+      renderFilteredOptions('');
+      setTimeout(() => searchInput.focus(), 10);
+    }
+
+    function closeDropdown() {
+      if (!isOpen) return;
+      isOpen = false;
+      dropdown.style.display = 'none';
+      chevronSvg.style.transform = 'rotate(0deg)';
+    }
+
+    triggerBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (isOpen) closeDropdown();
+      else openDropdown();
+    });
+
+    searchInput.addEventListener('input', () => {
+      renderFilteredOptions(searchInput.value);
+    });
+
+    searchInput.addEventListener('keydown', (e) => {
+      const items = Array.from(optionsList.querySelectorAll('button'));
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        if (items.length > 0) {
+          highlightedIndex = (highlightedIndex + 1) % items.length;
+          updateKeyboardHighlight();
+          items[highlightedIndex]?.scrollIntoView({ block: 'nearest' });
+        }
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        if (items.length > 0) {
+          highlightedIndex = (highlightedIndex - 1 + items.length) % items.length;
+          updateKeyboardHighlight();
+          items[highlightedIndex]?.scrollIntoView({ block: 'nearest' });
+        }
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        if (highlightedIndex >= 0 && items[highlightedIndex]) {
+          items[highlightedIndex].click();
+        } else if (items.length === 1) {
+          items[0].click();
+        }
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        closeDropdown();
+        triggerBtn.focus();
+      }
+    });
+
+    dropdown.addEventListener('click', (e) => e.stopPropagation());
+
+    const instance = {
+      refresh: syncTriggerDisplay,
+      close: closeDropdown
+    };
+    searchableSelectRegistry.set(selectId, instance);
+    syncTriggerDisplay();
+    return instance;
+  }
+
+  function refreshSearchableSelect(selectId) {
+    const inst = searchableSelectRegistry.get(selectId);
+    if (inst) inst.refresh();
+  }
+
+  function initAllSearchableDropdowns() {
+    setupSearchableSelect('add_asset_type_id', 'Cari jenis perangkat...');
+    setupSearchableSelect('add_asset_brand_id', 'Cari brand / merk...');
+    setupSearchableSelect('add_asset_model_id', 'Cari model / type...');
+    setupSearchableSelect('edit_asset_type_id', 'Cari jenis perangkat...');
+    setupSearchableSelect('edit_asset_brand_id', 'Cari brand / merk...');
+    setupSearchableSelect('edit_asset_model_id', 'Cari model / type...');
+
+    if (!window._assetSearchableSelectDocBound) {
+      window._assetSearchableSelectDocBound = true;
+      document.addEventListener('click', () => {
+        searchableSelectRegistry.forEach(inst => inst.close());
+      });
+    }
+  }
 
   function setButtonLoading(btn, text = 'Memproses...') {
     if (!btn || btn.dataset.isLoading === 'true') return;
@@ -1161,8 +1495,9 @@
       }
     }
 
+    refreshSearchableSelect('add_asset_type_id');
     onAssetDeviceTypeChange('add_asset', matchedBrandId, matchedModelId);
-    openModal('modal-add-asset');
+    safeOpenModal('modal-add-asset');
 
     const snInput = document.getElementById('add_asset_sn');
     const snErr = document.getElementById('err_add_asset_sn');
@@ -1195,7 +1530,7 @@
     document.getElementById('conflict-prev-mac').textContent = c.mac_address || '-';
     document.getElementById('conflict-prev-status').textContent = statusLabels[c.status] || c.status;
 
-    openModal('modal-conflict-asset-preview');
+    safeOpenModal('modal-conflict-asset-preview');
   }
 
   function resetDuplicateValidation(mode) {
@@ -1468,15 +1803,18 @@
 
     if (!typeSelect || !brandSelect || !modelSelect) return;
 
+    refreshSearchableSelect(`${prefix}_type_id`);
     const typeId = typeSelect.value;
 
     brandSelect.innerHTML = '';
     modelSelect.innerHTML = '<option value="">-- Pilih Brand Dulu --</option>';
     modelSelect.disabled = true;
+    refreshSearchableSelect(`${prefix}_model_id`);
 
     if (!typeId) {
       brandSelect.innerHTML = '<option value="">-- Pilih Jenis Dulu --</option>';
       brandSelect.disabled = true;
+      refreshSearchableSelect(`${prefix}_brand_id`);
       return;
     }
 
@@ -1492,6 +1830,7 @@
     if (filteredBrands.length === 0) {
       brandSelect.innerHTML = '<option value="">-- Belum ada brand/model --</option>';
       brandSelect.disabled = true;
+      refreshSearchableSelect(`${prefix}_brand_id`);
       return;
     }
 
@@ -1512,6 +1851,8 @@
       brandSelect.appendChild(opt);
     });
 
+    refreshSearchableSelect(`${prefix}_brand_id`);
+
     if (selectedBrandId) {
       onAssetBrandChange(prefix, selectedModelId);
     }
@@ -1524,6 +1865,7 @@
 
     if (!typeSelect || !brandSelect || !modelSelect) return;
 
+    refreshSearchableSelect(`${prefix}_brand_id`);
     const typeId = typeSelect.value;
     const brandId = brandSelect.value;
 
@@ -1532,6 +1874,7 @@
     if (!typeId || !brandId) {
       modelSelect.innerHTML = '<option value="">-- Pilih Brand Dulu --</option>';
       modelSelect.disabled = true;
+      refreshSearchableSelect(`${prefix}_model_id`);
       return;
     }
 
@@ -1543,6 +1886,7 @@
     if (filteredModels.length === 0) {
       modelSelect.innerHTML = '<option value="">-- Belum ada model --</option>';
       modelSelect.disabled = true;
+      refreshSearchableSelect(`${prefix}_model_id`);
       return;
     }
 
@@ -1562,6 +1906,8 @@
       }
       modelSelect.appendChild(opt);
     });
+
+    refreshSearchableSelect(`${prefix}_model_id`);
   }
 
   function openAddAssetModal() {
@@ -1571,7 +1917,7 @@
       typeSelect.value = '';
       onAssetDeviceTypeChange('add_asset');
     }
-    openModal('modal-add-asset');
+    safeOpenModal('modal-add-asset');
   }
 
   function onAssetCheckboxChange(checkboxEl) {
@@ -1611,7 +1957,6 @@
       }
     }
 
-    // Sinkronkan status centang & highlight baik di tabel desktop maupun card mobile
     document.querySelectorAll('.asset-select-checkbox').forEach(cb => {
       const id = String(cb.getAttribute('data-asset-id'));
       const isSelected = selectedAssetsMap.has(id);
@@ -1632,6 +1977,45 @@
         masterCb.indeterminate = checkedCount > 0 && checkedCount < visibleCheckboxes.length;
       }
     }
+  }
+
+  // =========================================================
+  // SORTING HEADER TABEL DESKTOP (ASC / DESC / RESET)
+  // =========================================================
+  function toggleAssetSort(key) {
+    if (assetState.sortBy === key) {
+      if (assetState.sortDir === 'asc') {
+        assetState.sortDir = 'desc';
+      } else {
+        assetState.sortBy = '';
+        assetState.sortDir = 'asc';
+      }
+    } else {
+      assetState.sortBy = key;
+      assetState.sortDir = 'asc';
+    }
+    assetState.page = 1;
+    saveAssetState();
+    updateSortHeadersUI();
+    renderAssetsTable();
+  }
+
+  function updateSortHeadersUI() {
+    document.querySelectorAll('th[data-sort-key]').forEach(th => {
+      const key = th.getAttribute('data-sort-key');
+      const indicator = th.querySelector('.sort-indicator');
+      if (!indicator) return;
+
+      if (assetState.sortBy === key) {
+        indicator.textContent = assetState.sortDir === 'asc' ? '▲' : '▼';
+        indicator.className = 'sort-indicator ml-1 text-emerald-400 font-bold';
+        th.classList.add('text-emerald-400');
+      } else {
+        indicator.textContent = '⇅';
+        indicator.className = 'sort-indicator ml-1 text-slate-500';
+        th.classList.remove('text-emerald-400');
+      }
+    });
   }
 
   function loadAssetState() {
@@ -1656,6 +2040,7 @@
     if (selectEl) selectEl.value = String(assetState.perPage);
     if (searchEl) searchEl.value = assetState.search || '';
     updateStatusPillsUI();
+    updateSortHeadersUI();
   }
 
   function saveAssetState() {
@@ -1700,6 +2085,7 @@
   }
 
   function renderAssetsTable() {
+    const tbody = document.getElementById('assets-table-body');
     const rows = Array.from(document.querySelectorAll('#assets-table-body .asset-row'));
     const cards = Array.from(document.querySelectorAll('#assets-mobile-cards .asset-card-item'));
     const noResultBox = document.getElementById('assets-no-result');
@@ -1710,22 +2096,57 @@
       return;
     }
 
-    const query = (assetState.search || '').trim().toLowerCase();
-    const matchedIndices = [];
+    // Map card mobile berdasarkan data-asset-id agar tetap akurat saat urutan baris desktop berubah
+    const cardByAssetId = new Map();
+    cards.forEach(card => {
+      cardByAssetId.set(String(card.getAttribute('data-asset-id')), card);
+    });
 
-    rows.forEach((row, idx) => {
+    // Susun ulang urutan baris DOM pada tabel desktop sesuai status sorting
+    const orderedRows = [...rows];
+    if (assetState.sortBy) {
+      const attrName = `data-sort-${assetState.sortBy}`;
+      const dir = assetState.sortDir === 'desc' ? -1 : 1;
+
+      orderedRows.sort((rowA, rowB) => {
+        const valA = (rowA.getAttribute(attrName) || '').trim();
+        const valB = (rowB.getAttribute(attrName) || '').trim();
+
+        if (!valA && valB) return 1;
+        if (valA && !valB) return -1;
+
+        return valA.localeCompare(valB, 'id', { numeric: true, sensitivity: 'base' }) * dir;
+      });
+    } else {
+      // Kembalikan ke urutan bawaan server
+      orderedRows.sort((rowA, rowB) =>
+        Number(rowA.getAttribute('data-orig-idx')) - Number(rowB.getAttribute('data-orig-idx'))
+      );
+    }
+
+    if (tbody) {
+      orderedRows.forEach(row => tbody.appendChild(row));
+    }
+
+    const query = (assetState.search || '').trim().toLowerCase();
+    const matchedRows = [];
+
+    orderedRows.forEach(row => {
+      const assetId = String(row.getAttribute('data-asset-id'));
+      const card = cardByAssetId.get(assetId);
       const rowStatus = row.getAttribute('data-status');
       const matchStatus = assetState.status === 'all' || rowStatus === assetState.status;
       const matchSearch = !query || row.textContent.toLowerCase().includes(query);
+
       if (matchStatus && matchSearch) {
-        matchedIndices.push(idx);
+        matchedRows.push(row);
       } else {
         row.classList.add('hidden');
-        if (cards[idx]) cards[idx].classList.add('hidden');
+        if (card) card.classList.add('hidden');
       }
     });
 
-    const totalItems = matchedIndices.length;
+    const totalItems = matchedRows.length;
     const totalPages = Math.max(1, Math.ceil(totalItems / assetState.perPage));
     if (assetState.page > totalPages) {
       assetState.page = totalPages;
@@ -1735,10 +2156,10 @@
     const startIdx = (assetState.page - 1) * assetState.perPage;
     const endIdx = startIdx + assetState.perPage;
 
-    matchedIndices.forEach((origIdx, pos) => {
+    matchedRows.forEach((row, pos) => {
       const isVisible = pos >= startIdx && pos < endIdx;
-      const row = rows[origIdx];
-      const card = cards[origIdx];
+      const assetId = String(row.getAttribute('data-asset-id'));
+      const card = cardByAssetId.get(assetId);
 
       row.classList.toggle('hidden', !isVisible);
       if (card) card.classList.toggle('hidden', !isVisible);
@@ -1746,8 +2167,16 @@
       if (isVisible) {
         const noCell = row.querySelector('.asset-no-cell');
         if (noCell) noCell.textContent = pos + 1;
-        const noBadge = card ? card.querySelector('.asset-no-badge') : null;
-        if (noBadge) noBadge.textContent = `#${pos + 1}`;
+      }
+    });
+
+    // Penomoran card mobile tetap berurutan alami
+    let mobilePos = 0;
+    cards.forEach(card => {
+      if (!card.classList.contains('hidden')) {
+        mobilePos++;
+        const noBadge = card.querySelector('.asset-no-badge');
+        if (noBadge) noBadge.textContent = `#${startIdx + mobilePos}`;
       }
     });
 
@@ -1866,6 +2295,7 @@
 
     document.getElementById('edit_asset_code').value = asset.asset_code || '';
     document.getElementById('edit_asset_type_id').value = asset.device_type_id || '';
+    refreshSearchableSelect('edit_asset_type_id');
 
     onAssetDeviceTypeChange('edit_asset', asset.brand_id || '', asset.model_id || '');
 
@@ -1907,7 +2337,7 @@
       }
     }
 
-    openModal('modal-edit-asset');
+    safeOpenModal('modal-edit-asset');
   }
 
   function zoomEditPhoto(type) {
@@ -1933,7 +2363,7 @@
     }
 
     toggleZoomEditPhotoDeleteConfirm(false);
-    openModal('modal-zoom-edit-photo');
+    safeOpenModal('modal-zoom-edit-photo');
   }
 
   function stageDeleteEditPhoto() {
@@ -1954,7 +2384,7 @@
     }
     if (fileInput) fileInput.value = '';
 
-    closeModal('modal-zoom-edit-photo');
+    safeCloseModal('modal-zoom-edit-photo');
   }
 
   function toggleZoomEditPhotoDeleteConfirm(showConfirm) {
@@ -1980,7 +2410,7 @@
     const code = btn.getAttribute('data-asset-code');
     document.getElementById('delete-asset-code').textContent = code;
     document.getElementById('delete-asset-form').action = `/assets/${id}/delete`;
-    openModal('modal-delete-asset');
+    safeOpenModal('modal-delete-asset');
   }
 
   function escapeHtml(str) {
@@ -2149,7 +2579,7 @@
     }
 
     container.innerHTML = '<div class="text-xs text-slate-400 py-8">Membuat QR Code...</div>';
-    openModal('modal-qr-label');
+    safeOpenModal('modal-qr-label');
 
     const results = [];
     for (const item of assetsArray) {
@@ -2258,6 +2688,7 @@
   window.setAssetStatusFilter = setAssetStatusFilter;
   window.onAssetSearch = onAssetSearch;
   window.changeAssetPerPage = changeAssetPerPage;
+  window.toggleAssetSort = toggleAssetSort;
   window.toggleSelectAllVisible = toggleSelectAllVisible;
   window.onAssetCheckboxChange = onAssetCheckboxChange;
   window.openSingleQrLabelModal = openSingleQrLabelModal;
@@ -2274,6 +2705,7 @@
   window.openConflictAssetPreviewModal = openConflictAssetPreviewModal;
 
   function initAssetsPage() {
+    initAllSearchableDropdowns();
     bindFormLoadingStates();
     onAssetDeviceTypeChange('add_asset');
     loadAssetState();
