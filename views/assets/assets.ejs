@@ -170,6 +170,14 @@
                     <a href="/assets/<%= a.id %>" class="font-mono font-bold text-sm text-emerald-400 hover:underline truncate">
                       <%= a.asset_code %>
                     </a>
+                    <% if (a.asset_code) { %>
+                      <button type="button" onclick="copyAssetField(this, <%= JSON.stringify(a.asset_code) %>)"
+                        title="Salin"
+                        class="text-slate-400 hover:text-emerald-400 transition cursor-pointer shrink-0">
+                        <svg class="copy-icon-default w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                        <svg class="copy-icon-check hidden w-3 h-3 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                      </button>
+                    <% } %>
                   </div>
                 </div>
               </div>
@@ -190,10 +198,28 @@
             <div class="bg-slate-900/60 border border-slate-700/70 rounded-lg p-2.5 space-y-1.5 text-xs">
               <div class="font-semibold text-white truncate">
                 <%= a.brand_name || '-' %> <%= a.model_name || '' %>
+                <% if (a.model_name) { %>
+                  <button type="button" onclick="copyAssetField(this, <%= JSON.stringify(a.model_name) %>)"
+                    title="Salin"
+                    class="text-slate-400 hover:text-emerald-400 transition cursor-pointer shrink-0">
+                    <svg class="copy-icon-default w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                    <svg class="copy-icon-check hidden w-3 h-3 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                  </button>
+                <% } %>
               </div>
 
               <div class="flex items-center justify-between gap-2 text-[11px] text-slate-400">
-                <span class="font-mono truncate">SN: <strong class="text-slate-200 font-medium"><%= a.serial_number || '-' %></strong></span>
+                <span class="font-mono truncate">
+                  SN: <strong class="text-slate-200 font-medium"><%= a.serial_number || '-' %></strong>
+                  <% if (a.serial_number) { %>
+                    <button type="button" onclick="copyAssetField(this, <%= JSON.stringify(a.serial_number) %>)"
+                      title="Salin"
+                      class="text-slate-400 hover:text-emerald-400 transition cursor-pointer shrink-0">
+                      <svg class="copy-icon-default w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                      <svg class="copy-icon-check hidden w-3 h-3 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                    </button>
+                  <% } %>
+                </span>
                 <span class="truncate"><strong class="text-slate-200 font-medium"><%= a.type_name || '-' %></strong></span>
               </div>
 
@@ -205,11 +231,25 @@
                 </div>
               <% } %>
 
-              <div class="pt-0.5 border-t border-slate-800/80 text-[11px]">
+              <div class="pt-1.5 border-t border-slate-800/80 text-[11px]">
                 <% if (a.linked_hostname) { %>
-                  <div class="text-slate-200 font-medium truncate">
-                    <i data-lucide="network" class="w-3 h-3 inline text-emerald-400 mr-1"></i><%= a.linked_hostname %>
-                    <span class="text-slate-400 font-mono">(<%= a.linked_ip || '-' %>)</span>
+                  <div class="flex items-center justify-between gap-2 text-slate-200 font-medium">
+                    <div class="flex items-center gap-1.5 min-w-0">
+                      <i data-lucide="network" class="w-3 h-3 text-emerald-400 shrink-0"></i>
+                      <span class="truncate"><%= a.linked_hostname %></span>
+                    </div>
+
+                    <div class="flex items-center gap-1.5 font-mono text-slate-400 shrink-0">
+                      <span><%= a.linked_ip || '-' %></span>
+                      <% if (a.linked_ip) { %>
+                        <button type="button" onclick="copyAssetField(this, <%= JSON.stringify(a.linked_ip) %>)"
+                          title="Salin"
+                          class="text-slate-400 hover:text-emerald-400 transition cursor-pointer shrink-0">
+                          <svg class="copy-icon-default w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                          <svg class="copy-icon-check hidden w-3 h-3 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                        </button>
+                      <% } %>
+                    </div>
                   </div>
                 <% } else { %>
                   <span class="text-slate-500">Gudang / Belum Terpasang</span>
@@ -360,6 +400,14 @@
                   <a href="/assets/<%= a.id %>" class="font-mono font-bold text-emerald-400 hover:underline">
                     <%= a.asset_code %>
                   </a>
+                  <% if (a.asset_code) { %>
+                    <button type="button" onclick="copyAssetField(this, <%= JSON.stringify(a.asset_code) %>)"
+                      title="Salin"
+                      class="text-slate-400 hover:text-emerald-400 transition cursor-pointer shrink-0">
+                      <svg class="copy-icon-default w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                      <svg class="copy-icon-check hidden w-3 h-3 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                    </button>
+                  <% } %>
                 </td>
                 <% if (showBranchCol) { %>
                   <td class="py-2.5 px-4">
@@ -374,11 +422,27 @@
                 <td class="py-2.5 px-4">
                   <div class="font-semibold text-white">
                     <%= a.brand_name || '-' %> <%= a.model_name || '' %>
+                    <% if (a.model_name) { %>
+                      <button type="button" onclick="copyAssetField(this, <%= JSON.stringify(a.model_name) %>)"
+                        title="Salin"
+                        class="text-slate-400 hover:text-emerald-400 transition cursor-pointer shrink-0">
+                        <svg class="copy-icon-default w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                        <svg class="copy-icon-check hidden w-3 h-3 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                      </button>
+                    <% } %>
                   </div>
                 </td>
                 <td class="py-2.5 px-4">
                   <div class="font-semibold text-white">
                     <%= a.serial_number || '-' %>
+                    <% if (a.serial_number) { %>
+                      <button type="button" onclick="copyAssetField(this, <%= JSON.stringify(a.serial_number) %>)"
+                        title="Salin"
+                        class="text-slate-400 hover:text-emerald-400 transition cursor-pointer shrink-0">
+                        <svg class="copy-icon-default w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                        <svg class="copy-icon-check hidden w-3 h-3 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                      </button>
+                    <% } %>
                   </div>
                 </td>
                 <td class="py-2.5 px-4">
@@ -1136,6 +1200,48 @@
     } else {
       const el = document.getElementById(id);
       if (el) el.classList.add('hidden');
+    }
+  }
+
+  // =========================================================
+  // COPY TO CLIPBOARD DENGAN FEEDBACK IKON CENTANG
+  // =========================================================
+  async function copyAssetField(btn, text) {
+    const val = String(text || '').trim();
+    if (!val || val === '-') return;
+
+    let copied = false;
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(val);
+        copied = true;
+      }
+    } catch (_) {}
+
+    if (!copied) {
+      const textarea = document.createElement('textarea');
+      textarea.value = val;
+      textarea.style.position = 'fixed';
+      textarea.style.left = '-9999px';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        copied = document.execCommand('copy');
+      } catch (_) {}
+      textarea.remove();
+    }
+
+    if (copied && btn) {
+      const defaultIcon = btn.querySelector('.copy-icon-default');
+      const checkIcon = btn.querySelector('.copy-icon-check');
+      if (defaultIcon) defaultIcon.classList.add('hidden');
+      if (checkIcon) checkIcon.classList.remove('hidden');
+
+      clearTimeout(btn._copyTimer);
+      btn._copyTimer = setTimeout(() => {
+        if (defaultIcon) defaultIcon.classList.remove('hidden');
+        if (checkIcon) checkIcon.classList.add('hidden');
+      }, 1500);
     }
   }
 
@@ -2703,6 +2809,7 @@
   window.renderStickerPreviewList = renderStickerPreviewList;
   window.printAllPreparedStickers = printAllPreparedStickers;
   window.openConflictAssetPreviewModal = openConflictAssetPreviewModal;
+  window.copyAssetField = copyAssetField;
 
   function initAssetsPage() {
     initAllSearchableDropdowns();
