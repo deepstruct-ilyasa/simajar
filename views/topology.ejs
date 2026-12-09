@@ -170,9 +170,11 @@
           </div>
 
           <div class="space-y-2">
-            <button type="button" id="insp-dev-toggle-collapse" onclick="toggleSelectedNodeCollapse()"
-              class="hidden w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 dark:bg-slate-700 dark:hover:bg-slate-600 dark:text-slate-200 dark:border-slate-600 font-semibold transition cursor-pointer">
-              <span id="insp-dev-toggle-text">Minimize Cabang</span>
+            <!-- Tombol Lacak Jalur ke Core / Node Teratas -->
+            <button type="button" onclick="openUplinkPathModal()"
+              class="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-sky-500/10 hover:bg-sky-500/20 text-sky-600 dark:text-sky-400 border border-sky-500/30 font-semibold transition cursor-pointer">
+              <i data-lucide="git-commit-vertical" class="w-4 h-4"></i>
+              <span>Lacak Jalur Uplink</span>
             </button>
 
             <a id="insp-dev-link" href="#"
@@ -243,12 +245,53 @@
               <p id="insp-edge-notes" class="text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-800 p-2 rounded border border-slate-200 dark:border-slate-700"></p>
             </div>
           </div>
+
+          <!-- Tombol Lacak Jalur ke Core dari Koneksi / End Device -->
+          <button type="button" onclick="openUplinkPathModal()"
+            class="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-sky-500/10 hover:bg-sky-500/20 text-sky-600 dark:text-sky-400 border border-sky-500/30 font-semibold transition cursor-pointer">
+            <i data-lucide="git-commit-vertical" class="w-4 h-4"></i>
+            <span>Lacak Jalur Uplink</span>
+          </button>
         </div>
       </div>
     </div>
 
   </div>
 </main>
+
+<!-- Modal Pelacak Jalur Uplink ke Node Teratas -->
+<div id="uplink-path-modal" onclick="if (event.target === this) closeUplinkPathModal()"
+  class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-xs p-4">
+  <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden flex flex-col max-h-[85vh]">
+    <!-- Header Modal -->
+    <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-800/60">
+      <div>
+        <h3 class="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-sky-500"></span>
+          <span>Jalur Koneksi Uplink</span>
+        </h3>
+        <p id="uplink-modal-subtitle" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">-</p>
+      </div>
+      <button type="button" onclick="closeUplinkPathModal()"
+        class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-700 transition-colors cursor-pointer">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+    </div>
+
+    <!-- Body Stepper Jalur -->
+    <div id="uplink-modal-body" class="p-5 overflow-y-auto space-y-1">
+    </div>
+
+    <!-- Footer Modal -->
+    <div class="px-5 py-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40 flex justify-between items-center">
+      <span id="uplink-hop-count" class="text-xs font-medium text-slate-500 dark:text-slate-400">0 Hop</span>
+      <button type="button" onclick="closeUplinkPathModal()"
+        class="px-4 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-800 dark:text-slate-100 text-xs font-semibold transition-colors cursor-pointer">
+        Tutup
+      </button>
+    </div>
+  </div>
+</div>
 
 <script>
   (function () {
@@ -939,29 +982,27 @@
       const centerX = cardWidth / 2;
 
       const cardBg = isDark ? '#1e293b' : '#ffffff';
-      const stackBg = isDark ? '#0f172a' : '#e2e8f0';
       const titleColor = isDark ? '#f8fafc' : '#0f172a';
       const pillBg = isDark ? '#0f172a' : '#fef3c7';
       const pillText = isDark ? '#fbbf24' : '#b45309';
 
       const cardSvg = `
         <svg xmlns="http://www.w3.org/2000/svg" width="${cardWidth}" height="${cardHeight}" viewBox="0 0 ${cardWidth} ${cardHeight}">
-          
           <!-- Kartu utama -->
-          <rect x="2" y="2" width="${cardWidth - 6}" height="${cardHeight - 4}" rx="12"
+          <rect x="2" y="2" width="${cardWidth - 4}" height="${cardHeight - 4}" rx="12"
                 fill="${cardBg}" stroke="${borderColor}" stroke-width="2.5"/>
-          <path d="M14 2 H${cardWidth - 16} Q${cardWidth - 4} 2 ${cardWidth - 4} 10 V12 H2 V10 Q2 2 14 2 Z"
+          <path d="M14 2 H${cardWidth - 14} Q${cardWidth - 2} 2 ${cardWidth - 2} 10 V12 H2 V10 Q2 2 14 2 Z"
                 fill="${borderColor}" opacity="0.28"/>
-          <g transform="translate(${centerX - 24}, 9) scale(0.718)">
+          <g transform="translate(${centerX - 23}, 9) scale(0.718)">
             ${iconInnerSvg}
           </g>
-          <text x="${centerX - 1}" y="70" text-anchor="middle"
+          <text x="${centerX}" y="70" text-anchor="middle"
                 font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="800"
                 fill="${titleColor}">
             ${titleText}
           </text>
-          <rect x="${centerX - 66}" y="77" width="130" height="19" rx="5" fill="${pillBg}"/>
-          <text x="${centerX - 1}" y="90" text-anchor="middle"
+          <rect x="${centerX - 65}" y="77" width="130" height="19" rx="5" fill="${pillBg}"/>
+          <text x="${centerX}" y="90" text-anchor="middle"
                 font-family="ui-sans-serif, system-ui, sans-serif" font-size="10.5" font-weight="700"
                 fill="${pillText}">
             ${subText}
@@ -1536,12 +1577,6 @@
       }
     }
 
-    window.toggleSelectedNodeCollapse = function () {
-      if (selectedDeviceNodeId) {
-        toggleNodeCollapse(selectedDeviceNodeId);
-      }
-    };
-
     window.expandClusterById = function (clusterId) {
       if (!clusterId || !autoClusterGroups.has(clusterId)) return;
 
@@ -1655,6 +1690,229 @@
         ? `Expand Cabang (+${cInfo.totalDescendants} perangkat)`
         : `Minimize Cabang (−${cInfo.totalDescendants} perangkat)`;
     }
+
+    // =========================================================
+    // PELACAK JALUR UPLINK DARI NODE TERPILIH KE NODE TERATAS (ROOT)
+    // =========================================================
+    function traceUplinkStepsToRoot(targetNodeKey) {
+      if (!targetNodeKey) return [];
+
+      const devById = new Map();
+      rawDevices.forEach(d => devById.set(d.id, d));
+
+      const incomingMap = new Map();
+      rawConnections.forEach(conn => {
+        const childKey = conn.device_b_id ? `dev_${conn.device_b_id}` : `end_${conn.connection_id}`;
+        if (!incomingMap.has(childKey)) incomingMap.set(childKey, []);
+        incomingMap.get(childKey).push(conn);
+      });
+
+      const steps = [];
+      const visited = new Set();
+      let currKey = targetNodeKey;
+
+      while (currKey && !visited.has(currKey)) {
+        visited.add(currKey);
+
+        if (currKey.startsWith('dev_')) {
+          const devId = Number(currKey.replace('dev_', ''));
+          const dev = devById.get(devId);
+          const uplinks = incomingMap.get(currKey) || [];
+          const primaryUplink = uplinks[0] || null;
+
+          steps.unshift({
+            nodeKey: currKey,
+            isEndDevice: false,
+            hostname: dev ? dev.hostname : '-',
+            ip: dev ? (dev.ip_address || 'No IP') : '-',
+            typeName: dev ? dev.type_name : 'Perangkat',
+            location: dev ? (dev.room_location || '-') : '-',
+            accentColor: (dev && dev.topology_accent_color) ? dev.topology_accent_color : '#10b981',
+            iconSvg: (dev && dev.topology_icon_svg && dev.topology_icon_svg.trim())
+              ? dev.topology_icon_svg
+              : GENERIC_FALLBACK_ICON_SVG,
+            incomingConn: primaryUplink,
+            extraUplinkCount: Math.max(0, uplinks.length - 1)
+          });
+
+          currKey = primaryUplink ? `dev_${primaryUplink.device_a_id}` : null;
+        } else if (currKey.startsWith('end_')) {
+          const connId = Number(currKey.replace('end_', ''));
+          const conn = rawConnections.find(c => c.connection_id === connId);
+
+          steps.unshift({
+            nodeKey: currKey,
+            isEndDevice: true,
+            hostname: conn ? (conn.end_device_info || 'End Device') : 'End Device',
+            ip: '-',
+            typeName: 'End Device',
+            location: '-',
+            accentColor: '#64748b',
+            iconSvg: `
+              <rect x="10" y="14" width="44" height="28" rx="4" fill="#0f172a" stroke="#38bdf8" stroke-width="3"/>
+              <path d="M24 42h16l4 8H20l4-8z" fill="#94a3b8"/>
+            `,
+            incomingConn: conn || null,
+            extraUplinkCount: 0
+          });
+
+          currKey = conn ? `dev_${conn.device_a_id}` : null;
+        } else {
+          break;
+        }
+      }
+
+      return steps;
+    }
+
+    function getModalLinkVisualBySpeed(conn) {
+      const spd = String((conn && conn.link_speed) || '1G').trim().toUpperCase();
+      const isEnd = !conn || !conn.device_b_id;
+
+      // Garis putus-putus abu-abu untuk End Device (selaras dengan legenda kanvas)
+      if (isEnd) {
+        return {
+          lineClass: 'border-dashed border-slate-400 dark:border-slate-500',
+          badgeClass: 'bg-slate-500/15 dark:bg-slate-500/25 text-slate-700 dark:text-slate-300'
+        };
+      }
+
+      // 100M -> Kuning / Amber
+      if (spd === '100M') {
+        return {
+          lineClass: 'border-solid border-amber-500 dark:border-amber-400',
+          badgeClass: 'bg-amber-500/15 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300'
+        };
+      }
+
+      // 2.5G / 10G -> Cyan
+      if (spd === '2.5G' || spd === '10G' || spd === '4X10G') {
+        return {
+          lineClass: 'border-solid border-cyan-500 dark:border-cyan-400',
+          badgeClass: 'bg-cyan-500/15 dark:bg-cyan-500/20 text-cyan-700 dark:text-cyan-300'
+        };
+      }
+
+      // 25G / 40G / 100G -> Ungu / Purple
+      if (spd === '25G' || spd === '40G' || spd === '100G') {
+        return {
+          lineClass: 'border-solid border-purple-500 dark:border-purple-400',
+          badgeClass: 'bg-purple-500/15 dark:bg-purple-500/20 text-purple-700 dark:text-purple-300'
+        };
+      }
+
+      // Default 1G -> Hijau / Emerald
+      return {
+        lineClass: 'border-solid border-emerald-500 dark:border-emerald-400',
+        badgeClass: 'bg-emerald-500/15 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300'
+      };
+    }
+
+    window.openUplinkPathModal = function () {
+      let targetKey = selectedDeviceNodeId;
+
+      if (!targetKey && selectedEdgeId && edgesDataSet) {
+        const edge = edgesDataSet.get(selectedEdgeId);
+        if (edge) {
+          targetKey = edge.to;
+        }
+      }
+
+      if (!targetKey) return;
+
+      const steps = traceUplinkStepsToRoot(targetKey);
+      const modal = document.getElementById('uplink-path-modal');
+      const body = document.getElementById('uplink-modal-body');
+      const subtitle = document.getElementById('uplink-modal-subtitle');
+      const hopCount = document.getElementById('uplink-hop-count');
+
+      if (!modal || !body || steps.length === 0) return;
+
+      const rootItem = steps[0];
+      const targetItem = steps[steps.length - 1];
+      subtitle.textContent = `${rootItem.hostname} ➔ ${targetItem.hostname}`;
+      hopCount.textContent = `${Math.max(0, steps.length - 1)} Hop (${steps.length} Perangkat)`;
+
+      body.innerHTML = steps.map((step, idx) => {
+        const isRoot = idx === 0;
+        const isTarget = idx === steps.length - 1;
+        const conn = step.incomingConn;
+        const linkVisual = conn ? getModalLinkVisualBySpeed(conn) : null;
+
+        const connectorHtml = conn ? `
+          <div class="flex flex-col items-center justify-center my-0.5">
+            <!-- Garis vertikal atas mengikuti warna kapasitas link -->
+            <div class="w-0.5 h-3 border-l-2 ${linkVisual.lineClass}"></div>
+
+            <div class="inline-flex flex-wrap items-center justify-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[11px] font-mono text-center">
+              <span class="font-semibold text-slate-700 dark:text-slate-200">${escapeXml(conn.port_a_name || '-')}</span>
+              <span class="text-slate-400">➔</span>
+              <span class="font-semibold text-slate-700 dark:text-slate-200">${escapeXml(conn.device_b_id ? (conn.port_b_name || '-') : 'NIC')}</span>
+              <span class="px-1.5 py-0.5 rounded-full ${linkVisual.badgeClass} font-bold">${escapeXml(conn.link_speed || '1G')}</span>
+              ${conn.vlan_info ? `<span class="px-1.5 py-0.5 rounded-full bg-sky-500/15 dark:bg-sky-500/20 text-sky-700 dark:text-sky-300 font-semibold">VLAN: ${escapeXml(conn.vlan_info)}</span>` : ''}
+            </div>
+
+            ${step.extraUplinkCount > 0 ? `<p class="text-[10px] text-amber-600 dark:text-amber-400 mt-1 text-center">+${step.extraUplinkCount} jalur uplink cadangan lainnya</p>` : ''}
+
+            <!-- Garis vertikal bawah mengikuti warna kapasitas link -->
+            <div class="w-0.5 h-3 border-l-2 ${linkVisual.lineClass}"></div>
+          </div>
+        ` : '';
+
+        const badgeLabel = isTarget
+          ? '<span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-rose-500/15 text-rose-600 dark:text-rose-400">TARGET</span>'
+          : isRoot
+            ? '<span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-sky-500/15 text-sky-600 dark:text-sky-400">ROOT / TERATAS</span>'
+            : `<span class="px-2 py-0.5 text-[10px] font-semibold rounded-full bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300">HOP ${idx}</span>`;
+
+        const cardStyleClass = isTarget
+          ? 'border-sky-500/60 bg-sky-500/10'
+          : 'border-slate-200 dark:border-slate-700/80 bg-slate-100/70 dark:bg-slate-800/40';
+
+        return `
+          <div>
+            ${connectorHtml}
+            <div class="p-3 rounded-xl border ${cardStyleClass} flex items-center justify-between gap-3">
+              <!-- Kiri: Nomor Urut + Info Perangkat -->
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-9 h-9 rounded-lg flex items-center justify-center font-bold text-xs text-white shrink-0"
+                     style="background-color: ${escapeXml(step.accentColor)}">
+                  ${idx + 1}
+                </div>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <p class="text-xs font-bold text-slate-900 dark:text-white truncate">${escapeXml(step.hostname)}</p>
+                    ${badgeLabel}
+                  </div>
+                  <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                    ${escapeXml(step.typeName)} • <span class="font-mono font-semibold text-emerald-600 dark:text-emerald-400">${escapeXml(step.ip)}</span>
+                    ${step.location && step.location !== '-' ? ` • <span class="text-slate-600 dark:text-slate-300">${escapeXml(step.location)}</span>` : ''}
+                  </p>
+                </div>
+              </div>
+
+              <!-- Kanan: Logo Jenis Perangkat -->
+              <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 bg-slate-200/70 dark:bg-slate-900/70 border border-slate-300/70 dark:border-slate-700"
+                   title="${escapeXml(step.typeName)}">
+                <svg viewBox="0 0 64 64" class="w-6 h-6">
+                  ${step.iconSvg}
+                </svg>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    };
+
+    window.closeUplinkPathModal = function () {
+      const modal = document.getElementById('uplink-path-modal');
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    };
 
     function preserveCameraWhileResizing(callback) {
       if (!network) {
