@@ -175,11 +175,6 @@
               <span id="insp-dev-toggle-text">Minimize Cabang</span>
             </button>
 
-            <button type="button" id="insp-dev-recluster-btn" onclick="reclusterSelectedDeviceGroup()"
-              class="hidden w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-600 dark:text-amber-300 border border-amber-500/40 font-semibold transition cursor-pointer">
-              <span id="insp-dev-recluster-text">Gabungkan Kembali Grup</span>
-            </button>
-
             <a id="insp-dev-link" href="#"
               class="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-semibold transition">
               <i data-lucide="network" class="w-4 h-4"></i>
@@ -615,7 +610,7 @@
     }
 
     // =========================================================
-    // PENATAAN POHON SUBTREE (DIJEJERKAN PER JENIS + RUANG TUMPUKAN BADGE COLLAPSE)
+    // PENATAAN POHON SUBTREE BERBASIS KONTUR PER LEVEL + ISOLASI ZONA CABANG
     // =========================================================
     function resolveDynamicNodeCollisions() {
       if (!network || !nodesDataSet || !edgesDataSet) return;
@@ -643,13 +638,14 @@
         }
       });
 
-      const downlinkSpacing = 240;
+      const nodeHalfW = 112;
       const sameTypeGap = 16;
       const diffTypeGap = 36;
-      const subtreeGap = 250;
-      const baseLevelHeight = 235;
+      const subtreeGap = 70;
+      const branchGap = 130; // Jarak aman antar kotak zona cabang agar tidak bertumpuk
+      const baseLevelHeight = 265;
 
-      // Tambahan ruang vertikal hanya saat ada grup yang sedang di-expand (menampilkan badge collapse di bawah tombol −)
+      // Tambahan ruang vertikal saat ada grup yang sedang di-expand (menampilkan badge collapse)
       const extraStackHeightByLevel = new Map();
       nodesDataSet.forEach(node => {
         if (node.hidden || !node.rawDevice) return;
@@ -696,96 +692,143 @@
         return compareNodesGroupedByType(a, b);
       });
 
-      const subtreeWidthCache = new Map();
-      const visitedTree = new Set();
-
-      function computeSubtreeWidth(nodeId, path = new Set()) {
-        if (subtreeWidthCache.has(nodeId)) return subtreeWidthCache.get(nodeId);
-        if (path.has(nodeId)) return downlinkSpacing;
-        path.add(nodeId);
-
-        const kids = (visibleChildren.get(nodeId) || [])
-          .filter(k => !visitedTree.has(k))
-          .sort(compareNodesGroupedByType);
-
-        if (kids.length === 0) {
-          subtreeWidthCache.set(nodeId, downlinkSpacing);
-          return downlinkSpacing;
-        }
-
-        let totalW = 0;
-        kids.forEach((kid, idx) => {
-          totalW += computeSubtreeWidth(kid, new Set(path));
-          if (idx > 0) {
-            const prevType = getNodeGroupingMeta(kids[idx - 1]).typeKey;
-            const currType = getNodeGroupingMeta(kid).typeKey;
-            totalW += (prevType === currType) ? sameTypeGap : diffTypeGap;
-          }
-        });
-
-        const finalW = Math.max(downlinkSpacing, totalW);
-        subtreeWidthCache.set(nodeId, finalW);
-        return finalW;
-      }
-
       const assignedNodes = new Set();
 
-      function layoutSubtree(nodeId, leftX) {
-        if (assignedNodes.has(nodeId)) return;
+      function buildSubtreeContour(nodeId) {
         assignedNodes.add(nodeId);
-
-        const lvl = nodesDataSet.get(nodeId)?.level ?? 0;
-        const targetY = levelYOffsetMap.get(lvl) ?? (lvl * baseLevelHeight);
         const kids = (visibleChildren.get(nodeId) || [])
           .filter(k => !assignedNodes.has(k))
           .sort(compareNodesGroupedByType);
 
         if (kids.length === 0) {
-          const w = subtreeWidthCache.get(nodeId) || downlinkSpacing;
-          positions[nodeId] = { x: leftX + w / 2, y: targetY };
-          return;
+          return {
+            leftContour: [-nodeHalfW],
+            rightContour: [nodeHalfW],
+            relX: new Map([[nodeId, 0]])
+          };
         }
 
-        let cursorX = leftX;
-        const kidCenters = [];
+        const childTrees = kids.map(k => buildSubtreeContour(k));
+        const childCenters = [0];
 
-        kids.forEach((kid, idx) => {
-          const kw = computeSubtreeWidth(kid);
-          layoutSubtree(kid, cursorX);
-          if (positions[kid]) {
-            kidCenters.push(positions[kid].x);
+        for (let i = 1; i < childTrees.length; i++) {
+          const prevType = getNodeGroupingMeta(kids[i - 1]).typeKey;
+          const currType = getNodeGroupingMeta(kids[i]).typeKey;
+          const gap = (prevType === currType) ? sameTypeGap : diffTypeGap;
+
+          let minShift = 0;
+          for (let j = 0; j < i; j++) {
+            const leftTree = childTrees[j];
+            const rightTree = childTrees[i];
+            const sharedDepth = Math.min(leftTree.rightContour.length, rightTree.leftContour.length);
+
+            for (let d = 0; d < sharedDepth; d++) {
+              const leftEdge = childCenters[j] + leftTree.rightContour[d];
+              const rightEdge = rightTree.leftContour[d];
+              const needed = leftEdge + gap - rightEdge;
+              if (needed > minShift) minShift = needed;
+            }
           }
-          if (idx < kids.length - 1) {
-            const currType = getNodeGroupingMeta(kid).typeKey;
-            const nextType = getNodeGroupingMeta(kids[idx + 1]).typeKey;
-            cursorX += kw + ((currType === nextType) ? sameTypeGap : diffTypeGap);
-          } else {
-            cursorX += kw;
+          childCenters.push(minShift);
+        }
+
+        const parentOffset = (childCenters[0] + childCenters[childCenters.length - 1]) / 2;
+        const leftContour = [-nodeHalfW];
+        const rightContour = [nodeHalfW];
+        const relX = new Map([[nodeId, 0]]);
+
+        childTrees.forEach((ct, idx) => {
+          const shift = childCenters[idx] - parentOffset;
+          ct.relX.forEach((xVal, id) => {
+            relX.set(id, xVal + shift);
+          });
+
+          for (let d = 0; d < ct.leftContour.length; d++) {
+            const lVal = ct.leftContour[d] + shift;
+            const rVal = ct.rightContour[d] + shift;
+            if (leftContour[d + 1] === undefined || lVal < leftContour[d + 1]) {
+              leftContour[d + 1] = lVal;
+            }
+            if (rightContour[d + 1] === undefined || rVal > rightContour[d + 1]) {
+              rightContour[d + 1] = rVal;
+            }
           }
         });
 
-        const minKidX = Math.min(...kidCenters);
-        const maxKidX = Math.max(...kidCenters);
-        positions[nodeId] = {
-          x: (minKidX + maxKidX) / 2,
-          y: targetY
-        };
+        return { leftContour, rightContour, relX };
       }
 
-      let currentRootX = 0;
-      visibleRoots.forEach((rootId, idx) => {
-        const rw = computeSubtreeWidth(rootId);
-        layoutSubtree(rootId, currentRootX);
-        currentRootX += rw + (idx < visibleRoots.length - 1 ? subtreeGap : 0);
+      const rootTrees = visibleRoots.map(rId => {
+        const tree = buildSubtreeContour(rId);
+        const branchId = nodesDataSet.get(rId)?.branchId || 'default';
+        return { rId, branchId, ...tree };
       });
 
+      // Kelompokkan pohon berdasarkan cabang agar kotak zona antar-cabang tidak bertumpuk
+      const rootsByBranch = new Map();
+      rootTrees.forEach(rt => {
+        if (!rootsByBranch.has(rt.branchId)) rootsByBranch.set(rt.branchId, []);
+        rootsByBranch.get(rt.branchId).push(rt);
+      });
+
+      let branchCursorX = 0;
+
+      rootsByBranch.forEach((branchRoots) => {
+        const localCenters = [0];
+
+        // Di dalam cabang yang sama, gunakan kontur per level agar rapat
+        for (let i = 1; i < branchRoots.length; i++) {
+          let minShift = 0;
+          for (let j = 0; j < i; j++) {
+            const leftTree = branchRoots[j];
+            const rightTree = branchRoots[i];
+            const sharedDepth = Math.min(leftTree.rightContour.length, rightTree.leftContour.length);
+
+            for (let d = 0; d < sharedDepth; d++) {
+              const leftEdge = localCenters[j] + leftTree.rightContour[d];
+              const rightEdge = rightTree.leftContour[d];
+              const needed = leftEdge + subtreeGap - rightEdge;
+              if (needed > minShift) minShift = needed;
+            }
+          }
+          localCenters.push(minShift);
+        }
+
+        // Hitung batas kiri-kanan bounding box seluruh node dalam satu cabang ini
+        let branchMinX = Infinity;
+        let branchMaxX = -Infinity;
+        branchRoots.forEach((rt, idx) => {
+          const cx = localCenters[idx];
+          rt.relX.forEach((xOffset) => {
+            const left = cx + xOffset - nodeHalfW;
+            const right = cx + xOffset + nodeHalfW;
+            if (left < branchMinX) branchMinX = left;
+            if (right > branchMaxX) branchMaxX = right;
+          });
+        });
+
+        // Tempatkan seluruh cabang ini setelah kotak cabang sebelumnya selesai
+        const shiftBranchX = branchCursorX - branchMinX;
+        branchRoots.forEach((rt, idx) => {
+          const rx = localCenters[idx] + shiftBranchX;
+          rt.relX.forEach((xOffset, nId) => {
+            const lvl = nodesDataSet.get(nId)?.level ?? 0;
+            const targetY = levelYOffsetMap.get(lvl) ?? (lvl * baseLevelHeight);
+            positions[nId] = { x: rx + xOffset, y: targetY };
+          });
+        });
+
+        branchCursorX += (branchMaxX - branchMinX) + branchGap;
+      });
+
+      const minSameRowDist = nodeHalfW * 2 + sameTypeGap;
       allLevelsSorted.forEach(lvl => {
         const ids = (levelGroups.get(lvl) || []).sort((a, b) => positions[a].x - positions[b].x);
         for (let i = 1; i < ids.length; i++) {
           const prev = positions[ids[i - 1]];
           const curr = positions[ids[i]];
-          if (curr.x - prev.x < downlinkSpacing) {
-            curr.x = prev.x + downlinkSpacing;
+          if (curr.x - prev.x < minSameRowDist) {
+            curr.x = prev.x + minSameRowDist;
           }
         }
       });
@@ -1193,8 +1236,8 @@
         const hasHorizontalSpread = items.some(({ pFrom, pTo }) => Math.abs(pTo.x - pFrom.x) >= 4);
         const expandedClusters = getExpandedClustersForParent(parentId);
         const stackClearence = expandedClusters.length > 0
-          ? (34 + expandedClusters.length * STACK_PILL_STEP_Y)
-          : 30;
+          ? (55 + expandedClusters.length * STACK_PILL_STEP_Y)
+          : 50;
 
         let minEndY = Infinity;
         let maxStartY = -Infinity;
@@ -1264,7 +1307,7 @@
 
       const orderedItems = [...normalPass, ...highlightedPass];
 
-      orderedItems.forEach(({ edge, trunkPt, endPt, busY, incomingIdx, hasMultipleUplinks, hasHorizontalSpread, isEdgeClicked, isUplinkOfSelectedNode, isHighlighted }) => {
+      orderedItems.forEach(({ edge, pFrom, trunkPt, endPt, busY, incomingIdx, hasMultipleUplinks, hasHorizontalSpread, isEdgeClicked, isUplinkOfSelectedNode, isHighlighted }) => {
         const isDimmed = hasAnySelection && !isHighlighted;
         const baseColor = (edge.color && edge.color.color) ? edge.color.color : '#10b981';
 
@@ -1300,10 +1343,15 @@
         ctx.arc(endPt.x, endPt.y, isHighlighted ? 3.8 : 2.5, 0, Math.PI * 2);
         ctx.fill();
 
+        // Hitung batas Y terbawah dari tombol pill milik parent agar label port tidak tertimpa
+        const parentExpandedCount = getExpandedClustersForParent(edge.from).length;
+        const pillBottomY = pFrom.y + 61 + (parentExpandedCount * STACK_PILL_STEP_Y) + 18;
+        const safeSpanStart = Math.max(pillBottomY, hasHorizontalSpread ? busY + 18 : trunkPt.y + 28);
+
         if (edge.isClusterEdge && edge.clusterData) {
           // Saat grup dalam posisi collapse, tampilkan hanya label speedlink di tengah jalur
           const cData = edge.clusterData;
-          const spanStart = hasHorizontalSpread ? Math.max(trunkPt.y + 14, busY + 18) : (trunkPt.y + 15);
+          const spanStart = safeSpanStart;
           const spanEnd = Math.max(spanStart + 36, endPt.y - 15);
           const yPos = (spanStart + spanEnd) / 2;
           const labelX = endPt.x + 8;
@@ -1320,7 +1368,7 @@
           ctx.fillText(cData.summarySpeed, labelX, yPos);
         } else if (edge.rawConn) {
           const items = buildSpacedPortLabelItems(edge.rawConn);
-          const spanStart = hasHorizontalSpread ? Math.max(trunkPt.y + 14, busY + 18) : (trunkPt.y + 15);
+          const spanStart = safeSpanStart;
           const spanEnd = Math.max(spanStart + 36, endPt.y - 15);
           const stepY = (spanEnd - spanStart) / Math.max(1, items.length - 1);
           const labelX = endPt.x + 8;
@@ -1353,9 +1401,7 @@
         ctx.restore();
       });
 
-      // Susun tombol kontrol di bawah induk:
-      // 1. Paling atas (p.y + 61): tombol (− / +N) untuk minimize/expand keseluruhan child
-      // 2. Tepat di bawahnya (HANYA saat ada grup yang sedang di-expand): badge collapse (− 10x CCTV, dst.)
+      // Susun tombol kontrol di bawah induk
       nodesDataSet.forEach(node => {
         if (node.hidden || !node.rawDevice) return;
         const p = positions[node.id];
@@ -1375,7 +1421,6 @@
           variant: cInfo.isCollapsed ? 'expand_tree' : 'collapse_tree'
         });
 
-        // Munculkan badge collapse hanya untuk grup yang sedang dalam posisi expand
         if (!cInfo.isCollapsed) {
           const expandedClusters = getExpandedClustersForParent(node.id);
           expandedClusters.forEach(c => {
@@ -1465,6 +1510,9 @@
       edgesDataSet.update(edgeUpdates);
 
       resolveDynamicNodeCollisions();
+      if (network) {
+        network.setOptions({ layout: { hierarchical: false } });
+      }
       syncNodesDimmingState();
       updateInspectorCollapseButton();
     }
@@ -1652,6 +1700,26 @@
           panel.classList.add('flex');
         });
       }
+    }
+
+    // Arahkan kamera secara halus ke node yang diklik
+    function focusCameraOnNode(nodeId) {
+      if (!network || !nodeId) return;
+      const positions = network.getPositions([nodeId]);
+      const pos = positions[nodeId];
+      if (!pos) return;
+
+      const currentScale = network.getScale();
+      const targetScale = Math.max(currentScale, 0.95);
+
+      network.moveTo({
+        position: { x: pos.x, y: pos.y },
+        scale: targetScale,
+        animation: {
+          duration: 380,
+          easingFunction: 'easeInOutQuad'
+        }
+      });
     }
 
     window.closeInspectorPanel = function () {
@@ -1959,7 +2027,7 @@
             enabled: true,
             direction: 'UD',
             sortMethod: 'directed',
-            levelSeparation: 235,
+            levelSeparation: 265,
             nodeSpacing: 245,
             treeSpacing: 280,
             blockShifting: true,
@@ -2010,6 +2078,7 @@
         network.setSize(`${Math.round(initialRect.width)}px`, `${Math.round(initialRect.height)}px`);
       }
       resolveDynamicNodeCollisions();
+      network.setOptions({ layout: { hierarchical: false } });
       syncEdgeLabelsOrientation();
       network.fit({ animation: false });
 
@@ -2080,6 +2149,7 @@
             selectedEdgeId = null;
             syncNodesDimmingState();
             openInspectorPanel();
+            focusCameraOnNode(nodeId);
             edgeBox.classList.add('hidden');
             clusterBox.classList.add('hidden');
             devBox.classList.remove('hidden');
@@ -2102,6 +2172,7 @@
             selectedEdgeId = null;
             syncNodesDimmingState();
             openInspectorPanel();
+            focusCameraOnNode(nodeId);
             document.getElementById('inspector-device').classList.add('hidden');
             document.getElementById('inspector-cluster').classList.add('hidden');
             document.getElementById('inspector-edge').classList.remove('hidden');
