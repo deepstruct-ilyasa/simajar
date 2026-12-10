@@ -256,6 +256,13 @@
     buttonsEl.appendChild(createBtn('Next ›', page + 1, page >= totalPages, false));
   }
 
+  function exportAuditLogsToExcel() {
+    const input = document.getElementById('log-search-input');
+    const q = input ? input.value.trim() : (logState.search || '').trim();
+    const qs = q ? `?q=${encodeURIComponent(q)}` : '';
+    window.location.href = `/audit-logs/export-excel${qs}`;
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
     loadLogState();
     renderLogsTable();
