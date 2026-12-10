@@ -1,3 +1,4 @@
+const ExcelJS = require('exceljs');
 const db = require('../db');
 const { logAudit } = require('../utils/auditLogger');
 
@@ -363,4 +364,586 @@ exports.destroy = (req, res) => {
   });
 
   res.redirect('/devices?success=Perangkat+dibongkar+dari+jaringan+dan+aset+kembali+ke+stok+Spare');
+};
+
+exports.exportExcel = async (req, res) => {
+  try {
+    const deviceId = Number(req.params.id);
+
+    // 1. Ambil identitas perangkat sesuai relasi tabel simajar
+    const device = db.prepare(`
+      SELECT d.id, d.asset_id, d.hostname, d.ip_address, d.room_location,
+        a.branch_id, a.asset_code, a.serial_number, a.mac_address,
+        b.branch_code, b.branch_name,
+        dt.type_name, dt.is_switch,
+        br.brand_name AS display_brand,
+        dm.model_name AS display_model,
+        COALESCE(dm.switch_management, 'Managed') AS switch_management,
+        COALESCE(dm.is_poe, 0) AS is_poe,
+        COALESCE(dm.port_layout, '2_row') AS port_layout
+      FROM devices d
+      JOIN assets a ON d.asset_id = a.id
+      JOIN branches b ON a.branch_id = b.id
+      JOIN device_types dt ON a.device_type_id = dt.id
+      LEFT JOIN brands br ON a.brand_id = br.id
+      LEFT JOIN device_models dm ON a.model_id = dm.id
+      WHERE d.id = ?
+    `).get(deviceId);
+
+    if (!device) {
+      return res.status(404).send('Perangkat tidak ditemukan.');
+    }
+
+    if (typeof req.canAccessBranch === 'function' && !req.canAccessBranch(device.branch_id)) {
+      return res.status(403).render('forbidden', {
+        title: '403 Akses Ditolak',
+        message: 'Anda tidak memiliki hak akses untuk mengekspor laporan perangkat pada cabang tersebut.'
+      });
+    }
+
+    const isSwitch = device.is_switch === 1 || String(device.type_name || '').toLowerCase().includes('switch');
+    if (!isSwitch) {
+      return res.status(400).send('Export laporan faceplate Excel hanya tersedia untuk perangkat Switch.');
+    }
+
+    // 2. Ambil seluruh port beserta koneksi aktifnya
+    const ports = db.prepare(`
+      SELECT
+        dp.id AS port_id,
+        dp.port_number,
+        dp.port_name,
+        dp.port_type,
+        dp.port_capacity,
+        c.id AS connection_id,
+        c.source_port_id,
+        c.target_port_id,
+        c.end_device_info,
+        c.link_speed,
+        c.cable_type,
+        c.vlan_info,
+        c.notes,
+        CASE
+          WHEN c.id IS NULL THEN 'KOSONG'
+          WHEN c.target_port_id = dp.id AND c.source_port_id IS NOT NULL THEN 'DOWNLINK'
+          ELSE 'UPLINK'
+        END AS status_port,
+        COALESCE(peer_dev.hostname, c.end_device_info, '-') AS perangkat_tujuan,
+        COALESCE(peer_dev.ip_address, '-') AS ip_tujuan,
+        COALESCE(
+          peer_port.port_name,
+          CASE WHEN c.end_device_info IS NOT NULL AND TRIM(c.end_device_info) != '' THEN 'NIC' ELSE '-' END
+        ) AS port_tujuan
+      FROM device_ports dp
+      LEFT JOIN connections c
+        ON (c.source_port_id = dp.id OR c.target_port_id = dp.id)
+      LEFT JOIN device_ports peer_port
+        ON peer_port.id = CASE
+          WHEN c.source_port_id = dp.id THEN c.target_port_id
+          WHEN c.target_port_id = dp.id THEN c.source_port_id
+          ELSE NULL
+        END
+      LEFT JOIN devices peer_dev
+        ON peer_dev.id = peer_port.device_id
+      WHERE dp.device_id = ?
+      ORDER BY
+        CASE dp.port_type
+          WHEN 'RJ45' THEN 1
+          WHEN 'SFP' THEN 2
+          WHEN 'SFP+' THEN 3
+          WHEN 'QSFP+' THEN 4
+          WHEN 'QSFP28' THEN 5
+          ELSE 6
+        END,
+        dp.port_number ASC
+    `).all(deviceId);
+
+    ports.forEach((p, idx) => {
+      p.rowIndexInTable = idx;
+    });
+
+    // Susun blok grup faceplate persis seperti visual web (RJ45, SFP, SFP+, QSFP+, QSFP28)
+    const isTwoRowLayout = device.port_layout !== '1_row';
+    const TYPE_META = {
+      RJ45:   { labelColor: 'FF94A3B8' }, // Slate-400
+      SFP:    { labelColor: 'FF7DD3FC' }, // Sky-300
+      'SFP+': { labelColor: 'FFA5B4FC' }, // Indigo-300
+      'QSFP+':{ labelColor: 'FFD8B4FE' }, // Purple-300
+      QSFP28: { labelColor: 'FFFCD34D' }  // Amber-300
+    };
+
+    const faceplateBlocks = [];
+    const typeOrder = ['RJ45', 'SFP', 'SFP+', 'QSFP+', 'QSFP28'];
+
+    typeOrder.forEach(tKey => {
+      const grp = ports.filter(p => String(p.port_type || '').toUpperCase() === tKey);
+      if (grp.length === 0) return;
+
+      const cap = grp[0].port_capacity ? ` (${grp[0].port_capacity})` : '';
+      const meta = TYPE_META[tKey] || { labelColor: 'FFCBD5E1' };
+
+      if (tKey === 'RJ45' && grp.length > 24) {
+        for (let i = 0; i < grp.length; i += 24) {
+          const chunk = grp.slice(i, i + 24);
+          faceplateBlocks.push({
+            type: tKey,
+            label: `${tKey}${cap}`,
+            labelColor: meta.labelColor,
+            ports: chunk
+          });
+        }
+      } else {
+        faceplateBlocks.push({
+          type: tKey,
+          label: `${tKey}${cap}`,
+          labelColor: meta.labelColor,
+          ports: grp
+        });
+      }
+    });
+
+    let usedFaceplateCols = 0;
+    faceplateBlocks.forEach((blk, i) => {
+      const cols = isTwoRowLayout ? Math.ceil(blk.ports.length / 2) : blk.ports.length;
+      blk.colSpan = Math.max(1, cols);
+      usedFaceplateCols += blk.colSpan + (i > 0 ? 1 : 0);
+    });
+
+    const totalGridCols = Math.max(20, usedFaceplateCols + 2);
+
+    const workbook = new ExcelJS.Workbook();
+    workbook.creator = 'SIMAJAR Network Inventory';
+    workbook.created = new Date();
+
+    const sheetName = 'Faceplate & Port';
+    const sheet = workbook.addWorksheet(sheetName, {
+      views: [{ showGridLines: true }]
+    });
+
+    for (let c = 1; c <= totalGridCols; c++) {
+      sheet.getColumn(c).width = 7.2;
+    }
+
+    // Palet warna faceplate berdasarkan KAPASITAS / LINK SPEED terpakai (sesuai legenda web)
+    const SPEED_PALETTE = {
+      '100M': {
+        bg: 'FFD97706',      // Amber-600
+        softBg: 'FFFEF3C7',  // Amber-100
+        text: 'FFFFFFFF',
+        badgeText: 'FFB45309'
+      },
+      '1G': {
+        bg: 'FF059669',      // Emerald-600
+        softBg: 'FFD1FAE5',  // Emerald-100
+        text: 'FFFFFFFF',
+        badgeText: 'FF047857'
+      },
+      HIGH_10G: {
+        bg: 'FF0891B2',      // Cyan-600 (2.5G / 10G)
+        softBg: 'FFCFFAFE',  // Cyan-100
+        text: 'FFFFFFFF',
+        badgeText: 'FF0E7490'
+      },
+      ULTRA_25G_PLUS: {
+        bg: 'FF9333EA',      // Purple-600 (25G / 40G / 100G)
+        softBg: 'FFF3E8FF',  // Purple-100
+        text: 'FFFFFFFF',
+        badgeText: 'FF7E22CE'
+      },
+      KOSONG: {
+        bg: 'FF1E293B',      // Slate-800
+        softBg: 'FFF8FAFC',
+        text: 'FFCBD5E1',
+        badgeText: 'FF64748B'
+      }
+    };
+
+    function getPortSpeedStyle(portObj) {
+      if (!portObj.connection_id) return SPEED_PALETTE.KOSONG;
+      const spd = String(portObj.link_speed || '1G').toUpperCase();
+      if (spd === '100M') return SPEED_PALETTE['100M'];
+      if (spd === '2.5G' || spd === '10G' || spd === '4X10G') return SPEED_PALETTE.HIGH_10G;
+      if (spd === '25G' || spd === '40G' || spd === '100G') return SPEED_PALETTE.ULTRA_25G_PLUS;
+      return SPEED_PALETTE['1G'];
+    }
+
+    // =========================================================
+    // 1. HEADER JUDUL & IDENTITAS SWITCH
+    // =========================================================
+    sheet.mergeCells(1, 1, 1, totalGridCols);
+    const titleCell = sheet.getCell(1, 1);
+    titleCell.value = `DOKUMENTASI FACEPLATE & PEMETAAN PORT — ${String(device.hostname || '').toUpperCase()}`;
+    titleCell.font = { name: 'Calibri', size: 14, bold: true, color: { argb: 'FFFFFFFF' } };
+    titleCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F172A' } };
+    titleCell.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
+    sheet.getRow(1).height = 30;
+    sheet.getRow(2).height = 8;
+
+    const totalCount = ports.length;
+    const uplinkSources = ports.filter(p => p.status_port === 'DOWNLINK');
+    const usedCount = ports.filter(p => p.status_port !== 'KOSONG').length;
+    const freeCount = totalCount - usedCount;
+    const uplinkSummary = uplinkSources.length > 0
+      ? uplinkSources.map(u => `${u.perangkat_tujuan} [${u.port_tujuan}]`).join(', ')
+      : 'Belum ada sumber uplink';
+
+    const metaRows = [
+      {
+        r: 3,
+        l1: 'Hostname | IP',
+        v1: `${device.hostname || '-'} | ${device.ip_address || 'No IP'}`,
+        l2: 'Cabang | Lokasi',
+        v2: `${device.branch_name || '-'} | ${device.room_location || '-'}`
+      },
+      {
+        r: 4,
+        l1: 'Brand | Model',
+        v1: `${device.display_brand || ''} | ${device.display_model || ''}`.trim() || '-',
+        l2: 'Kode Aset | SN',
+        v2: `${device.asset_code || '-'}  |  SN: ${device.serial_number || '-'}`
+      },
+      {
+        r: 5,
+        l1: 'Spesifikasi',
+        v1: `${device.switch_management}${device.is_poe === 1 ? ' • PoE Supported' : ''}`,
+        l2: 'Uplink | Kapasitas',
+        v2: `${uplinkSummary} | Kapasitas: ${usedCount}/${totalCount} Terpakai (${freeCount} Kosong)`
+      }
+    ];
+
+    metaRows.forEach(item => {
+      const row = sheet.getRow(item.r);
+      row.height = 20;
+
+      sheet.mergeCells(item.r, 1, item.r, 2);
+      sheet.mergeCells(item.r, 3, item.r, 7);
+      sheet.mergeCells(item.r, 8, item.r, 10);
+      sheet.mergeCells(item.r, 11, item.r, totalGridCols);
+
+      const cL1 = sheet.getCell(item.r, 1);
+      const cV1 = sheet.getCell(item.r, 3);
+      const cL2 = sheet.getCell(item.r, 8);
+      const cV2 = sheet.getCell(item.r, 11);
+
+      cL1.value = item.l1;
+      cV1.value = `:  ${item.v1}`;
+      cL2.value = item.l2;
+      cV2.value = `:  ${item.v2}`;
+
+      [cL1, cL2].forEach(c => {
+        c.font = { bold: true, size: 10, color: { argb: 'FF334155' } };
+        c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF1F5F9' } };
+        c.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
+      });
+      [cV1, cV2].forEach(c => {
+        c.font = { size: 10, color: { argb: 'FF0F172A' } };
+        c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF8FAFC' } };
+        c.alignment = { vertical: 'middle', horizontal: 'left' };
+      });
+    });
+
+    sheet.getRow(6).height = 10;
+
+    // =========================================================
+    // 2. VISUAL FACEPLATE INTERAKTIF (BORDER PUTIH & JARAK 2 BARIS)
+    // =========================================================
+    const chassisStartRow = 7;
+    const topPortRow = 9;
+    const spacerPortRow = isTwoRowLayout ? 10 : null;
+    const bottomPortRow = isTwoRowLayout ? 11 : null;
+    const groupLabelRow = isTwoRowLayout ? 12 : 10;
+    const chassisEndRow = groupLabelRow + 1;
+    const chassisEndCol = totalGridCols;
+
+    sheet.mergeCells(chassisStartRow, 1, chassisStartRow, chassisEndCol);
+    const chassisBanner = sheet.getCell(chassisStartRow, 1);
+    chassisBanner.value = `  SWITCH CHASSIS: ${device.hostname}   •   [Klik kotak angka port untuk melompat ke baris detail koneksinya]`;
+    chassisBanner.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FFE2E8F0' } };
+    chassisBanner.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E293B' } };
+    chassisBanner.alignment = { vertical: 'middle', horizontal: 'left' };
+    sheet.getRow(chassisStartRow).height = 23;
+
+    // Atur tinggi tiap baris di dalam bodi chassis
+    for (let r = chassisStartRow + 1; r <= chassisEndRow; r++) {
+      if (r === chassisStartRow + 1 || r === chassisEndRow) {
+        sheet.getRow(r).height = 12; // Padding atas & bawah chassis
+      } else if (spacerPortRow && r === spacerPortRow) {
+        sheet.getRow(r).height = 10; // Jarak pemisah antara baris port atas & bawah
+      } else if (r === groupLabelRow) {
+        sheet.getRow(r).height = 18; // Baris label RJ45 / SFP
+      } else {
+        sheet.getRow(r).height = 27; // Baris kotak port
+      }
+
+      for (let c = 1; c <= chassisEndCol; c++) {
+        sheet.getCell(r, c).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF090D16' } };
+      }
+    }
+
+    const legendRowNum = chassisEndRow + 1;
+    const detailTitleRow = legendRowNum + 2;
+    const detailHeaderRow = detailTitleRow + 1;
+    const detailFirstDataRow = detailHeaderRow + 1;
+
+    function renderFaceplatePortCell(portObj, rowNum, colNum) {
+      const cell = sheet.getCell(rowNum, colNum);
+      const style = getPortSpeedStyle(portObj);
+      const targetDetailRow = detailFirstDataRow + portObj.rowIndexInTable;
+
+      portObj.faceplateAddress = cell.address;
+
+      const portNumberLabel = String(portObj.port_number ?? String(portObj.port_name || '').replace(/^\D+/g, ''));
+      const speedTooltip = portObj.connection_id
+        ? `Terpakai (${portObj.link_speed || '1G'}) ➔ ${portObj.perangkat_tujuan}`
+        : 'Kosong';
+
+      cell.value = {
+        text: portNumberLabel,
+        hyperlink: `#'${sheetName}'!A${targetDetailRow}`,
+        tooltip: `${portObj.port_name} [${portObj.port_type} Max ${portObj.port_capacity}] — ${speedTooltip}`
+      };
+      cell.font = {
+        name: 'Consolas',
+        size: 10,
+        bold: true,
+        underline: false,
+        color: { argb: style.text }
+      };
+      cell.fill = {
+        type: 'pattern',
+        pattern: 'solid',
+        fgColor: { argb: style.bg }
+      };
+      cell.alignment = { vertical: 'middle', horizontal: 'center' };
+      cell.border = {
+        top: { style: 'thick', color: { argb: 'FFFFFFFF' } },
+        bottom: { style: 'thick', color: { argb: 'FFFFFFFF' } },
+        left: { style: 'thick', color: { argb: 'FFFFFFFF' } },
+        right: { style: 'thick', color: { argb: 'FFFFFFFF' } }
+      };
+    }
+
+    let currentCol = 2;
+    faceplateBlocks.forEach((blk, bIdx) => {
+      if (bIdx > 0) currentCol += 1;
+
+      const startCol = currentCol;
+      const endCol = startCol + blk.colSpan - 1;
+
+      blk.ports.forEach((p, idx) => {
+        if (isTwoRowLayout) {
+          const r = (idx % 2 === 0) ? topPortRow : bottomPortRow;
+          const c = startCol + Math.floor(idx / 2);
+          renderFaceplatePortCell(p, r, c);
+        } else {
+          renderFaceplatePortCell(p, topPortRow, startCol + idx);
+        }
+      });
+
+      if (endCol > startCol) {
+        sheet.mergeCells(groupLabelRow, startCol, groupLabelRow, endCol);
+      }
+      const grpCell = sheet.getCell(groupLabelRow, startCol);
+      grpCell.value = blk.label;
+      grpCell.font = {
+        name: 'Consolas',
+        size: 8.5,
+        bold: true,
+        color: { argb: blk.labelColor }
+      };
+      grpCell.alignment = { vertical: 'bottom', horizontal: 'center' };
+
+      currentCol = endCol + 1;
+    });
+
+    // Legenda Kapasitas Link Terpakai (sama persis dengan halaman web)
+    sheet.getRow(legendRowNum).height = 22;
+    sheet.mergeCells(legendRowNum, 1, legendRowNum, 3);
+    const legLabel = sheet.getCell(legendRowNum, 1);
+    legLabel.value = 'Kapasitas Link Terpakai:';
+    legLabel.font = { bold: true, size: 10, color: { argb: 'FF334155' } };
+    legLabel.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
+
+    const legendItems = [
+      { c1: 4,  c2: 5,  label: '100M',        style: SPEED_PALETTE['100M'] },
+      { c1: 6,  c2: 7,  label: '1G',          style: SPEED_PALETTE['1G'] },
+      { c1: 8,  c2: 9, label: '2.5G / 10G',  style: SPEED_PALETTE.HIGH_10G },
+      { c1: 10, c2: 11, label: '25G - 100G',  style: SPEED_PALETTE.ULTRA_25G_PLUS },
+      { c1: 12, c2: 13, label: 'Kosong',      style: SPEED_PALETTE.KOSONG }
+    ];
+    legendItems.forEach(item => {
+      sheet.mergeCells(legendRowNum, item.c1, legendRowNum, item.c2);
+      const box = sheet.getCell(legendRowNum, item.c1);
+      box.value = item.label;
+      box.font = { bold: true, size: 9.5, color: { argb: item.style.text } };
+      box.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: item.style.bg } };
+      box.alignment = { vertical: 'middle', horizontal: 'center' };
+    });
+
+    // =========================================================
+    // 3. TABEL DETAIL PEMETAAN PORT (UPLINK/DOWNLINK TETAP DI SINI)
+    // =========================================================
+    sheet.mergeCells(detailTitleRow, 1, detailTitleRow, totalGridCols);
+    const secTitle = sheet.getCell(detailTitleRow, 1);
+    secTitle.value = 'DETAIL PEMETAAN PORT (Klik Nama Port untuk kembali menyorot posisi pada Faceplate atas)';
+    secTitle.font = { bold: true, size: 11, color: { argb: 'FF0F172A' } };
+    secTitle.alignment = { vertical: 'middle', horizontal: 'left' };
+    sheet.getRow(detailTitleRow).height = 22;
+
+    const ROLE_BADGE = {
+      DOWNLINK: { softBg: 'FFFEF3C7', badgeText: 'FFB45309' }, // Amber (sama seperti badge Downlink di web)
+      UPLINK:   { softBg: 'FFE0F2FE', badgeText: 'FF0369A1' }, // Sky (sama seperti badge Uplink di web)
+      KOSONG:   { softBg: 'FFF8FAFC', badgeText: 'FF94A3B8' }
+    };
+
+    const tableCols = [
+      { c1: 1,  c2: 1,  title: 'No', align: 'center' },
+      { c1: 2,  c2: 3,  title: 'Nama Port', align: 'center' },
+      { c1: 4,  c2: 5,  title: 'Tipe / Kapasitas', align: 'center' },
+      { c1: 6,  c2: 7,  title: 'Peran Koneksi', align: 'center' },
+      { c1: 8,  c2: 11, title: 'Perangkat Tujuan', align: 'left' },
+      { c1: 12, c2: 13, title: 'IP Tujuan', align: 'center' },
+      { c1: 14, c2: 15, title: 'Port Tujuan', align: 'center' },
+      { c1: 16, c2: 16, title: 'Speed', align: 'center' },
+      { c1: 17, c2: 18, title: 'Media', align: 'center' },
+      { c1: 19, c2: totalGridCols, title: 'VLAN & Catatan', align: 'left' }
+    ];
+
+    const headerRow = sheet.getRow(detailHeaderRow);
+    headerRow.height = 25;
+    tableCols.forEach(col => {
+      if (col.c2 > col.c1) {
+        sheet.mergeCells(detailHeaderRow, col.c1, detailHeaderRow, col.c2);
+      }
+      const cell = sheet.getCell(detailHeaderRow, col.c1);
+      cell.value = col.title;
+      cell.font = { bold: true, color: { argb: 'FFFFFFFF' }, size: 10 };
+      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E293B' } };
+      cell.alignment = { vertical: 'middle', horizontal: 'center' };
+      cell.border = {
+        top: { style: 'thin', color: { argb: 'FF94A3B8' } },
+        bottom: { style: 'medium', color: { argb: 'FF0F172A' } },
+        left: { style: 'thin', color: { argb: 'FF475569' } },
+        right: { style: 'thin', color: { argb: 'FF475569' } }
+      };
+    });
+
+    sheet.views = [
+      {
+        state: 'frozen',
+        xSplit: 0,
+        ySplit: detailFirstDataRow - 1,
+        topLeftCell: `A${detailFirstDataRow}`,
+        activeCell: `A${detailFirstDataRow}`,
+        showGridLines: true
+      }
+    ];
+
+    ports.forEach((p, idx) => {
+      const rNum = detailFirstDataRow + idx;
+      const row = sheet.getRow(rNum);
+      row.height = 21;
+
+      const isUsed = p.status_port !== 'KOSONG';
+      const roleStyle = ROLE_BADGE[p.status_port] || ROLE_BADGE.KOSONG;
+      const speedStyle = getPortSpeedStyle(p);
+
+      const speedText = isUsed ? (p.link_speed || p.port_capacity || '1G') : '-';
+      const mediaText = isUsed ? (p.cable_type || '-') : '-';
+      const vlanNotes = [
+        p.vlan_info ? `${p.vlan_info}` : '',
+        p.notes || ''
+      ].filter(Boolean).join(' | ') || '-';
+
+      const rowValues = [
+        idx + 1,
+        p.port_name,
+        `${p.port_type} (${p.port_capacity || '-'})`,
+        isUsed ? p.status_port : '-',
+        isUsed ? p.perangkat_tujuan : '-',
+        isUsed ? p.ip_tujuan : '-',
+        isUsed ? p.port_tujuan : '-',
+        speedText,
+        mediaText,
+        vlanNotes
+      ];
+
+      tableCols.forEach((col, colIdx) => {
+        if (col.c2 > col.c1) {
+          sheet.mergeCells(rNum, col.c1, rNum, col.c2);
+        }
+        const cell = sheet.getCell(rNum, col.c1);
+        cell.value = rowValues[colIdx];
+        cell.alignment = {
+          vertical: 'middle',
+          horizontal: col.align,
+          indent: col.align === 'left' ? 1 : 0
+        };
+        cell.border = {
+          top: { style: 'thin', color: { argb: 'FFE2E8F0' } },
+          bottom: { style: 'thin', color: { argb: 'FFE2E8F0' } },
+          left: { style: 'thin', color: { argb: 'FFE2E8F0' } },
+          right: { style: 'thin', color: { argb: 'FFE2E8F0' } }
+        };
+
+        if (idx % 2 === 1) {
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF8FAFC' } };
+        }
+
+        // Nama Port (Hyperlink balik ke Faceplate)
+        if (colIdx === 1) {
+          if (p.faceplateAddress) {
+            cell.value = {
+              text: `${p.port_name}  ⬆`,
+              hyperlink: `#'${sheetName}'!${p.faceplateAddress}`,
+              tooltip: `Kembali ke posisi fisik ${p.port_name} di Faceplate`
+            };
+          }
+          cell.font = { name: 'Consolas', size: 10, bold: true, color: { argb: 'FF0369A1' }, underline: true };
+        }
+
+        // Peran Koneksi (UPLINK / DOWNLINK)
+        if (colIdx === 3 && isUsed) {
+          cell.font = { bold: true, size: 9.5, color: { argb: roleStyle.badgeText } };
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: roleStyle.softBg } };
+        }
+
+        // Speed (ikut warna kapasitas link)
+        if (colIdx === 7 && isUsed) {
+          cell.font = { bold: true, size: 9.5, color: { argb: speedStyle.badgeText } };
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: speedStyle.softBg } };
+        }
+
+        // Media (font monospace rapi seperti badge web)
+        if (colIdx === 8 && isUsed && p.cable_type) {
+          cell.font = { name: 'Consolas', size: 9.5, bold: true, color: { argb: 'FF334155' } };
+        }
+      });
+    });
+
+    logAudit(req, {
+      action: 'EXPORT',
+      entityType: 'device',
+      entityId: device.id,
+      branchId: device.branch_id,
+      description: `Mengekspor laporan faceplate & port Excel untuk switch "${device.hostname}".`
+    });
+
+    const safeHostname = String(device.hostname || 'switch').replace(/[^a-zA-Z0-9_-]+/g, '_');
+    const dateTag = new Date().toISOString().slice(0, 10);
+
+    res.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    );
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="Faceplate_Port_${safeHostname}_${dateTag}.xlsx"`
+    );
+
+    await workbook.xlsx.write(res);
+    res.end();
+  } catch (err) {
+    console.error('Gagal membuat laporan Excel Switch:', err);
+    res.status(500).send('Terjadi kesalahan saat mengekspor laporan Excel.');
+  }
 };
