@@ -9,6 +9,7 @@ router.get('/devices', requireMenu('devices'), deviceController.index);
 router.post('/devices', requirePermission('device.write'), deviceController.store);
 router.post('/devices/:id/update', requirePermission('device.write'), deviceController.update);
 router.post('/devices/:id/delete', requirePermission('device.write'), deviceController.destroy);
+router.get('/devices/export-excel', requireMenu('devices.write'), deviceController.exportDevicesExcel);
 router.get('/devices/:id/export-excel', requirePermission('device.write'), deviceController.exportExcel);
 
 // Interactive Faceplate & Port Connections (View by menu.devices, Connect/Disconnect by port.connect)

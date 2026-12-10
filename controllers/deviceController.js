@@ -947,3 +947,387 @@ exports.exportExcel = async (req, res) => {
     res.status(500).send('Terjadi kesalahan saat mengekspor laporan Excel.');
   }
 };
+
+exports.exportDevicesExcel = async (req, res) => {
+  try {
+    const selectedBranchId = req.selectedBranchId || 'all';
+    const branches = req.accessibleBranches || [];
+    const searchFilter = String(req.query.q || '').trim().toLowerCase();
+
+    const conditions = [];
+    const params = [];
+
+    // 1. Filter hak akses cabang (sama persis dengan exports.index)
+    if (selectedBranchId === 'none' || branches.length === 0) {
+      conditions.push('1 = 0');
+    } else if (selectedBranchId !== 'all') {
+      conditions.push('a.branch_id = ?');
+      params.push(selectedBranchId);
+    } else {
+      const placeholders = branches.map(() => '?').join(',');
+      conditions.push(`a.branch_id IN (${placeholders})`);
+      params.push(...branches.map(b => b.id));
+    }
+
+    // 2. Filter pencarian teks opsional dari kotak search UI
+    if (searchFilter) {
+      const likeTerm = `%${searchFilter}%`;
+      conditions.push(`(
+        LOWER(COALESCE(d.hostname, '')) LIKE ? OR
+        LOWER(COALESCE(a.asset_code, '')) LIKE ? OR
+        LOWER(COALESCE(b.branch_code, '')) LIKE ? OR
+        LOWER(COALESCE(b.branch_name, '')) LIKE ? OR
+        LOWER(COALESCE(d.room_location, '')) LIKE ? OR
+        LOWER(COALESCE(dt.type_name, '')) LIKE ? OR
+        LOWER(COALESCE(br.brand_name, '')) LIKE ? OR
+        LOWER(COALESCE(dm.model_name, '')) LIKE ? OR
+        LOWER(COALESCE(d.ip_address, '')) LIKE ? OR
+        LOWER(COALESCE(a.mac_address, '')) LIKE ? OR
+        LOWER(COALESCE(a.serial_number, '')) LIKE ? OR
+        LOWER(COALESCE(dm.switch_management, '')) LIKE ?
+      )`);
+      params.push(
+        likeTerm, likeTerm, likeTerm, likeTerm, likeTerm, likeTerm,
+        likeTerm, likeTerm, likeTerm, likeTerm, likeTerm, likeTerm
+      );
+    }
+
+    const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+
+    const devices = db.prepare(`
+      SELECT
+        d.id, d.asset_id, d.hostname, d.ip_address, d.room_location, d.created_at,
+        a.branch_id, a.asset_code, a.serial_number, a.mac_address,
+        b.branch_code, b.branch_name,
+        dt.type_name, dt.is_switch,
+        br.brand_name AS display_brand,
+        dm.model_name AS display_model,
+        COALESCE(dm.switch_management, 'Managed') AS switch_management,
+        COALESCE(dm.is_poe, 0) AS is_poe,
+        (SELECT COUNT(*) FROM device_ports WHERE device_id = d.id) AS total_ports,
+        (
+          SELECT COUNT(DISTINCT dp.id)
+          FROM device_ports dp
+          JOIN connections c ON (c.source_port_id = dp.id OR c.target_port_id = dp.id)
+          WHERE dp.device_id = d.id
+        ) AS used_ports
+      FROM devices d
+      JOIN assets a ON d.asset_id = a.id
+      JOIN branches b ON a.branch_id = b.id
+      JOIN device_types dt ON a.device_type_id = dt.id
+      LEFT JOIN brands br ON a.brand_id = br.id
+      LEFT JOIN device_models dm ON a.model_id = dm.id
+      ${whereClause}
+      ORDER BY b.branch_code ASC, d.hostname ASC
+    `).all(...params);
+
+    // Ambil nama organisasi secara aman tanpa risiko error struktur tabel
+    let orgName = res.locals?.appSettings?.organization_name || 'SIMAJAR Network Inventory';
+    try {
+      const settingRow = db.prepare(`
+        SELECT setting_value FROM app_settings 
+        WHERE setting_key IN ('organization_name', 'org_name', 'company_name') 
+        LIMIT 1
+      `).get();
+      if (settingRow?.setting_value) {
+        orgName = settingRow.setting_value;
+      }
+    } catch (_) {
+      // Gunakan fallback orgName
+    }
+
+    let branchScopeLabel = 'Semua Cabang Terakses';
+    if (selectedBranchId !== 'all' && selectedBranchId !== 'none') {
+      const activeBr = branches.find(b => String(b.id) === String(selectedBranchId));
+      if (activeBr) branchScopeLabel = `[${activeBr.branch_code}] ${activeBr.branch_name}`;
+    }
+
+    const totalDevices = devices.length;
+    const totalSwitches = devices.filter(d => d.is_switch === 1).length;
+    const totalAllPorts = devices.reduce((sum, d) => sum + (Number(d.total_ports) || 0), 0);
+    const totalUsedPorts = devices.reduce((sum, d) => sum + (Number(d.used_ports) || 0), 0);
+
+    const workbook = new ExcelJS.Workbook();
+    workbook.creator = orgName;
+    workbook.created = new Date();
+
+    const sheet = workbook.addWorksheet('Master Perangkat', {
+      views: [{ state: 'frozen', xSplit: 2, ySplit: 7, topLeftCell: 'C8', activeCell: 'A8', showGridLines: true }]
+    });
+
+    const columns = [
+      { key: 'no', header: 'No', width: 6, align: 'center' },
+      { key: 'hostname', header: 'Hostname', width: 24, align: 'left' },
+      { key: 'asset_code', header: 'Kode Aset', width: 22, align: 'center' },
+      { key: 'branch', header: 'Cabang', width: 20, align: 'center' },
+      { key: 'room_location', header: 'Lokasi Ruangan', width: 22, align: 'left' },
+      { key: 'type_name', header: 'Jenis Perangkat', width: 18, align: 'left' },
+      { key: 'spec', header: 'Spesifikasi Switch', width: 20, align: 'center' },
+      { key: 'brand', header: 'Brand / Merk', width: 16, align: 'left' },
+      { key: 'model', header: 'Model / Type', width: 22, align: 'left' },
+      { key: 'ip_address', header: 'IP Address', width: 17, align: 'center' },
+      { key: 'mac_address', header: 'MAC Address', width: 19, align: 'center' },
+      { key: 'serial_number', header: 'Serial Number (SN)', width: 20, align: 'center' },
+      { key: 'used_ports', header: 'Port Terpakai', width: 14, align: 'center' },
+      { key: 'total_ports', header: 'Total Port', width: 13, align: 'center' }
+    ];
+
+    columns.forEach((col, i) => {
+      sheet.getColumn(i + 1).width = col.width;
+    });
+
+    const totalCols = columns.length;
+
+    // 1. Banner Judul
+    sheet.mergeCells(1, 1, 1, totalCols);
+    const titleCell = sheet.getCell(1, 1);
+    titleCell.value = `LAPORAN MASTER PERANGKAT JARINGAN — ${String(orgName).toUpperCase()}`;
+    titleCell.font = { name: 'Calibri', size: 14, bold: true, color: { argb: 'FFFFFFFF' } };
+    titleCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F172A' } };
+    titleCell.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
+    sheet.getRow(1).height = 30;
+    sheet.getRow(2).height = 8;
+
+    // 2. Metadata & Ringkasan Statistik
+    const exportTimeStr = new Date().toLocaleString('id-ID', {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+      timeZone: 'Asia/Jakarta'
+    });
+
+    const metaRows = [
+      {
+        r: 3,
+        l1: 'Cakupan Cabang',
+        v1: branchScopeLabel,
+        l2: 'Ringkasan Unit',
+        v2: `${totalDevices} Perangkat  (Switch: ${totalSwitches}  |  Non-Switch: ${totalDevices - totalSwitches})`
+      },
+      {
+        r: 4,
+        l1: 'Filter Pencarian',
+        v1: searchFilter ? `${req.query.q}` : 'Semua Perangkat Terpasang',
+        l2: 'Utilisasi Port',
+        v2: `${totalUsedPorts} / ${totalAllPorts} Total Port Terpakai (${totalAllPorts - totalUsedPorts} Kosong)`
+      },
+      {
+        r: 5,
+        l1: 'Diekspor Oleh',
+        v1: `${req.user?.full_name || 'System Administrator'}  (${exportTimeStr} WIB)`,
+        l2: 'Sumber Data',
+        v2: 'Master Devices'
+      }
+    ];
+
+    metaRows.forEach(item => {
+      const row = sheet.getRow(item.r);
+      row.height = 20;
+
+      sheet.mergeCells(item.r, 1, item.r, 2);
+      sheet.mergeCells(item.r, 3, item.r, 7);
+      sheet.mergeCells(item.r, 8, item.r, 9);
+      sheet.mergeCells(item.r, 10, item.r, totalCols);
+
+      const cL1 = sheet.getCell(item.r, 1);
+      const cV1 = sheet.getCell(item.r, 3);
+      const cL2 = sheet.getCell(item.r, 8);
+      const cV2 = sheet.getCell(item.r, 10);
+
+      cL1.value = item.l1;
+      cV1.value = `:  ${item.v1}`;
+      cL2.value = item.l2;
+      cV2.value = `:  ${item.v2}`;
+
+      [cL1, cL2].forEach(c => {
+        c.font = { bold: true, size: 10, color: { argb: 'FF334155' } };
+        c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF1F5F9' } };
+        c.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
+      });
+      [cV1, cV2].forEach(c => {
+        c.font = { size: 10, bold: item.r === 4 && c === cV2, color: { argb: 'FF0F172A' } };
+        c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF8FAFC' } };
+        c.alignment = { vertical: 'middle', horizontal: 'left' };
+      });
+    });
+
+    sheet.getRow(6).height = 10;
+
+    // 3. Header Tabel Data (Baris 7)
+    const headerRowNum = 7;
+    const firstDataRowNum = 8;
+    const headerRow = sheet.getRow(headerRowNum);
+    headerRow.height = 26;
+
+    columns.forEach((col, idx) => {
+      const cell = sheet.getCell(headerRowNum, idx + 1);
+      cell.value = col.header;
+      cell.font = { bold: true, size: 10, color: { argb: 'FFFFFFFF' } };
+      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E293B' } };
+      cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
+      cell.border = {
+        top: { style: 'thin', color: { argb: 'FF94A3B8' } },
+        bottom: { style: 'medium', color: { argb: 'FF0F172A' } },
+        left: { style: 'thin', color: { argb: 'FF475569' } },
+        right: { style: 'thin', color: { argb: 'FF475569' } }
+      };
+    });
+
+    sheet.autoFilter = {
+      from: { row: headerRowNum, column: 1 },
+      to: { row: headerRowNum, column: totalCols }
+    };
+
+    // 4. Isi Baris Data Perangkat
+    devices.forEach((dev, idx) => {
+      const rNum = firstDataRowNum + idx;
+      const row = sheet.getRow(rNum);
+      row.height = 21;
+
+      const isSwitch = dev.is_switch === 1;
+      const specText = isSwitch
+        ? `${dev.switch_management}${dev.is_poe === 1 ? ' • PoE' : ''}`
+        : '-';
+      const ipText = isSwitch && dev.switch_management === 'Unmanaged'
+        ? 'Unmanaged'
+        : (dev.ip_address || '-');
+
+      const rowValues = [
+        idx + 1,
+        dev.hostname || '-',
+        dev.asset_code || '-',
+        dev.branch_code ? `${dev.branch_name || ''}`.trim() : '-',
+        dev.room_location || '-',
+        dev.type_name || '-',
+        specText,
+        dev.display_brand || '-',
+        dev.display_model || '-',
+        ipText,
+        dev.mac_address || '-',
+        dev.serial_number || '-',
+        Number(dev.used_ports) || 0,
+        Number(dev.total_ports) || 0
+      ];
+
+      columns.forEach((col, colIdx) => {
+        const cell = sheet.getCell(rNum, colIdx + 1);
+        cell.value = rowValues[colIdx];
+        cell.font = { name: 'Calibri', size: 10, color: { argb: 'FF0F172A' } };
+        cell.alignment = {
+          vertical: 'middle',
+          horizontal: col.align,
+          indent: col.align === 'left' ? 1 : 0
+        };
+        cell.border = {
+          top: { style: 'thin', color: { argb: 'FFE2E8F0' } },
+          bottom: { style: 'thin', color: { argb: 'FFE2E8F0' } },
+          left: { style: 'thin', color: { argb: 'FFE2E8F0' } },
+          right: { style: 'thin', color: { argb: 'FFE2E8F0' } }
+        };
+
+        if (idx % 2 === 1) {
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF8FAFC' } };
+        }
+
+        if (col.key === 'hostname') {
+          cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FF047857' } };
+        } else if (col.key === 'asset_code') {
+          cell.font = { name: 'Consolas', size: 10, bold: true, color: { argb: 'FF0369A1' } };
+        } else if (col.key === 'ip_address' || col.key === 'mac_address' || col.key === 'serial_number') {
+          cell.font = { name: 'Consolas', size: 9.5, color: { argb: 'FF1E293B' } };
+        } else if (col.key === 'spec' && isSwitch) {
+          cell.font = {
+            size: 9.5,
+            bold: dev.is_poe === 1,
+            color: { argb: dev.is_poe === 1 ? 'FFB45309' : 'FF334155' }
+          };
+          if (dev.is_poe === 1) {
+            cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFEF3C7' } };
+          }
+        } else if (col.key === 'used_ports' || col.key === 'total_ports') {
+          cell.numFmt = '#,##0';
+          cell.font = { name: 'Consolas', size: 10, bold: col.key === 'used_ports', color: { argb: 'FF0F172A' } };
+        }
+      });
+    });
+
+    // 5. Baris Total (Total | Jumlah Perangkat | Port Terpakai | Total Port)
+    const lastDataRowNum = firstDataRowNum + devices.length - 1;
+    const totalRowNum = devices.length > 0 ? lastDataRowNum + 1 : firstDataRowNum;
+    const totalRow = sheet.getRow(totalRowNum);
+    totalRow.height = 24;
+
+    // Kolom A - J (1 - 10): Label TOTAL
+    sheet.mergeCells(totalRowNum, 1, totalRowNum, 11);
+    const totalLabelCell = sheet.getCell(totalRowNum, 1);
+    totalLabelCell.value = 'TOTAL';
+    totalLabelCell.font = { bold: true, size: 10, color: { argb: 'FF0F172A' } };
+    totalLabelCell.alignment = { vertical: 'middle', horizontal: 'right', indent: 1 };
+
+    // Kolom K - L (11 - 12): Jumlah Perangkat (otomatis hitung baris hostname)
+    sheet.mergeCells(totalRowNum, 12, totalRowNum, 12);
+    const totalDeviceCell = sheet.getCell(totalRowNum, 12);
+    totalDeviceCell.value = devices.length > 0
+      ? { formula: `COUNTA(B${firstDataRowNum}:B${lastDataRowNum})`, result: totalDevices }
+      : 0;
+    totalDeviceCell.numFmt = '#,##0" Perangkat"';
+    totalDeviceCell.font = { name: 'Consolas', bold: true, size: 10, color: { argb: 'FF334155' } };
+    totalDeviceCell.alignment = { vertical: 'middle', horizontal: 'center' };
+
+    // Kolom M (13): Port Terpakai
+    const totalUsedCell = sheet.getCell(totalRowNum, 13);
+    totalUsedCell.value = devices.length > 0
+      ? { formula: `SUM(M${firstDataRowNum}:M${lastDataRowNum})`, result: totalUsedPorts }
+      : 0;
+    totalUsedCell.numFmt = '#,##0';
+    totalUsedCell.font = { name: 'Consolas', bold: true, size: 10.5, color: { argb: 'FF047857' } };
+    totalUsedCell.alignment = { vertical: 'middle', horizontal: 'center' };
+
+    // Kolom N (14): Total Port
+    const totalAllCell = sheet.getCell(totalRowNum, 14);
+    totalAllCell.value = devices.length > 0
+      ? { formula: `SUM(N${firstDataRowNum}:N${lastDataRowNum})`, result: totalAllPorts }
+      : 0;
+    totalAllCell.numFmt = '#,##0';
+    totalAllCell.font = { name: 'Consolas', bold: true, size: 10.5, color: { argb: 'FF0369A1' } };
+    totalAllCell.alignment = { vertical: 'middle', horizontal: 'center' };
+
+    // Styling background & border baris total
+    for (let c = 1; c <= totalCols; c++) {
+      const cell = sheet.getCell(totalRowNum, c);
+      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF1F5F9' } };
+      cell.border = {
+        top: { style: 'medium', color: { argb: 'FF94A3B8' } },
+        bottom: { style: 'double', color: { argb: 'FF0F172A' } },
+        left: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+        right: { style: 'thin', color: { argb: 'FFCBD5E1' } }
+      };
+    }
+
+    logAudit(req, {
+      action: 'EXPORT',
+      entityType: 'device',
+      branchId: selectedBranchId !== 'all' && selectedBranchId !== 'none' ? Number(selectedBranchId) : null,
+      description: `Mengekspor data master perangkat jaringan ke Excel (${totalDevices} unit).`
+    });
+
+    const branchTag = selectedBranchId !== 'all' && selectedBranchId !== 'none'
+      ? (branches.find(b => String(b.id) === String(selectedBranchId))?.branch_code || 'CABANG')
+      : 'ALL_CABANG';
+    const dateTag = new Date().toISOString().slice(0, 10);
+
+    res.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    );
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="Master_Devices_${branchTag}_${dateTag}.xlsx"`
+    );
+
+    await workbook.xlsx.write(res);
+    res.end();
+  } catch (err) {
+    console.error('Gagal mengekspor data perangkat ke Excel:', err);
+    res.status(500).send('Terjadi kesalahan saat mengekspor data perangkat ke Excel.');
+  }
+};
