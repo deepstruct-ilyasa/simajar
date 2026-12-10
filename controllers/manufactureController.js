@@ -1,3 +1,4 @@
+const ExcelJS = require('exceljs');
 const db = require('../db');
 const { logAudit } = require('../utils/auditLogger');
 const { getFaceplateCatalog } = require('../utils/faceplateCatalog');
@@ -489,4 +490,276 @@ exports.destroyModel = (req, res) => {
     });
   }
   res.redirect('/device-models?success=' + encodeURIComponent('Model perangkat berhasil dihapus.'));
+};
+
+exports.exportModelsExcel = async (req, res) => {
+  try {
+    const searchFilter = String(req.query.q || '').trim().toLowerCase();
+
+    const conditions = [];
+    const params = [];
+
+    if (searchFilter) {
+      const likeTerm = `%${searchFilter}%`;
+      conditions.push(`(
+        LOWER(COALESCE(b.brand_name, '')) LIKE ? OR
+        LOWER(COALESCE(dm.model_name, '')) LIKE ? OR
+        LOWER(COALESCE(dt.type_name, 'semua jenis')) LIKE ? OR
+        LOWER(COALESCE(dm.switch_management, '')) LIKE ?
+      )`);
+      params.push(likeTerm, likeTerm, likeTerm, likeTerm);
+    }
+
+    const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+
+    const models = db.prepare(`
+      SELECT dm.*,
+        b.brand_name,
+        dt.type_name,
+        COALESCE(dt.is_switch, 0) AS is_switch
+      FROM device_models dm
+      JOIN brands b ON dm.brand_id = b.id
+      LEFT JOIN device_types dt ON dm.device_type_id = dt.id
+      ${whereClause}
+      ORDER BY b.brand_name ASC, dm.model_name ASC
+    `).all(...params);
+
+    const catalog = getFaceplateCatalog();
+    const faceplateLabelMap = Object.fromEntries(catalog.map(fp => [fp.key, fp.label]));
+
+    let orgName = res.locals?.appSettings?.organization_name || 'SIMAJAR Network Inventory';
+    try {
+      const settingRow = db.prepare(`
+        SELECT setting_value FROM app_settings 
+        WHERE setting_key IN ('organization_name', 'org_name', 'company_name') 
+        LIMIT 1
+      `).get();
+      if (settingRow?.setting_value) orgName = settingRow.setting_value;
+    } catch (_) {}
+
+    const totalModels = models.length;
+
+    const workbook = new ExcelJS.Workbook();
+    workbook.creator = orgName;
+    workbook.created = new Date();
+
+    const sheet = workbook.addWorksheet('Master Model Perangkat', {
+      views: [{ state: 'frozen', xSplit: 3, ySplit: 7, topLeftCell: 'D8', activeCell: 'A8', showGridLines: true }]
+    });
+
+    const columns = [
+      { key: 'no', header: 'No', width: 6, align: 'center' },
+      { key: 'brand_name', header: 'Brand / Merk', width: 18, align: 'left' },
+      { key: 'model_name', header: 'Model / Type', width: 26, align: 'left' },
+      { key: 'type_name', header: 'Jenis Perangkat', width: 18, align: 'left' },
+      { key: 'spec', header: 'Spesifikasi', width: 20, align: 'center' },
+      { key: 'faceplate', header: 'Faceplate', width: 24, align: 'center' },
+      { key: 'rj45', header: 'RJ45', width: 15, align: 'center' },
+      { key: 'sfp', header: 'SFP', width: 14, align: 'center' },
+      { key: 'sfp_plus', header: 'SFP+', width: 14, align: 'center' },
+      { key: 'qsfp_plus', header: 'QSFP+', width: 14, align: 'center' },
+      { key: 'qsfp28', header: 'QSFP28', width: 14, align: 'center' },
+      { key: 'total_ports', header: 'Total Port', width: 14, align: 'center' }
+    ];
+
+    columns.forEach((col, i) => {
+      sheet.getColumn(i + 1).width = col.width;
+    });
+
+    const totalCols = columns.length;
+
+    // 1. Banner Judul
+    sheet.mergeCells(1, 1, 1, totalCols);
+    const titleCell = sheet.getCell(1, 1);
+    titleCell.value = `LAPORAN MASTER MODEL & SPESIFIKASI PERANGKAT — ${String(orgName).toUpperCase()}`;
+    titleCell.font = { name: 'Calibri', size: 14, bold: true, color: { argb: 'FFFFFFFF' } };
+    titleCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F172A' } };
+    titleCell.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
+    sheet.getRow(1).height = 30;
+    sheet.getRow(2).height = 8;
+
+    // 2. Metadata & Ringkasan Statistik
+    const exportTimeStr = new Date().toLocaleString('id-ID', {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+      timeZone: 'Asia/Jakarta'
+    });
+
+    const metaRows = [
+      {
+        r: 3,
+        l1: 'Ringkasan Data',
+        v1: `${totalModels} Model Perangkat`,
+        l2: 'Filter Pencarian',
+        v2: searchFilter ? `"${req.query.q}"` : 'Semua Model Perangkat'
+      },
+      {
+        r: 4,
+        l1: 'Diekspor Oleh',
+        v1: `${req.user?.full_name || 'System Administrator'}  (${exportTimeStr} WIB)`,
+        l2: 'Sumber Data',
+        v2: 'Master Device Models'
+      }
+    ];
+
+    metaRows.forEach(item => {
+      const row = sheet.getRow(item.r);
+      row.height = 20;
+
+      sheet.mergeCells(item.r, 1, item.r, 2);
+      sheet.mergeCells(item.r, 3, item.r, 6);
+      sheet.mergeCells(item.r, 7, item.r, 8);
+      sheet.mergeCells(item.r, 9, item.r, totalCols);
+
+      const cL1 = sheet.getCell(item.r, 1);
+      const cV1 = sheet.getCell(item.r, 3);
+      const cL2 = sheet.getCell(item.r, 7);
+      const cV2 = sheet.getCell(item.r, 9);
+
+      cL1.value = item.l1;
+      cV1.value = `:  ${item.v1}`;
+      cL2.value = item.l2;
+      cV2.value = `:  ${item.v2}`;
+
+      [cL1, cL2].forEach(c => {
+        c.font = { bold: true, size: 10, color: { argb: 'FF334155' } };
+        c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF1F5F9' } };
+        c.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
+      });
+      [cV1, cV2].forEach(c => {
+        c.font = { size: 10, color: { argb: 'FF0F172A' } };
+        c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF8FAFC' } };
+        c.alignment = { vertical: 'middle', horizontal: 'left' };
+      });
+    });
+
+    sheet.getRow(5).height = 8;
+    sheet.getRow(6).height = 8;
+
+    // 3. Header Tabel Data (Baris 7)
+    const headerRowNum = 7;
+    const firstDataRowNum = 8;
+    const headerRow = sheet.getRow(headerRowNum);
+    headerRow.height = 26;
+
+    columns.forEach((col, idx) => {
+      const cell = sheet.getCell(headerRowNum, idx + 1);
+      cell.value = col.header;
+      cell.font = { bold: true, size: 10, color: { argb: 'FFFFFFFF' } };
+      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E293B' } };
+      cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
+      cell.border = {
+        top: { style: 'thin', color: { argb: 'FF94A3B8' } },
+        bottom: { style: 'medium', color: { argb: 'FF0F172A' } },
+        left: { style: 'thin', color: { argb: 'FF475569' } },
+        right: { style: 'thin', color: { argb: 'FF475569' } }
+      };
+    });
+
+    sheet.autoFilter = {
+      from: { row: headerRowNum, column: 1 },
+      to: { row: headerRowNum, column: totalCols }
+    };
+
+    const formatPortCell = (count, cap) => {
+      const n = Number(count) || 0;
+      return n > 0 ? `${n} (${cap})` : '-';
+    };
+
+    // 4. Isi Baris Data Model
+    models.forEach((m, idx) => {
+      const rNum = firstDataRowNum + idx;
+      const row = sheet.getRow(rNum);
+      row.height = 22;
+
+      const isSwitchModel = m.is_switch === 1 || (!m.device_type_id && m.switch_management);
+      const specText = isSwitchModel
+        ? `${m.switch_management || 'Managed'}${m.is_poe === 1 ? ' • PoE' : ''}`
+        : '-';
+
+      const fpLabel = faceplateLabelMap[m.faceplate_template] || m.faceplate_template || '-';
+
+      const totalPorts =
+        (Number(m.rj45_count) || 0) +
+        (Number(m.sfp_count) || 0) +
+        (Number(m.sfp_plus_count) || 0) +
+        (Number(m.qsfp_plus_count) || 0) +
+        (Number(m.qsfp28_count) || 0);
+
+      const rowValues = [
+        idx + 1,
+        m.brand_name || '-',
+        m.model_name || '-',
+        m.type_name || 'Semua Jenis',
+        specText,
+        `${fpLabel}`,
+        formatPortCell(m.rj45_count, m.rj45_capacity || '-'),
+        formatPortCell(m.sfp_count, m.sfp_capacity || '-'),
+        formatPortCell(m.sfp_plus_count, m.sfp_plus_capacity || '-'),
+        formatPortCell(m.qsfp_plus_count, m.qsfp_plus_capacity || '-'),
+        formatPortCell(m.qsfp28_count, m.qsfp28_capacity || '-'),
+        totalPorts
+      ];
+
+      columns.forEach((col, colIdx) => {
+        const cell = sheet.getCell(rNum, colIdx + 1);
+        cell.value = rowValues[colIdx];
+        cell.font = { name: 'Calibri', size: 10, color: { argb: 'FF0F172A' } };
+        cell.alignment = {
+          vertical: 'middle',
+          horizontal: col.align,
+          indent: col.align === 'left' ? 1 : 0
+        };
+        cell.border = {
+          top: { style: 'thin', color: { argb: 'FFE2E8F0' } },
+          bottom: { style: 'thin', color: { argb: 'FFE2E8F0' } },
+          left: { style: 'thin', color: { argb: 'FFE2E8F0' } },
+          right: { style: 'thin', color: { argb: 'FFE2E8F0' } }
+        };
+
+        if (idx % 2 === 1) {
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF8FAFC' } };
+        }
+
+        if (col.key === 'brand_name') {
+          cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FF047857' } };
+        } else if (col.key === 'model_name') {
+          cell.font = { name: 'Consolas', size: 10, bold: true, color: { argb: 'FF0F172A' } };
+        } else if (['rj45', 'sfp', 'sfp_plus', 'qsfp_plus', 'qsfp28'].includes(col.key)) {
+          const isEmpty = rowValues[colIdx] === '-';
+          cell.font = {
+            name: 'Consolas',
+            size: 9.5,
+            bold: !isEmpty,
+            color: { argb: isEmpty ? 'FF94A3B8' : 'FF334155' }
+          };
+        } else if (col.key === 'total_ports') {
+          cell.numFmt = '#,##0';
+          cell.font = { name: 'Consolas', size: 10, bold: true, color: { argb: 'FF0369A1' } };
+        }
+      });
+    });
+
+    logAudit(req, {
+      action: 'EXPORT',
+      entityType: 'device_model',
+      description: `Mengekspor data master model perangkat ke Excel (${totalModels} model).`
+    });
+
+    const dateTag = new Date().toISOString().slice(0, 10);
+    res.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    );
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="Master_Model_Perangkat_${dateTag}.xlsx"`
+    );
+
+    await workbook.xlsx.write(res);
+    res.end();
+  } catch (err) {
+    console.error('Gagal mengekspor data model perangkat ke Excel:', err);
+    res.status(500).send('Terjadi kesalahan saat mengekspor data model perangkat ke Excel.');
+  }
 };

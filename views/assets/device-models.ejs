@@ -8,15 +8,24 @@
       <div class="flex items-center gap-2 flex-wrap">
         <i data-lucide="cpu" class="w-4 h-4 text-emerald-500"></i>
         <h2 class="text-base font-semibold text-white">Daftar Model / Tipe Perangkat</h2>
-        </div>
+      </div>
       <p class="text-xs text-slate-400">Kelola seri atau tipe perangkat, spesifikasi Managed/PoE, serta konfigurasi port bawaan pabrik.</p>
     </div>
-    <% if (can('model.write')) { %>
-      <button onclick="openModal('modal-add-model')" title="Tambah Model / Tipe"
-        class="inline-flex items-center justify-center gap-2 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-semibold text-sm px-4 py-2.5 rounded-lg transition shadow-sm cursor-pointer">
-        <i data-lucide="plus" class="w-4 h-4"></i>
+
+    <div class="w-full sm:w-auto flex items-stretch sm:items-center justify-end gap-2 shrink-0">
+      <button type="button" onclick="exportModelsToExcel()" title="Export Data Model ke Excel (.xlsx)"
+        class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 bg-slate-700 hover:bg-slate-600 text-emerald-300 border border-emerald-500/40 font-semibold text-xs px-3.5 py-2.5 rounded-lg transition cursor-pointer">
+        <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+        <span>Export</span>
       </button>
-    <% } %>
+
+      <% if (can('model.write')) { %>
+        <button type="button" onclick="openModal('modal-add-model')" title="Tambah Model / Tipe"
+          class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-semibold text-sm px-4 py-2.5 rounded-lg transition shadow-sm cursor-pointer">
+          <i data-lucide="plus" class="w-4 h-4 shrink-0"></i>
+        </button>
+      <% } %>
+    </div>
   </div>
 
   <!-- Tabel Model / Type + Per Page & Search -->
@@ -769,6 +778,13 @@
         form.submit();
       }
     });
+  }
+
+  function exportModelsToExcel() {
+    const input = document.getElementById('model-search-input');
+    const q = input ? input.value.trim() : (modelState.search || '').trim();
+    const qs = q ? `?q=${encodeURIComponent(q)}` : '';
+    window.location.href = `/device-models/export-excel${qs}`;
   }
 
   document.addEventListener('DOMContentLoaded', () => {

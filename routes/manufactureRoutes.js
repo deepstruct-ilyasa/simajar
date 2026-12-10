@@ -25,5 +25,6 @@ router.get('/device-models', requireMenu('assets'), manufactureController.indexM
 router.post('/device-models', requirePermission('asset.write'), manufactureController.storeModel);
 router.post('/device-models/:id/update', requirePermission('asset.write'), manufactureController.updateModel);
 router.post('/device-models/:id/delete', requirePermission('asset.write'), manufactureController.destroyModel);
+router.get('/device-models/export-excel', requirePermission('asset.write'), manufactureController.exportModelsExcel);
 
 module.exports = router;
