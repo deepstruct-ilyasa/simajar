@@ -1,13 +1,20 @@
 <%- include('partials/header', { pageTitle: 'Audit Log Aktivitas Sistem' }) %>
 
 <main class="p-4 sm:p-6 flex-1 w-full space-y-5">
-  <div class="bg-slate-800 border border-slate-700 p-4 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-800 border border-slate-700 p-4 rounded-xl">
     <div>
       <div class="flex items-center gap-2 flex-wrap">
         <i data-lucide="history" class="w-4 h-4 text-emerald-500"></i>
         <h2 class="text-base font-semibold text-white">Riwayat Aktivitas</h2>
       </div>
       <p class="text-xs text-slate-400">Menampilkan aktivitas pada setiap perubahan pada sistem ini.</p>
+    </div>
+    <div>
+        <a href="/audit-logs/export-excel" title="Export Data User ke Excel (.xlsx)"
+          class="inline-flex items-center justify-center gap-1.5 bg-slate-700 hover:bg-slate-600 text-emerald-300 border border-emerald-500/40 font-semibold text-xs px-3.5 py-2.5 rounded-lg transition">
+          <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+          <span>Export</span>
+        </a>
     </div>
   </div>
 

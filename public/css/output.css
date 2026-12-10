@@ -5067,6 +5067,10 @@ video {
     justify-content: flex-start;
   }
 
+  .sm\:justify-end {
+    justify-content: flex-end;
+  }
+
   .sm\:gap-2\.5 {
     gap: 0.625rem;
   }
