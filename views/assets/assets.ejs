@@ -18,22 +18,21 @@
     </div>
     <div class="w-full sm:w-auto flex items-stretch sm:items-center justify-end gap-2">
       <!-- Tombol Cetak Massal (Muncul otomatis saat ada checkbox dicentang) -->
-      <div id="bulk-print-toolbar" class="hidden flex-1 sm:flex-initial items-center justify-center gap-1.5 text-slate-950 bg-amber-400 hover:bg-amber-500 border border-amber-500/40 px-2.5 py-2.5 rounded-lg transition min-w-0">
-        <button type="button" onclick="openBulkQrLabelModal()"
-          class="w-full inline-flex items-center justify-center gap-1.5 font-semibold text-xs rounded-md transition cursor-pointer truncate">
-          <i data-lucide="printer" class="w-3.5 h-3.5 shrink-0"></i>
-          <span class="truncate">Cetak</span>
-        </button>
-      </div>
+      <% if (can('asset.write')) { %>
+        <div id="bulk-print-toolbar" class="hidden flex-1 sm:flex-initial items-center justify-center gap-1.5 text-slate-950 bg-amber-400 hover:bg-amber-500 border border-amber-500/40 px-2.5 py-2.5 rounded-lg transition min-w-0">
+          <button type="button" onclick="openBulkQrLabelModal()"
+            class="w-full inline-flex items-center justify-center gap-1.5 font-semibold text-xs rounded-md transition cursor-pointer truncate">
+            <i data-lucide="printer" class="w-3.5 h-3.5 shrink-0"></i>
+            <span class="truncate">Cetak</span>
+          </button>
+        </div>
 
       <!-- Tombol Export Excel Data Aset -->
-      <button type="button" onclick="exportAssetsToExcel()" title="Export Data Aset ke Excel (.xlsx)"
-        class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 bg-slate-700 hover:bg-slate-600 text-emerald-300 border border-emerald-500/40 font-semibold text-xs px-3.5 py-2.5 rounded-lg transition cursor-pointer">
-        <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-400 shrink-0"></i>
-        <span>Export</span>
-      </button>
-
-      <% if (can('asset.write')) { %>
+        <button type="button" onclick="exportAssetsToExcel()" title="Export Data Aset ke Excel (.xlsx)"
+          class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 bg-slate-700 hover:bg-slate-600 text-emerald-300 border border-emerald-500/40 font-semibold text-xs px-3.5 py-2.5 rounded-lg transition cursor-pointer">
+          <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+          <span>Export</span>
+        </button>
         <button type="button" onclick="openModal('modal-asset-settings')"
           class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 bg-slate-700 hover:bg-slate-600 text-slate-200 border border-slate-600 font-medium text-xs px-3.5 py-2.5 rounded-lg transition cursor-pointer">
           <i data-lucide="settings-2" class="w-4 h-4 text-sky-400 shrink-0"></i>
@@ -166,11 +165,13 @@
             <!-- Header Card: Checkbox, Kode Aset, Cabang & Badge Status -->
             <div class="flex items-start justify-between gap-2">
               <div class="flex items-start gap-2.5 min-w-0">
-                <input type="checkbox"
-                  class="asset-select-checkbox mt-0.5 w-4 h-4 rounded border-slate-600 bg-slate-900 text-amber-500 focus:ring-amber-500 cursor-pointer shrink-0"
-                  data-asset-id="<%= a.id %>"
-                  data-qr-asset="<%= qrPayload %>"
-                  onchange="onAssetCheckboxChange(this)">
+                <% if (can('asset.write')) { %>
+                  <input type="checkbox"
+                    class="asset-select-checkbox mt-0.5 w-4 h-4 rounded border-slate-600 bg-slate-900 text-amber-500 focus:ring-amber-500 cursor-pointer shrink-0"
+                    data-asset-id="<%= a.id %>"
+                    data-qr-asset="<%= qrPayload %>"
+                    onchange="onAssetCheckboxChange(this)">
+                <% } %>
                 <div class="min-w-0">
                   <div class="flex items-center gap-1.5 flex-wrap">
                     <span class="asset-no-badge text-xs font-mono text-slate-400">#<%= idx + 1 %></span>
@@ -308,11 +309,13 @@
           <thead>
             <tr class="bg-slate-900 border-b border-slate-700 py-3.5 text-slate-400 text-xs uppercase">
               <!-- Freeze Kolom 1: Checkbox -->
+              <% if (can('asset.write')) { %>
               <th class="sticky left-0 z-20 bg-slate-900 py-3 px-3 w-10 min-w-[2.5rem] max-w-[2.5rem] text-center">
                 <input type="checkbox" id="select-all-visible-assets" onchange="toggleSelectAllVisible(this.checked)"
                   title="Pilih semua yang tampil di halaman ini"
                   class="w-4 h-4 rounded border-slate-600 bg-slate-900 text-amber-500 focus:ring-amber-500 cursor-pointer">
               </th>
+              <% } %>
               <!-- Freeze Kolom 2: No -->
               <th class="sticky left-10 z-20 bg-slate-900 py-3 px-3 w-12 min-w-[3rem] max-w-[3rem] text-center">
                 No
@@ -391,13 +394,15 @@
                 data-sort-status="<%= (st.label || a.status || '').toLowerCase() %>"
                 data-sort-warranty="<%= a.warranty_end || '' %>">
                 <!-- Freeze Cell 1: Checkbox -->
-                <td class="sticky left-0 z-10 bg-slate-800 group-hover:bg-slate-700 py-2.5 px-3 w-10 min-w-[2.5rem] max-w-[2.5rem] text-center transition">
-                  <input type="checkbox"
-                    class="asset-select-checkbox w-4 h-4 rounded border-slate-600 bg-slate-900 text-amber-500 focus:ring-amber-500 cursor-pointer"
-                    data-asset-id="<%= a.id %>"
-                    data-qr-asset="<%= qrPayload %>"
-                    onchange="onAssetCheckboxChange(this)">
-                </td>
+                <% if (can('asset.write')) { %>
+                  <td class="sticky left-0 z-10 bg-slate-800 group-hover:bg-slate-700 py-2.5 px-3 w-10 min-w-[2.5rem] max-w-[2.5rem] text-center transition">
+                    <input type="checkbox"
+                      class="asset-select-checkbox w-4 h-4 rounded border-slate-600 bg-slate-900 text-amber-500 focus:ring-amber-500 cursor-pointer"
+                      data-asset-id="<%= a.id %>"
+                      data-qr-asset="<%= qrPayload %>"
+                      onchange="onAssetCheckboxChange(this)">
+                  </td>
+                <% } %>
                 <!-- Freeze Cell 2: No -->
                 <td class="asset-no-cell sticky left-10 z-10 bg-slate-800 group-hover:bg-slate-700 py-2.5 px-3 w-12 min-w-[3rem] max-w-[3rem] text-center text-slate-400 font-mono transition">
                   <%= idx + 1 %>

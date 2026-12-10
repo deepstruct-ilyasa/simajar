@@ -19,13 +19,12 @@
     </div>
     <div class="w-full sm:w-auto flex items-stretch sm:items-center justify-end gap-2">
       <!-- Tombol Export Excel Master Perangkat -->
-      <button type="button" onclick="exportDevicesToExcel()" title="Export Data Perangkat ke Excel (.xlsx)"
-        class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 bg-slate-700 hover:bg-slate-600 text-emerald-300 border border-emerald-500/40 font-semibold text-xs px-3.5 py-2.5 rounded-lg transition cursor-pointer">
-        <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-400 shrink-0"></i>
-        <span>Export</span>
-      </button>
-
       <% if (can('device.write')) { %>
+        <button type="button" onclick="exportDevicesToExcel()" title="Export Data Perangkat ke Excel (.xlsx)"
+          class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 bg-slate-700 hover:bg-slate-600 text-emerald-300 border border-emerald-500/40 font-semibold text-xs px-3.5 py-2.5 rounded-lg transition cursor-pointer">
+          <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+          <span>Export</span>
+        </button>
         <button type="button" onclick="openAddDeviceModal()" title="Pasang Perangkat dari Aset"
           class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-semibold text-sm px-4 py-2.5 rounded-lg transition shadow-sm cursor-pointer">
           <i data-lucide="plus" class="w-5 h-5"></i>
