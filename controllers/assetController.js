@@ -1532,7 +1532,7 @@ exports.exportAssetsExcel = async (req, res) => {
         l1: 'Cakupan Cabang',
         v1: branchScopeLabel,
         l2: 'Ringkasan Unit',
-        v2: `Total ${totalUnit} Unit  ( Use: ${countUse}  |  Spare: ${countSpare}  |  Service/Rusak: ${countIssue} )`
+        v2: `${totalUnit} Unit  ( Use: ${countUse}  |  Spare: ${countSpare}  |  Service/Rusak: ${countIssue} )`
       },
       {
         r: 4,
@@ -1713,18 +1713,30 @@ exports.exportAssetsExcel = async (req, res) => {
       });
     });
 
-    // 5. Baris Total Nilai Perolehan di Paling Bawah
+    // 5. Baris Total Nilai Perolehan di Paling Bawah (TOTAL | Jumlah Unit | Total Harga)
     const lastDataRowNum = firstDataRowNum + assets.length - 1;
     const totalRowNum = assets.length > 0 ? lastDataRowNum + 1 : firstDataRowNum;
     const totalRow = sheet.getRow(totalRowNum);
     totalRow.height = 24;
 
-    sheet.mergeCells(totalRowNum, 1, totalRowNum, 15);
+    // Kolom A - M (1 - 13): Label TOTAL
+    sheet.mergeCells(totalRowNum, 1, totalRowNum, 14);
     const totalLabelCell = sheet.getCell(totalRowNum, 1);
-    totalLabelCell.value = `TOTAL (${totalUnit} UNIT ASET)`;
+    totalLabelCell.value = 'TOTAL';
     totalLabelCell.font = { bold: true, size: 10, color: { argb: 'FF0F172A' } };
-    totalLabelCell.alignment = { vertical: 'middle', horizontal: 'right' };
+    totalLabelCell.alignment = { vertical: 'middle', horizontal: 'right', indent: 1 };
 
+    // Kolom N - O (14 - 15): Jumlah Unit Aset (otomatis hitung baris Kode Aset)
+    sheet.mergeCells(totalRowNum, 15, totalRowNum, 15);
+    const totalUnitCell = sheet.getCell(totalRowNum, 15);
+    totalUnitCell.value = assets.length > 0
+      ? { formula: `COUNTA(B${firstDataRowNum}:B${lastDataRowNum})`, result: totalUnit }
+      : 0;
+    totalUnitCell.numFmt = '#,##0" Unit"';
+    totalUnitCell.font = { name: 'Consolas', bold: true, size: 10, color: { argb: 'FF334155' } };
+    totalUnitCell.alignment = { vertical: 'middle', horizontal: 'center' };
+
+    // Kolom P (16): Total Harga Perolehan (Rp)
     const totalSumCell = sheet.getCell(totalRowNum, 16);
     totalSumCell.value = assets.length > 0
       ? { formula: `SUM(P${firstDataRowNum}:P${lastDataRowNum})`, result: totalValue }
@@ -1733,6 +1745,7 @@ exports.exportAssetsExcel = async (req, res) => {
     totalSumCell.font = { name: 'Consolas', bold: true, size: 10.5, color: { argb: 'FF047857' } };
     totalSumCell.alignment = { vertical: 'middle', horizontal: 'right' };
 
+    // Styling background & border baris total (Kolom A - Q)
     for (let c = 1; c <= totalCols; c++) {
       const cell = sheet.getCell(totalRowNum, c);
       cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF1F5F9' } };
