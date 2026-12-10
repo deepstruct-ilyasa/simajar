@@ -7,5 +7,6 @@ router.get('/branches', requireMenu('branches'), branchController.index);
 router.post('/branches', requirePermission('branch.write'), branchController.store);
 router.post('/branches/:id/update', requirePermission('branch.write'), branchController.update);
 router.post('/branches/:id/delete', requirePermission('branch.write'), branchController.destroy);
+router.get('/branches/export-excel', requireMenu('branch.write'), branchController.exportBranchesExcel);
 
 module.exports = router;
