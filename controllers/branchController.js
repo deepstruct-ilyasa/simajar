@@ -1,3 +1,4 @@
+const ExcelJS = require('exceljs');
 const db = require('../db');
 const { logAudit } = require('../utils/auditLogger');
 

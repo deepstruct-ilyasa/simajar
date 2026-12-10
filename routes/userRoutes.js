@@ -7,5 +7,6 @@ router.get('/users', requireMenu('users'), userController.index);
 router.post('/users', requirePermission('user.write'), userController.store);
 router.post('/users/:id/update', requirePermission('user.write'), userController.update);
 router.post('/users/:id/delete', requirePermission('user.write'), userController.destroy);
+router.get('/users/export-excel', requireMenu('user.write'), userController.exportUsersExcel);
 
 module.exports = router;

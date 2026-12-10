@@ -11,12 +11,19 @@
       </div>
       <p class="text-xs text-slate-400">Kelola role Administrator, User Cabang, dan Viewer beserta cakupan cabang & menunya.</p>
     </div>
-    <% if (can('user.write')) { %>
-      <button onclick="openAddUserModal()" title="Tambah User"
-        class="inline-flex items-center justify-center gap-2 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-semibold text-sm px-4 py-2.5 rounded-lg transition cursor-pointer">
-        <i data-lucide="user-plus" class="w-4 h-4"></i>
-      </button>
-    <% } %>
+    <div>
+      <% if (can('user.write')) { %>
+        <a href="/users/export-excel" title="Export Data User ke Excel (.xlsx)"
+          class="inline-flex items-center justify-center gap-1.5 bg-slate-700 hover:bg-slate-600 text-emerald-300 border border-emerald-500/40 font-semibold text-xs px-3.5 py-2.5 rounded-lg transition">
+          <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+          <span>Export</span>
+        </a>
+        <button onclick="openAddUserModal()" title="Tambah User"
+          class="inline-flex items-center justify-center gap-2 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-semibold text-sm px-4 py-2.5 rounded-lg transition cursor-pointer">
+          <i data-lucide="user-plus" class="w-4 h-4"></i>
+        </button>
+      <% } %>
+    </div>
   </div>
 
   <!-- Tabel Users -->
