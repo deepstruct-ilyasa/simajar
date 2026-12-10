@@ -1,3 +1,4 @@
+const ExcelJS = require('exceljs');
 const db = require('../db');
 const fs = require('fs');
 const path = require('path');
@@ -1378,4 +1379,396 @@ exports.apiCheckDuplicate = (req, res) => {
       detail_url: canAccess ? `/assets/${conflict.id}` : null
     }
   });
+};
+
+// 14. GET /assets/export-excel - Export Data Master Aset ke Excel (.xlsx)
+exports.exportAssetsExcel = async (req, res) => {
+  try {
+    const selectedBranchId = req.selectedBranchId || 'all';
+    const branches = req.accessibleBranches || [];
+    const statusFilter = String(req.query.status || 'all').trim().toLowerCase();
+    const searchFilter = String(req.query.q || '').trim().toLowerCase();
+
+    const conditions = [];
+    const params = [];
+
+    // 1. Filter hak akses cabang (sama persis dengan listAssets)
+    if (selectedBranchId === 'none' || branches.length === 0) {
+      conditions.push('1 = 0');
+    } else if (selectedBranchId !== 'all') {
+      conditions.push('a.branch_id = ?');
+      params.push(selectedBranchId);
+    } else {
+      const placeholders = branches.map(() => '?').join(',');
+      conditions.push(`a.branch_id IN (${placeholders})`);
+      params.push(...branches.map(b => b.id));
+    }
+
+    // 2. Filter status opsional dari UI
+    const allowedStatuses = ['use', 'spare', 'maintenance', 'broken', 'disposed'];
+    if (statusFilter && statusFilter !== 'all' && allowedStatuses.includes(statusFilter)) {
+      conditions.push('LOWER(a.status) = ?');
+      params.push(statusFilter);
+    }
+
+    // 3. Filter pencarian teks opsional dari UI
+    if (searchFilter) {
+      const likeTerm = `%${searchFilter}%`;
+      conditions.push(`(
+        LOWER(COALESCE(a.asset_code, '')) LIKE ? OR
+        LOWER(COALESCE(a.serial_number, '')) LIKE ? OR
+        LOWER(COALESCE(a.mac_address, '')) LIKE ? OR
+        LOWER(COALESCE(b.branch_code, '')) LIKE ? OR
+        LOWER(COALESCE(b.branch_name, '')) LIKE ? OR
+        LOWER(COALESCE(dt.type_name, '')) LIKE ? OR
+        LOWER(COALESCE(br.brand_name, '')) LIKE ? OR
+        LOWER(COALESCE(dm.model_name, '')) LIKE ? OR
+        LOWER(COALESCE(d.hostname, '')) LIKE ? OR
+        LOWER(COALESCE(d.ip_address, '')) LIKE ? OR
+        LOWER(COALESCE(a.vendor_name, '')) LIKE ?
+      )`);
+      params.push(
+        likeTerm, likeTerm, likeTerm, likeTerm, likeTerm,
+        likeTerm, likeTerm, likeTerm, likeTerm, likeTerm, likeTerm
+      );
+    }
+
+    const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+
+    const assets = db.prepare(`
+      SELECT
+        a.*,
+        b.branch_code,
+        b.branch_name,
+        dt.type_name,
+        br.brand_name,
+        dm.model_name,
+        d.hostname AS linked_hostname,
+        d.ip_address AS linked_ip,
+        d.room_location AS linked_location
+      FROM assets a
+      LEFT JOIN branches b ON a.branch_id = b.id
+      LEFT JOIN device_types dt ON a.device_type_id = dt.id
+      LEFT JOIN brands br ON a.brand_id = br.id
+      LEFT JOIN device_models dm ON a.model_id = dm.id
+      LEFT JOIN devices d ON d.asset_id = a.id
+      ${whereClause}
+      ORDER BY b.branch_code ASC, a.asset_code ASC
+    `).all(...params);
+
+    const settings = getAssetSettings();
+    const orgName = settings.organization_name || 'SIMAJAR Network Inventory';
+
+    let branchScopeLabel = 'Semua Cabang Terakses';
+    if (selectedBranchId !== 'all' && selectedBranchId !== 'none') {
+      const activeBr = branches.find(b => String(b.id) === String(selectedBranchId));
+      if (activeBr) branchScopeLabel = `[${activeBr.branch_code}] ${activeBr.branch_name}`;
+    }
+
+    const totalUnit = assets.length;
+    const countUse = assets.filter(a => a.status === 'use').length;
+    const countSpare = assets.filter(a => a.status === 'spare').length;
+    const countIssue = assets.filter(a => ['maintenance', 'broken'].includes(a.status)).length;
+    const totalValue = assets.reduce((sum, a) => sum + (Number(a.purchase_price) || 0), 0);
+
+    const workbook = new ExcelJS.Workbook();
+    workbook.creator = orgName;
+    workbook.created = new Date();
+
+    const sheet = workbook.addWorksheet('Master Data Aset', {
+      views: [{ state: 'frozen', xSplit: 2, ySplit: 7, topLeftCell: 'C8', activeCell: 'A8', showGridLines: true }]
+    });
+
+    const columns = [
+      { key: 'no', header: 'No', width: 6, align: 'center' },
+      { key: 'asset_code', header: 'Kode Aset', width: 22, align: 'center' },
+      { key: 'branch', header: 'Cabang', width: 18, align: 'center' },
+      { key: 'type_name', header: 'Jenis Perangkat', width: 18, align: 'left' },
+      { key: 'brand_name', header: 'Brand / Merk', width: 16, align: 'left' },
+      { key: 'model_name', header: 'Model / Type', width: 22, align: 'left' },
+      { key: 'serial_number', header: 'Serial Number (SN)', width: 20, align: 'center' },
+      { key: 'mac_address', header: 'MAC Address', width: 19, align: 'center' },
+      { key: 'status', header: 'Status', width: 13, align: 'center' },
+      { key: 'condition', header: 'Kondisi Fisik', width: 15, align: 'center' },
+      { key: 'linked_device', header: 'Terpasang Sebagai', width: 28, align: 'left' },
+      { key: 'location', header: 'Lokasi / Ruangan', width: 22, align: 'left' },
+      { key: 'purchase_date', header: 'Tanggal Beli', width: 14, align: 'center' },
+      { key: 'warranty_end', header: 'Akhir Garansi', width: 16, align: 'center' },
+      { key: 'vendor_name', header: 'Vendor / Supplier', width: 20, align: 'left' },
+      { key: 'purchase_price', header: 'Harga Perolehan (Rp)', width: 20, align: 'right' },
+      { key: 'notes', header: 'Catatan Kelengkapan', width: 32, align: 'left' }
+    ];
+
+    columns.forEach((col, i) => {
+      sheet.getColumn(i + 1).width = col.width;
+    });
+
+    const totalCols = columns.length;
+
+    // 1. Banner Judul
+    sheet.mergeCells(1, 1, 1, totalCols);
+    const titleCell = sheet.getCell(1, 1);
+    titleCell.value = `LAPORAN INVENTARIS & MASTER DATA ASET IT — ${String(orgName).toUpperCase()}`;
+    titleCell.font = { name: 'Calibri', size: 14, bold: true, color: { argb: 'FFFFFFFF' } };
+    titleCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F172A' } };
+    titleCell.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
+    sheet.getRow(1).height = 30;
+    sheet.getRow(2).height = 8;
+
+    // 2. Metadata & Ringkasan Statistik
+    const exportTimeStr = new Date().toLocaleString('id-ID', {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+      timeZone: 'Asia/Jakarta'
+    });
+    const filterInfoParts = [
+      statusFilter !== 'all' ? `Status: ${statusFilter.toUpperCase()}` : 'Semua Status',
+      searchFilter ? `Pencarian: "${req.query.q}"` : ''
+    ].filter(Boolean).join('  |  ');
+
+    const metaRows = [
+      {
+        r: 3,
+        l1: 'Cakupan Cabang',
+        v1: branchScopeLabel,
+        l2: 'Ringkasan Unit',
+        v2: `Total ${totalUnit} Unit  ( Use: ${countUse}  |  Spare: ${countSpare}  |  Service/Rusak: ${countIssue} )`
+      },
+      {
+        r: 4,
+        l1: 'Filter Aktif',
+        v1: filterInfoParts,
+        l2: 'Total Nilai Aset',
+        v2: `Rp ${totalValue.toLocaleString('id-ID')}`
+      },
+      {
+        r: 5,
+        l1: 'Diekspor Oleh',
+        v1: `${req.user?.full_name || 'System Administrator'}  (${exportTimeStr} WIB)`,
+        l2: 'Format Kode Aset',
+        v2: settings.asset_code_format || '-'
+      }
+    ];
+
+    metaRows.forEach(item => {
+      const row = sheet.getRow(item.r);
+      row.height = 20;
+
+      sheet.mergeCells(item.r, 1, item.r, 2);
+      sheet.mergeCells(item.r, 3, item.r, 8);
+      sheet.mergeCells(item.r, 9, item.r, 10);
+      sheet.mergeCells(item.r, 11, item.r, totalCols);
+
+      const cL1 = sheet.getCell(item.r, 1);
+      const cV1 = sheet.getCell(item.r, 3);
+      const cL2 = sheet.getCell(item.r, 9);
+      const cV2 = sheet.getCell(item.r, 11);
+
+      cL1.value = item.l1;
+      cV1.value = `:  ${item.v1}`;
+      cL2.value = item.l2;
+      cV2.value = `:  ${item.v2}`;
+
+      [cL1, cL2].forEach(c => {
+        c.font = { bold: true, size: 10, color: { argb: 'FF334155' } };
+        c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF1F5F9' } };
+        c.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
+      });
+      [cV1, cV2].forEach(c => {
+        c.font = { size: 10, bold: item.r === 4 && c === cV2, color: { argb: 'FF0F172A' } };
+        c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF8FAFC' } };
+        c.alignment = { vertical: 'middle', horizontal: 'left' };
+      });
+    });
+
+    sheet.getRow(6).height = 10;
+
+    // 3. Header Tabel Data (Baris 7)
+    const headerRowNum = 7;
+    const firstDataRowNum = 8;
+    const headerRow = sheet.getRow(headerRowNum);
+    headerRow.height = 26;
+
+    columns.forEach((col, idx) => {
+      const cell = sheet.getCell(headerRowNum, idx + 1);
+      cell.value = col.header;
+      cell.font = { bold: true, size: 10, color: { argb: 'FFFFFFFF' } };
+      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E293B' } };
+      cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
+      cell.border = {
+        top: { style: 'thin', color: { argb: 'FF94A3B8' } },
+        bottom: { style: 'medium', color: { argb: 'FF0F172A' } },
+        left: { style: 'thin', color: { argb: 'FF475569' } },
+        right: { style: 'thin', color: { argb: 'FF475569' } }
+      };
+    });
+
+    // Aktifkan AutoFilter Excel pada baris header
+    sheet.autoFilter = {
+      from: { row: headerRowNum, column: 1 },
+      to: { row: headerRowNum, column: totalCols }
+    };
+
+    const STATUS_STYLES = {
+      use:         { label: 'USE',     bg: 'FFD1FAE5', text: 'FF047857' },
+      spare:       { label: 'SPARE',   bg: 'FFFEF3C7', text: 'FFB45309' },
+      maintenance: { label: 'SERVICE', bg: 'FFE0F2FE', text: 'FF0369A1' },
+      broken:      { label: 'RUSAK',   bg: 'FFFFE4E6', text: 'FFBE123C' },
+      disposed:    { label: 'AFKIR',   bg: 'FFF1F5F9', text: 'FF475569' }
+    };
+
+    const CONDITION_LABELS = {
+      good: 'Baik',
+      fair: 'Kurang Baik',
+      damaged: 'Rusak'
+    };
+
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    // 4. Isi Baris Data Aset
+    assets.forEach((a, idx) => {
+      const rNum = firstDataRowNum + idx;
+      const row = sheet.getRow(rNum);
+
+      const stInfo = STATUS_STYLES[a.status] || STATUS_STYLES.spare;
+      const condLabel = CONDITION_LABELS[a.condition] || (a.condition || '-');
+      const linkedInfo = a.linked_hostname
+        ? `${a.linked_hostname}${a.linked_ip ? ` (${a.linked_ip})` : ''}`
+        : 'Gudang / Belum Terpasang';
+      const locationText = a.linked_location || (a.status === 'use' ? '-' : 'Gudang IT');
+      const cleanNotes = String(a.notes || '').trim() || '-';
+
+      let warrantyText = '-';
+      let isWarrantyExpired = false;
+      if (a.warranty_end) {
+        const wDate = new Date(a.warranty_end);
+        isWarrantyExpired = !Number.isNaN(wDate.getTime()) && wDate < today;
+        warrantyText = `${a.warranty_end}${isWarrantyExpired ? ' (Expired)' : ''}`;
+      }
+
+      row.height = cleanNotes.length > 38 ? 30 : 21;
+
+      const rowValues = [
+        idx + 1,
+        a.asset_code || '-',
+        a.branch_code ? `${a.branch_name || ''}`.trim() : '-',
+        a.type_name || '-',
+        a.brand_name || '-',
+        a.model_name || '-',
+        a.serial_number || '-',
+        a.mac_address || '-',
+        stInfo.label,
+        condLabel,
+        linkedInfo,
+        locationText,
+        a.purchase_date || '-',
+        warrantyText,
+        a.vendor_name || '-',
+        Number(a.purchase_price) || 0,
+        cleanNotes
+      ];
+
+      columns.forEach((col, colIdx) => {
+        const cell = sheet.getCell(rNum, colIdx + 1);
+        cell.value = rowValues[colIdx];
+        cell.font = { name: 'Calibri', size: 10, color: { argb: 'FF0F172A' } };
+        cell.alignment = {
+          vertical: 'middle',
+          horizontal: col.align,
+          indent: col.align === 'left' ? 1 : 0,
+          wrapText: col.key === 'notes'
+        };
+        cell.border = {
+          top: { style: 'thin', color: { argb: 'FFE2E8F0' } },
+          bottom: { style: 'thin', color: { argb: 'FFE2E8F0' } },
+          left: { style: 'thin', color: { argb: 'FFE2E8F0' } },
+          right: { style: 'thin', color: { argb: 'FFE2E8F0' } }
+        };
+
+        if (idx % 2 === 1) {
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF8FAFC' } };
+        }
+
+        // Styling khusus per kolom
+        if (col.key === 'asset_code') {
+          cell.font = { name: 'Consolas', size: 10, bold: true, color: { argb: 'FF047857' } };
+        } else if (col.key === 'serial_number' || col.key === 'mac_address') {
+          cell.font = { name: 'Consolas', size: 9.5, color: { argb: 'FF1E293B' } };
+        } else if (col.key === 'status') {
+          cell.font = { bold: true, size: 9.5, color: { argb: stInfo.text } };
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: stInfo.bg } };
+        } else if (col.key === 'linked_device' && !a.linked_hostname) {
+          cell.font = { italic: true, size: 9.5, color: { argb: 'FF64748B' } };
+        } else if (col.key === 'warranty_end' && a.warranty_end) {
+          cell.font = {
+            size: 9.5,
+            bold: isWarrantyExpired,
+            color: { argb: isWarrantyExpired ? 'FFBE123C' : 'FF047857' }
+          };
+        } else if (col.key === 'purchase_price') {
+          cell.numFmt = '"Rp "#,##0';
+          cell.font = { name: 'Consolas', size: 10, color: { argb: 'FF0F172A' } };
+        }
+      });
+    });
+
+    // 5. Baris Total Nilai Perolehan di Paling Bawah
+    const lastDataRowNum = firstDataRowNum + assets.length - 1;
+    const totalRowNum = assets.length > 0 ? lastDataRowNum + 1 : firstDataRowNum;
+    const totalRow = sheet.getRow(totalRowNum);
+    totalRow.height = 24;
+
+    sheet.mergeCells(totalRowNum, 1, totalRowNum, 15);
+    const totalLabelCell = sheet.getCell(totalRowNum, 1);
+    totalLabelCell.value = `TOTAL (${totalUnit} UNIT ASET)`;
+    totalLabelCell.font = { bold: true, size: 10, color: { argb: 'FF0F172A' } };
+    totalLabelCell.alignment = { vertical: 'middle', horizontal: 'right' };
+
+    const totalSumCell = sheet.getCell(totalRowNum, 16);
+    totalSumCell.value = assets.length > 0
+      ? { formula: `SUM(P${firstDataRowNum}:P${lastDataRowNum})`, result: totalValue }
+      : 0;
+    totalSumCell.numFmt = '"Rp "#,##0';
+    totalSumCell.font = { name: 'Consolas', bold: true, size: 10.5, color: { argb: 'FF047857' } };
+    totalSumCell.alignment = { vertical: 'middle', horizontal: 'right' };
+
+    for (let c = 1; c <= totalCols; c++) {
+      const cell = sheet.getCell(totalRowNum, c);
+      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF1F5F9' } };
+      cell.border = {
+        top: { style: 'medium', color: { argb: 'FF94A3B8' } },
+        bottom: { style: 'double', color: { argb: 'FF0F172A' } },
+        left: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+        right: { style: 'thin', color: { argb: 'FFCBD5E1' } }
+      };
+    }
+
+    logAudit(req, {
+      action: 'EXPORT',
+      entityType: 'asset',
+      branchId: selectedBranchId !== 'all' && selectedBranchId !== 'none' ? Number(selectedBranchId) : null,
+      description: `Mengekspor data inventaris aset ke Excel (${totalUnit} unit).`
+    });
+
+    const branchTag = selectedBranchId !== 'all' && selectedBranchId !== 'none'
+      ? (branches.find(b => String(b.id) === String(selectedBranchId))?.branch_code || 'CABANG')
+      : 'ALL_CABANG';
+    const dateTag = new Date().toISOString().slice(0, 10);
+
+    res.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    );
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="Master_Aset_${branchTag}_${dateTag}.xlsx"`
+    );
+
+    await workbook.xlsx.write(res);
+    res.end();
+  } catch (err) {
+    console.error('Gagal mengekspor data aset ke Excel:', err);
+    res.status(500).send('Terjadi kesalahan saat mengekspor data aset ke Excel.');
+  }
 };

@@ -33,6 +33,7 @@ router.get('/api/assets/check-duplicate', requirePermission('menu.assets'), asse
 
 // Halaman Utama & Detail Aset
 router.get('/assets', requirePermission('menu.assets'), assetController.listAssets);
+router.get('/assets/export-excel', requirePermission('menu.assets'), assetController.exportAssetsExcel);
 router.get('/assets/:id', requirePermission('menu.assets'), assetController.detailAsset);
 
 // Menu Terpisah: Riwayat Mutasi & Riwayat Service

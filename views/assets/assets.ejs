@@ -26,6 +26,13 @@
         </button>
       </div>
 
+      <!-- Tombol Export Excel Data Aset -->
+      <button type="button" onclick="exportAssetsToExcel()" title="Export Data Aset ke Excel (.xlsx)"
+        class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 bg-slate-700 hover:bg-slate-600 text-emerald-300 border border-emerald-500/40 font-semibold text-xs px-3.5 py-2.5 rounded-lg transition cursor-pointer">
+        <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+        <span>Export</span>
+      </button>
+
       <% if (can('asset.write')) { %>
         <button type="button" onclick="openModal('modal-asset-settings')"
           class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 bg-slate-700 hover:bg-slate-600 text-slate-200 border border-slate-600 font-medium text-xs px-3.5 py-2.5 rounded-lg transition cursor-pointer">
@@ -1201,6 +1208,21 @@
       const el = document.getElementById(id);
       if (el) el.classList.add('hidden');
     }
+  }
+
+  // =========================================================
+  // EXPORT to EXCEL
+  // =========================================================
+  function exportAssetsToExcel() {
+    const params = new URLSearchParams();
+    if (assetState.status && assetState.status !== 'all') {
+      params.set('status', assetState.status);
+    }
+    if (assetState.search && assetState.search.trim() !== '') {
+      params.set('q', assetState.search.trim());
+    }
+    const qs = params.toString();
+    window.location.href = `/assets/export-excel${qs ? `?${qs}` : ''}`;
   }
 
   // =========================================================
@@ -2810,6 +2832,7 @@
   window.printAllPreparedStickers = printAllPreparedStickers;
   window.openConflictAssetPreviewModal = openConflictAssetPreviewModal;
   window.copyAssetField = copyAssetField;
+  window.exportAssetsToExcel = exportAssetsToExcel;
 
   function initAssetsPage() {
     initAllSearchableDropdowns();

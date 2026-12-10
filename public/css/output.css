@@ -2295,11 +2295,6 @@ video {
   border-color: rgb(63 63 70 / var(--tw-border-opacity, 1));
 }
 
-.border-slate-900 {
-  --tw-border-opacity: 1;
-  border-color: rgb(15 23 42 / var(--tw-border-opacity, 1));
-}
-
 .border-t-transparent {
   border-top-color: transparent;
 }
@@ -2748,14 +2743,6 @@ video {
 
 .bg-zinc-950\/90 {
   background-color: rgb(9 9 11 / 0.9);
-}
-
-.bg-amber-500\/30 {
-  background-color: rgb(245 158 11 / 0.3);
-}
-
-.bg-amber-500\/45 {
-  background-color: rgb(245 158 11 / 0.45);
 }
 
 .bg-gradient-to-b {
@@ -4573,10 +4560,6 @@ video {
   border-color: rgb(30 41 59 / 0.8);
 }
 
-.dark\:border-slate-500\/30:is(.dark *) {
-  border-color: rgb(100 116 139 / 0.3);
-}
-
 .dark\:bg-amber-500\/10:is(.dark *) {
   background-color: rgb(245 158 11 / 0.1);
 }
@@ -4635,6 +4618,10 @@ video {
 
 .dark\:bg-slate-500\/25:is(.dark *) {
   background-color: rgb(100 116 139 / 0.25);
+}
+
+.dark\:bg-slate-500\/30:is(.dark *) {
+  background-color: rgb(100 116 139 / 0.3);
 }
 
 .dark\:bg-slate-700:is(.dark *) {
@@ -4711,14 +4698,6 @@ video {
 
 .dark\:bg-slate-950\/60:is(.dark *) {
   background-color: rgb(2 6 23 / 0.6);
-}
-
-.dark\:bg-slate-500\/15:is(.dark *) {
-  background-color: rgb(100 116 139 / 0.15);
-}
-
-.dark\:bg-slate-500\/30:is(.dark *) {
-  background-color: rgb(100 116 139 / 0.3);
 }
 
 .dark\:text-amber-200\/90:is(.dark *) {
@@ -5088,16 +5067,16 @@ video {
     justify-content: flex-start;
   }
 
+  .sm\:gap-2\.5 {
+    gap: 0.625rem;
+  }
+
   .sm\:gap-3 {
     gap: 0.75rem;
   }
 
   .sm\:gap-4 {
     gap: 1rem;
-  }
-
-  .sm\:gap-2\.5 {
-    gap: 0.625rem;
   }
 
   .sm\:border-t-0 {
@@ -5285,10 +5264,6 @@ video {
     min-height: 0px;
   }
 
-  .lg\:w-auto {
-    width: auto;
-  }
-
   .lg\:translate-x-0 {
     --tw-translate-x: 0px;
     transform: translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y));
@@ -5322,16 +5297,8 @@ video {
     flex-direction: row;
   }
 
-  .lg\:flex-col {
-    flex-direction: column;
-  }
-
   .lg\:items-start {
     align-items: flex-start;
-  }
-
-  .lg\:items-end {
-    align-items: flex-end;
   }
 
   .lg\:items-center {
