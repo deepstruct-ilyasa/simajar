@@ -2557,12 +2557,13 @@
           const worldW = Math.max(800, (maxX - minX) + margin * 2);
           const worldH = Math.max(600, (maxY - minY) + margin * 2);
 
-          const MAX_PIXEL_SIDE = 4800;
-          let renderScale = 2.0;
+          // Naikkan batas resolusi maksimum & skala render ke 3.5x Ultra HD
+          const MAX_PIXEL_SIDE = 12000;
+          let renderScale = 3.5;
           if (worldW * renderScale > MAX_PIXEL_SIDE || worldH * renderScale > MAX_PIXEL_SIDE) {
             renderScale = Math.min(MAX_PIXEL_SIDE / worldW, MAX_PIXEL_SIDE / worldH);
           }
-          renderScale = Math.max(1.0, renderScale);
+          renderScale = Math.max(1.5, renderScale);
 
           const targetW = Math.round(worldW * renderScale);
           const targetH = Math.round(worldH * renderScale);
@@ -2579,9 +2580,12 @@
           });
           network.redraw();
 
+          // Skala proporsional untuk header & footer agar tetap terbaca pada kanvas beresolusi tinggi
+          const uiScale = Math.max(1.2, Math.min(3.5, visCanvas.width / 2200));
           const isDark = document.documentElement.classList.contains('dark');
-          const headerH = 72;
-          const footerH = 54;
+          const headerH = Math.round(76 * uiScale);
+          const footerH = Math.round(56 * uiScale);
+
           const outCanvas = document.createElement('canvas');
           outCanvas.width = visCanvas.width;
           outCanvas.height = visCanvas.height + headerH + footerH;
@@ -2598,26 +2602,28 @@
             ? branchSelectEl.options[branchSelectEl.selectedIndex].text.trim()
             : 'Semua Cabang';
 
+          const padX = Math.round(28 * uiScale);
+
           ctx.fillStyle = isDark ? '#1e293b' : '#f8fafc';
           ctx.fillRect(0, 0, outCanvas.width, headerH);
           ctx.strokeStyle = isDark ? '#334155' : '#e2e8f0';
-          ctx.lineWidth = 2;
+          ctx.lineWidth = Math.max(2, Math.round(2 * uiScale));
           ctx.beginPath();
           ctx.moveTo(0, headerH);
           ctx.lineTo(outCanvas.width, headerH);
           ctx.stroke();
 
           ctx.fillStyle = isDark ? '#f8fafc' : '#0f172a';
-          ctx.font = 'bold 22px ui-sans-serif, system-ui, sans-serif';
+          ctx.font = `bold ${Math.round(22 * uiScale)}px ui-sans-serif, system-ui, sans-serif`;
           ctx.textBaseline = 'middle';
-          ctx.fillText(`Topologi Jaringan — ${branchLabelText}`, 28, 28);
+          ctx.fillText(`Topologi Jaringan — ${branchLabelText}`, padX, Math.round(28 * uiScale));
 
           ctx.fillStyle = isDark ? '#94a3b8' : '#64748b';
-          ctx.font = '14px ui-sans-serif, system-ui, sans-serif';
+          ctx.font = `${Math.round(14 * uiScale)}px ui-sans-serif, system-ui, sans-serif`;
           ctx.fillText(
             `Total: ${rawDevices.length} Perangkat, ${rawConnections.length} Koneksi | Diekspor: ${new Date().toLocaleString('id-ID')}`,
-            28,
-            52
+            padX,
+            Math.round(54 * uiScale)
           );
 
           ctx.drawImage(visCanvas, 0, headerH);
@@ -2638,29 +2644,31 @@
             { label: 'End Device', color: '#64748b', dash: true }
           ];
 
-          let lx = 28;
+          let lx = padX;
           const ly = footerY + footerH / 2;
-          ctx.font = 'bold 14px ui-sans-serif, system-ui, sans-serif';
+          ctx.font = `bold ${Math.round(14 * uiScale)}px ui-sans-serif, system-ui, sans-serif`;
           ctx.fillStyle = isDark ? '#e2e8f0' : '#1e293b';
-          ctx.fillText('Kapasitas Link:', lx, ly);
-          lx += 125;
+          const legendTitle = 'Kapasitas Link:';
+          ctx.fillText(legendTitle, lx, ly);
+          lx += ctx.measureText(legendTitle).width + Math.round(20 * uiScale);
 
+          const lineW = Math.round(28 * uiScale);
           legends.forEach(item => {
             ctx.save();
             ctx.strokeStyle = item.color;
-            ctx.lineWidth = 4;
-            if (item.dash) ctx.setLineDash([6, 4]);
+            ctx.lineWidth = Math.max(3, Math.round(4 * uiScale));
+            if (item.dash) ctx.setLineDash([Math.round(6 * uiScale), Math.round(4 * uiScale)]);
             ctx.beginPath();
             ctx.moveTo(lx, ly);
-            ctx.lineTo(lx + 26, ly);
+            ctx.lineTo(lx + lineW, ly);
             ctx.stroke();
             ctx.restore();
 
-            lx += 34;
+            lx += lineW + Math.round(10 * uiScale);
             ctx.fillStyle = isDark ? '#cbd5e1' : '#334155';
-            ctx.font = '14px ui-sans-serif, system-ui, sans-serif';
+            ctx.font = `${Math.round(14 * uiScale)}px ui-sans-serif, system-ui, sans-serif`;
             ctx.fillText(item.label, lx, ly);
-            lx += ctx.measureText(item.label).width + 28;
+            lx += ctx.measureText(item.label).width + Math.round(28 * uiScale);
           });
 
           const safeBranchSlug = branchLabelText.replace(/[^a-zA-Z0-9_-]+/g, '-').toLowerCase();
