@@ -91,26 +91,6 @@
         <span>Lokasi: <strong class="text-slate-200 font-sans"><%= device.room_location || '-' %></strong></span>
       </div>
     </div>
-
-    <!-- Legenda Warna Kapasitas Link Terpakai -->
-    <div class="w-full sm:w-auto flex flex-wrap items-center justify-between sm:justify-start gap-3 bg-slate-900/70 border border-slate-700 px-3.5 py-2.5 rounded-lg text-xs">
-      <div class="flex items-center gap-1.5">
-        <span class="w-3 h-3 rounded-sm bg-amber-500 inline-block"></span>
-        <span class="text-slate-300">100M</span>
-      </div>
-      <div class="flex items-center gap-1.5">
-        <span class="w-3 h-3 rounded-sm bg-emerald-500 inline-block"></span>
-        <span class="text-slate-300">1G</span>
-      </div>
-      <div class="flex items-center gap-1.5">
-        <span class="w-3 h-3 rounded-sm bg-cyan-500 inline-block"></span>
-        <span class="text-slate-300">2.5G/10G</span>
-      </div>
-      <div class="flex items-center gap-1.5">
-        <span class="w-3 h-3 rounded-sm bg-purple-500 inline-block"></span>
-        <span class="text-slate-300">25G-100G</span>
-      </div>
-    </div>
   </div>
 
   <!-- =========================================================
@@ -215,6 +195,25 @@
 
     <div id="faceplate-container" class="overflow-x-auto pb-2">
       <%- include('faceplates/' + tpl, { isTwoRow, getPortStyle, fiberTypes }) %>
+    </div>
+    <!-- Legenda Warna Kapasitas Link Terpakai -->
+    <div class="w-full sm:w-auto flex flex-wrap items-center justify-between sm:justify-center gap-3 bg-slate-900/70 border border-slate-700 px-3.5 py-2.5 rounded-lg text-xs">
+      <div class="flex items-center gap-1.5">
+        <span class="w-3 h-3 rounded-sm bg-amber-500 inline-block"></span>
+        <span class="text-slate-300">100M</span>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <span class="w-3 h-3 rounded-sm bg-emerald-500 inline-block"></span>
+        <span class="text-slate-300">1G</span>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <span class="w-3 h-3 rounded-sm bg-cyan-500 inline-block"></span>
+        <span class="text-slate-300">2.5G/10G</span>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <span class="w-3 h-3 rounded-sm bg-purple-500 inline-block"></span>
+        <span class="text-slate-300">25G-100G</span>
+      </div>
     </div>
   </div>
 
@@ -455,23 +454,85 @@
           </div>
         </div>
 
-        <!-- Mode A: Pilih Perangkat, Port Lawan & Posisi Hierarki Uplink/Downlink -->
+        <!-- Mode A: Pilih Perangkat (Searchable), Port Lawan (Searchable) & Posisi Hierarki Uplink/Downlink -->
         <div id="mode-device-fields" class="space-y-3 bg-slate-900/60 border border-slate-700 p-3.5 rounded-lg">
-          <div>
+          <!-- Searchable Select: Perangkat Lawan -->
+          <div class="relative" id="peer-device-combobox">
             <label class="block text-slate-300 text-xs mb-1">Perangkat Lawan (Cabang <%= device.branch_code %>)</label>
-            <select id="select_peer_device" onchange="onPeerDeviceChange()" class="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-white text-xs disabled:opacity-70">
-              <option value="" data-hostname="">-- Pilih Perangkat Lawan --</option>
-              <% peerDevices.forEach(pd => { %>
-                <option value="<%= pd.id %>" data-hostname="<%= pd.hostname %>"><%= pd.hostname %> (<%= pd.type_name %><%= pd.room_location ? ' - ' + pd.room_location : '' %>)</option>
-              <% }) %>
-            </select>
+            <input type="hidden" id="select_peer_device" value="">
+            <button type="button" id="peer-device-trigger" onclick="toggleSearchDropdown('peer-device')"
+              class="w-full flex items-center justify-between gap-2 bg-slate-800 border border-slate-600 hover:border-slate-500 focus:border-emerald-400 focus:outline-none rounded-lg px-3 py-2 text-left text-xs text-white disabled:opacity-60 disabled:cursor-not-allowed transition cursor-pointer">
+              <span id="peer-device-display" class="truncate text-slate-400">-- Pilih Perangkat Lawan --</span>
+              <svg class="w-4 h-4 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+
+            <div id="peer-device-panel" class="hidden absolute left-0 right-0 top-full mt-1 z-30 bg-slate-900 border border-slate-600 rounded-xl shadow-2xl overflow-hidden">
+              <div class="p-2 border-b border-slate-700/80 bg-slate-800/80">
+                <div class="relative">
+                  <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                  <input type="text" id="peer-device-search" oninput="filterPeerDeviceOptions(this.value)"
+                    placeholder="Ketik hostname, tipe, atau lokasi..."
+                    autocomplete="off"
+                    class="w-full bg-slate-950 border border-slate-700 focus:border-emerald-400 focus:outline-none rounded-lg pl-8 pr-3 py-1.5 text-xs text-white placeholder-slate-400">
+                </div>
+              </div>
+              <ul id="peer-device-list" class="max-h-48 overflow-y-auto divide-y divide-slate-800/80 text-xs">
+                <li>
+                  <button type="button" data-value="" data-hostname="" data-label="-- Pilih Perangkat Lawan --"
+                    onclick="selectPeerDeviceOption(this)"
+                    class="w-full text-left px-3 py-2 text-slate-400 hover:bg-slate-800 transition cursor-pointer">
+                    -- Pilih Perangkat Lawan --
+                  </button>
+                </li>
+                <% peerDevices.forEach(pd => { 
+                  const pdLabel = `${pd.hostname} (${pd.type_name}${pd.room_location ? ' - ' + pd.room_location : ''})`;
+                %>
+                  <li>
+                    <button type="button"
+                      data-value="<%= pd.id %>"
+                      data-hostname="<%= pd.hostname %>"
+                      data-label="<%= pdLabel %>"
+                      data-search="<%= `${pd.hostname} ${pd.type_name} ${pd.room_location || ''} ${pd.ip_address || ''}`.toLowerCase() %>"
+                      onclick="selectPeerDeviceOption(this)"
+                      class="peer-device-opt w-full text-left px-3 py-2 text-slate-200 hover:bg-emerald-500/15 hover:text-emerald-300 transition cursor-pointer flex items-center justify-between gap-2">
+                      <span class="truncate font-medium"><%= pdLabel %></span>
+                      <% if (pd.ip_address) { %>
+                        <span class="text-[10px] font-mono text-slate-400 shrink-0"><%= pd.ip_address %></span>
+                      <% } %>
+                    </button>
+                  </li>
+                <% }) %>
+                <li id="peer-device-empty" class="hidden px-3 py-3 text-center text-[11px] text-slate-400">
+                  Perangkat tidak ditemukan.
+                </li>
+              </ul>
+            </div>
           </div>
 
-          <div>
+          <!-- Searchable Select: Interface Lawan -->
+          <div class="relative" id="target-port-combobox">
             <label class="block text-slate-300 text-xs mb-1">Interface Lawan</label>
-            <select name="target_port_id" id="select_target_port" class="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-white text-xs font-mono disabled:opacity-70">
-              <option value="">-- Pilih perangkat lawan dulu --</option>
-            </select>
+            <input type="hidden" name="target_port_id" id="select_target_port" value="">
+            <button type="button" id="target-port-trigger" onclick="toggleSearchDropdown('target-port')"
+              class="w-full flex items-center justify-between gap-2 bg-slate-800 border border-slate-600 hover:border-slate-500 focus:border-emerald-400 focus:outline-none rounded-lg px-3 py-2 text-left text-xs font-mono text-white disabled:opacity-60 disabled:cursor-not-allowed transition cursor-pointer">
+              <span id="target-port-display" class="truncate text-slate-400">-- Pilih perangkat lawan dulu --</span>
+              <svg class="w-4 h-4 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+
+            <div id="target-port-panel" class="hidden absolute left-0 right-0 top-full mt-1 z-30 bg-slate-900 border border-slate-600 rounded-xl shadow-2xl overflow-hidden">
+              <div class="p-2 border-b border-slate-700/80 bg-slate-800/80">
+                <div class="relative">
+                  <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                  <input type="text" id="target-port-search" oninput="filterTargetPortOptions(this.value)"
+                    placeholder="Ketik nama port (misal: ether1, sfp-sfpplus1)..."
+                    autocomplete="off"
+                    class="w-full bg-slate-950 border border-slate-700 focus:border-emerald-400 focus:outline-none rounded-lg pl-8 pr-3 py-1.5 text-xs font-mono text-white placeholder-slate-400">
+                </div>
+              </div>
+              <ul id="target-port-list" class="max-h-48 overflow-y-auto divide-y divide-slate-800/80 text-xs font-mono">
+                <li class="px-3 py-2.5 text-slate-400 font-sans">-- Pilih perangkat lawan dulu --</li>
+              </ul>
+            </div>
           </div>
 
           <!-- Posisi Hierarki Topologi: Menjadi Downlink vs Menjadi Uplink -->
@@ -512,7 +573,10 @@
         <!-- Kapasitas Link Terpakai & Media Kabel -->
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block text-slate-300 text-xs mb-1">Kapasitas Link Terpakai</label>
+            <div class="flex items-center justify-between gap-1 mb-1">
+              <label class="block text-slate-300 text-xs">Kapasitas Link Terpakai</label>
+              <span id="port-max-speed-badge" class="text-[10px] font-mono text-emerald-400"></span>
+            </div>
             <select name="link_speed" id="input_link_speed" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white text-xs font-semibold disabled:opacity-70">
               <option value="100M">100 Mbps</option>
               <option value="1G" selected>1 Gbps</option>
@@ -613,6 +677,77 @@
   const CAN_CONNECT_PORT = <%= can('port.connect') ? 'true' : 'false' %>;
   const CURRENT_DEVICE_HOSTNAME = <%- JSON.stringify(device.hostname) %>;
 
+  const SPEED_TIERS = [
+    { value: '100M', label: '100 Mbps', mbps: 100 },
+    { value: '1G', label: '1 Gbps', mbps: 1000 },
+    { value: '2.5G', label: '2.5 Gbps', mbps: 2500 },
+    { value: '10G', label: '10 Gbps', mbps: 10000 },
+    { value: '25G', label: '25 Gbps', mbps: 25000 },
+    { value: '40G', label: '40 Gbps', mbps: 40000 },
+    { value: '100G', label: '100 Gbps', mbps: 100000 }
+  ];
+
+  let activeLocalPortMaxMbps = 100000;
+  let activePeerPortMaxMbps = null;
+  let selectedPeerHostname = '';
+  let cachedTargetPortOptions = [];
+
+  function parseSpeedToMbps(rawCap, portType = '') {
+    const str = String(rawCap || '').trim().toUpperCase();
+    if (!str) {
+      const pt = String(portType || '').toUpperCase();
+      if (pt.includes('QSFP28')) return 100000;
+      if (pt.includes('QSFP+')) return 40000;
+      if (pt.includes('SFP+')) return 10000;
+      if (pt.includes('SFP')) return 1000;
+      return 100000;
+    }
+
+    const match = str.match(/(\d+(?:\.\d+)?)\s*(G|M|T)?/);
+    if (!match) return 100000;
+
+    const num = parseFloat(match[1]);
+    const unit = match[2] || 'G';
+    if (unit === 'T') return num * 1000000;
+    if (unit === 'G') return num * 1000;
+    if (unit === 'M') return num;
+    return 100000;
+  }
+
+  function renderFilteredSpeedOptions(preferredValue = null) {
+    const speedSelect = document.getElementById('input_link_speed');
+    const maxBadge = document.getElementById('port-max-speed-badge');
+    if (!speedSelect) return;
+
+    const currentSelected = preferredValue || speedSelect.value || '1G';
+    const effectiveMaxMbps = activePeerPortMaxMbps
+      ? Math.min(activeLocalPortMaxMbps, activePeerPortMaxMbps)
+      : activeLocalPortMaxMbps;
+
+    const allowedTiers = SPEED_TIERS.filter(t => t.mbps <= effectiveMaxMbps);
+    const finalTiers = allowedTiers.length > 0 ? allowedTiers : [SPEED_TIERS[0]];
+
+    speedSelect.innerHTML = '';
+    finalTiers.forEach(tier => {
+      const opt = document.createElement('option');
+      opt.value = tier.value;
+      opt.textContent = tier.label;
+      speedSelect.appendChild(opt);
+    });
+
+    const hasPreferred = finalTiers.some(t => t.value === currentSelected);
+    if (hasPreferred) {
+      speedSelect.value = currentSelected;
+    } else {
+      speedSelect.value = finalTiers[finalTiers.length - 1].value;
+    }
+
+    if (maxBadge) {
+      const maxTierObj = [...SPEED_TIERS].reverse().find(t => t.mbps <= effectiveMaxMbps);
+      maxBadge.textContent = maxTierObj ? `Max ${maxTierObj.value}` : '';
+    }
+  }
+
   function escapeHtml(str) {
     return String(str || '')
       .replace(/&/g, '&amp;')
@@ -628,7 +763,152 @@
     document.body.style.overflow = '';
   }
 
+  function closeAllSearchDropdowns() {
+    const peerPanel = document.getElementById('peer-device-panel');
+    const targetPanel = document.getElementById('target-port-panel');
+    if (peerPanel) peerPanel.classList.add('hidden');
+    if (targetPanel) targetPanel.classList.add('hidden');
+  }
+
+  function toggleSearchDropdown(type) {
+    if (!CAN_CONNECT_PORT) return;
+    const panelId = type === 'peer-device' ? 'peer-device-panel' : 'target-port-panel';
+    const searchId = type === 'peer-device' ? 'peer-device-search' : 'target-port-search';
+    const panel = document.getElementById(panelId);
+    if (!panel) return;
+
+    const willOpen = panel.classList.contains('hidden');
+    closeAllSearchDropdowns();
+
+    if (willOpen) {
+      panel.classList.remove('hidden');
+      const searchInput = document.getElementById(searchId);
+      if (searchInput) {
+        searchInput.value = '';
+        if (type === 'peer-device') {
+          filterPeerDeviceOptions('');
+        } else {
+          filterTargetPortOptions('');
+        }
+        setTimeout(() => searchInput.focus(), 10);
+      }
+    }
+  }
+
+  document.addEventListener('click', function (e) {
+    const peerBox = document.getElementById('peer-device-combobox');
+    const targetBox = document.getElementById('target-port-combobox');
+    if (peerBox && !peerBox.contains(e.target) && targetBox && !targetBox.contains(e.target)) {
+      closeAllSearchDropdowns();
+    }
+  });
+
+  function filterPeerDeviceOptions(rawQuery) {
+    const query = (rawQuery || '').trim().toLowerCase();
+    const opts = document.querySelectorAll('#peer-device-list .peer-device-opt');
+    const emptyEl = document.getElementById('peer-device-empty');
+    let visibleCount = 0;
+
+    opts.forEach(btn => {
+      const hay = btn.getAttribute('data-search') || '';
+      const isMatch = !query || hay.includes(query);
+      btn.parentElement.classList.toggle('hidden', !isMatch);
+      if (isMatch) visibleCount++;
+    });
+
+    if (emptyEl) {
+      emptyEl.classList.toggle('hidden', visibleCount > 0);
+    }
+  }
+
+  function setPeerDeviceDisplay(val, label, hostname) {
+    const hiddenInput = document.getElementById('select_peer_device');
+    const displayEl = document.getElementById('peer-device-display');
+    if (hiddenInput) hiddenInput.value = val || '';
+    selectedPeerHostname = hostname || '';
+
+    if (displayEl) {
+      displayEl.textContent = label || '-- Pilih Perangkat Lawan --';
+      displayEl.classList.toggle('text-slate-400', !val);
+      displayEl.classList.toggle('text-white', Boolean(val));
+    }
+  }
+
+  function selectPeerDeviceOption(btn) {
+    const val = btn.getAttribute('data-value') || '';
+    const hostname = btn.getAttribute('data-hostname') || '';
+    const label = btn.getAttribute('data-label') || '-- Pilih Perangkat Lawan --';
+
+    setPeerDeviceDisplay(val, label, hostname);
+    closeAllSearchDropdowns();
+    onPeerDeviceChange();
+  }
+
+  function renderTargetPortDropdownList(query = '') {
+    const listEl = document.getElementById('target-port-list');
+    if (!listEl) return;
+
+    const q = query.trim().toLowerCase();
+    const filtered = cachedTargetPortOptions.filter(item => {
+      if (!q) return true;
+      return item.search.includes(q);
+    });
+
+    if (cachedTargetPortOptions.length === 0) {
+      listEl.innerHTML = '<li class="px-3 py-2.5 text-slate-400 font-sans">Tidak ada port tersedia pada perangkat ini.</li>';
+      return;
+    }
+
+    if (filtered.length === 0) {
+      listEl.innerHTML = '<li class="px-3 py-2.5 text-slate-400 font-sans text-center">Interface tidak ditemukan.</li>';
+      return;
+    }
+
+    listEl.innerHTML = filtered.map(item => `
+      <li>
+        <button type="button"
+          data-value="${escapeHtml(item.id)}"
+          data-label="${escapeHtml(item.label)}"
+          data-capacity="${escapeHtml(item.capacity)}"
+          onclick="selectTargetPortOption(this)"
+          class="w-full text-left px-3 py-2 text-slate-200 hover:bg-emerald-500/15 hover:text-emerald-300 transition cursor-pointer flex items-center justify-between gap-2">
+          <span class="truncate">${escapeHtml(item.label)}</span>
+          ${item.isCurrent ? '<span class="text-[10px] font-sans px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 shrink-0">Aktif</span>' : ''}
+        </button>
+      </li>
+    `).join('');
+  }
+
+  function filterTargetPortOptions(rawQuery) {
+    renderTargetPortDropdownList(rawQuery || '');
+  }
+
+  function setTargetPortDisplay(val, label, peerCapacity = null) {
+    const hiddenInput = document.getElementById('select_target_port');
+    const displayEl = document.getElementById('target-port-display');
+    if (hiddenInput) hiddenInput.value = val || '';
+
+    if (displayEl) {
+      displayEl.textContent = label || '-- Pilih Port Lawan --';
+      displayEl.classList.toggle('text-slate-400', !val);
+      displayEl.classList.toggle('text-white', Boolean(val));
+    }
+
+    activePeerPortMaxMbps = peerCapacity ? parseSpeedToMbps(peerCapacity) : null;
+    renderFilteredSpeedOptions();
+  }
+
+  function selectTargetPortOption(btn) {
+    const val = btn.getAttribute('data-value') || '';
+    const label = btn.getAttribute('data-label') || '-- Pilih Port Lawan --';
+    const cap = btn.getAttribute('data-capacity') || '';
+
+    setTargetPortDisplay(val, label, cap);
+    closeAllSearchDropdowns();
+  }
+
   function handleCloseModal(modalId) {
+    closeAllSearchDropdowns();
     if (typeof window.closeModal === 'function') {
       window.closeModal(modalId);
     } else {
@@ -640,6 +920,7 @@
 
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') {
+      closeAllSearchDropdowns();
       unlockPageScroll();
     }
   });
@@ -762,11 +1043,7 @@
   }
 
   function updateLinkRolePreview() {
-    const peerSelect = document.getElementById('select_peer_device');
-    const selectedOpt = peerSelect && peerSelect.selectedIndex >= 0
-      ? peerSelect.options[peerSelect.selectedIndex]
-      : null;
-    const peerName = escapeHtml((selectedOpt && selectedOpt.getAttribute('data-hostname')) || 'perangkat lawan');
+    const peerName = escapeHtml(selectedPeerHostname || 'perangkat lawan');
     const safeCurrentHost = escapeHtml(CURRENT_DEVICE_HOSTNAME);
 
     const downlinkHint = document.getElementById('role-downlink-hint');
@@ -788,8 +1065,9 @@
   function openPortModal(btn) {
     const port = JSON.parse(btn.getAttribute('data-port'));
 
+    closeAllSearchDropdowns();
     document.getElementById('modal-port-title').textContent = port.port_name;
-    document.getElementById('modal-port-subtitle').textContent = `Interface: ${port.port_type}`;
+    document.getElementById('modal-port-subtitle').textContent = `Interface: ${port.port_type}${port.port_capacity ? ' (Max ' + port.port_capacity + ')' : ''}`;
     document.getElementById('port-connect-form').action = `/ports/${port.id}/connect`;
 
     const disconnectForm = document.getElementById('port-disconnect-form');
@@ -797,9 +1075,14 @@
       disconnectForm.action = `/ports/${port.id}/disconnect`;
     }
 
+    // Set kapasitas maksimal port lokal dan filter opsi dropdown speed
+    activeLocalPortMaxMbps = parseSpeedToMbps(port.port_capacity, port.port_type);
+    activePeerPortMaxMbps = null;
+    const initialSpeed = port.link_speed || port.port_capacity || '1G';
+    renderFilteredSpeedOptions(initialSpeed);
+
     document.getElementById('input_port_name').value = port.port_name;
     document.getElementById('input_cable_type').value = port.cable_type || 'UTP Cat6';
-    document.getElementById('input_link_speed').value = port.link_speed || port.port_capacity || '1G';
     document.getElementById('input_vlan_info').value = port.vlan_info || '';
     document.getElementById('input_notes').value = port.notes || '';
 
@@ -808,8 +1091,10 @@
     const jumpBtn = document.getElementById('jump-to-peer-btn');
     const disconnectBtn = document.getElementById('btn-disconnect-port');
 
-    document.getElementById('select_peer_device').value = '';
-    document.getElementById('select_target_port').innerHTML = '<option value="">-- Pilih perangkat lawan dulu --</option>';
+    setPeerDeviceDisplay('', '-- Pilih Perangkat Lawan --', '');
+    cachedTargetPortOptions = [];
+    document.getElementById('target-port-list').innerHTML = '<li class="px-3 py-2.5 text-slate-400 font-sans">-- Pilih perangkat lawan dulu --</li>';
+    setTargetPortDisplay('', '-- Pilih perangkat lawan dulu --', null);
     document.getElementById('input_end_device_info').value = '';
 
     const defaultRoleRadio = document.querySelector('input[name="link_role"][value="uplink"]');
@@ -828,13 +1113,17 @@
         jumpBtn.classList.remove('hidden');
 
         document.querySelector('input[name="connection_mode"][value="device"]').checked = true;
-        document.getElementById('select_peer_device').value = port.peer_device_id;
+
+        const matchedPeerOpt = document.querySelector(`#peer-device-list .peer-device-opt[data-value="${CSS.escape(String(port.peer_device_id))}"]`);
+        const peerLabel = matchedPeerOpt ? matchedPeerOpt.getAttribute('data-label') : port.peer_device_hostname;
+        const peerHost = matchedPeerOpt ? matchedPeerOpt.getAttribute('data-hostname') : port.peer_device_hostname;
+        setPeerDeviceDisplay(port.peer_device_id, peerLabel, peerHost);
 
         const activeRole = port.link_role === 'downlink' ? 'downlink' : 'uplink';
         const roleRadio = document.querySelector(`input[name="link_role"][value="${activeRole}"]`);
         if (roleRadio) roleRadio.checked = true;
 
-        loadTargetPorts(port.peer_port_id, port.peer_port_name);
+        loadTargetPorts(port.peer_port_id, port.peer_port_name, initialSpeed);
       } else {
         connText.innerHTML = `Terhubung ke End-Device: <strong>${escapeHtml(port.end_device_info)}</strong>`;
         jumpBtn.classList.add('hidden');
@@ -855,6 +1144,11 @@
     document.querySelectorAll('#port-connect-form input, #port-connect-form select').forEach(el => {
       if (el.type !== 'hidden') el.disabled = !CAN_CONNECT_PORT;
     });
+    const peerTrigger = document.getElementById('peer-device-trigger');
+    const targetTrigger = document.getElementById('target-port-trigger');
+    if (peerTrigger) peerTrigger.disabled = !CAN_CONNECT_PORT;
+    if (targetTrigger) targetTrigger.disabled = !CAN_CONNECT_PORT;
+
     if (!CAN_CONNECT_PORT && disconnectBtn) {
       disconnectBtn.classList.add('hidden');
     }
@@ -863,6 +1157,7 @@
   }
 
   function toggleConnectionMode() {
+    closeAllSearchDropdowns();
     const mode = document.querySelector('input[name="connection_mode"]:checked').value;
     const deviceFields = document.getElementById('mode-device-fields');
     const endDeviceFields = document.getElementById('mode-end-device-fields');
@@ -873,6 +1168,8 @@
     } else {
       deviceFields.classList.add('hidden');
       endDeviceFields.classList.remove('hidden');
+      activePeerPortMaxMbps = null;
+      renderFilteredSpeedOptions();
     }
   }
 
@@ -905,40 +1202,64 @@
     }
   }
 
-  async function loadTargetPorts(preselectPortId = null, preselectPortName = null) {
+  async function loadTargetPorts(preselectPortId = null, preselectPortName = null, preferredSpeed = null) {
     const targetDeviceId = document.getElementById('select_peer_device').value;
-    const portSelect = document.getElementById('select_target_port');
+    const listEl = document.getElementById('target-port-list');
+    const targetTrigger = document.getElementById('target-port-trigger');
+
+    cachedTargetPortOptions = [];
+    activePeerPortMaxMbps = null;
+    renderFilteredSpeedOptions(preferredSpeed);
 
     if (!targetDeviceId) {
-      portSelect.innerHTML = '<option value="">-- Pilih perangkat lawan dulu --</option>';
+      listEl.innerHTML = '<li class="px-3 py-2.5 text-slate-400 font-sans">-- Pilih perangkat lawan dulu --</li>';
+      setTargetPortDisplay('', '-- Pilih perangkat lawan dulu --', null);
       return;
     }
 
-    portSelect.innerHTML = '<option value="">Memuat daftar port...</option>';
-    portSelect.disabled = true;
+    listEl.innerHTML = '<li class="px-3 py-2.5 text-slate-400 font-sans">Memuat daftar port...</li>';
+    setTargetPortDisplay('', 'Memuat daftar port...', null);
+    if (targetTrigger) targetTrigger.disabled = true;
 
     try {
       const res = await fetch(`/api/devices/${encodeURIComponent(targetDeviceId)}/available-ports`);
       const ports = await res.json();
 
-      portSelect.innerHTML = '<option value="">-- Pilih Port Lawan --</option>';
-
       if (preselectPortId && preselectPortName) {
-        const opt = document.createElement('option');
-        opt.value = preselectPortId;
-        opt.textContent = `${preselectPortName} (Terhubung saat ini)`;
-        opt.selected = true;
-        portSelect.appendChild(opt);
+        const label = `${preselectPortName} (Terhubung saat ini)`;
+        cachedTargetPortOptions.push({
+          id: String(preselectPortId),
+          label,
+          capacity: '',
+          isCurrent: true,
+          search: label.toLowerCase()
+        });
       }
 
       ports.forEach(p => {
-        const opt = document.createElement('option');
-        opt.value = p.id;
-        opt.textContent = `${p.port_name} [${p.port_type} - Max ${p.port_capacity || '1G'}]`;
-        portSelect.appendChild(opt);
+        const cap = p.port_capacity || '1G';
+        const label = `${p.port_name} [${p.port_type} - Max ${cap}]`;
+        cachedTargetPortOptions.push({
+          id: String(p.id),
+          label,
+          capacity: cap,
+          isCurrent: false,
+          search: `${p.port_name} ${p.port_type} ${cap}`.toLowerCase()
+        });
       });
+
+      renderTargetPortDropdownList('');
+
+      if (preselectPortId && preselectPortName) {
+        setTargetPortDisplay(preselectPortId, `${preselectPortName} (Terhubung saat ini)`, null);
+      } else {
+        setTargetPortDisplay('', '-- Pilih Port Lawan --', null);
+      }
+      if (preferredSpeed) {
+        renderFilteredSpeedOptions(preferredSpeed);
+      }
     } finally {
-      portSelect.disabled = !CAN_CONNECT_PORT;
+      if (targetTrigger) targetTrigger.disabled = !CAN_CONNECT_PORT;
     }
   }
 
