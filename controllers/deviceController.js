@@ -550,10 +550,10 @@ exports.exportExcel = async (req, res) => {
         badgeText: 'FF7E22CE'
       },
       KOSONG: {
-        bg: 'FF1E293B',      // Slate-800
-        softBg: 'FFF8FAFC',
-        text: 'FFCBD5E1',
-        badgeText: 'FF64748B'
+        bg: 'FF94A3B8',        // Slate-400
+        softBg: 'FFF1F5F9',    // Slate-100
+        text: 'FF0F172A',      // Slate-900 (atau 'FFFFFFFF' jika ingin teks putih)
+        badgeText: 'FF475569'  // Slate-600
       }
     };
 
@@ -937,7 +937,7 @@ exports.exportExcel = async (req, res) => {
     );
     res.setHeader(
       'Content-Disposition',
-      `attachment; filename="Faceplate_Port_${safeHostname}_${dateTag}.xlsx"`
+      `attachment; filename="Faceplate_${safeHostname}_${dateTag}.xlsx"`
     );
 
     await workbook.xlsx.write(res);
@@ -1039,7 +1039,7 @@ exports.exportDevicesExcel = async (req, res) => {
     let branchScopeLabel = 'Semua Cabang Terakses';
     if (selectedBranchId !== 'all' && selectedBranchId !== 'none') {
       const activeBr = branches.find(b => String(b.id) === String(selectedBranchId));
-      if (activeBr) branchScopeLabel = `[${activeBr.branch_code}] ${activeBr.branch_name}`;
+      if (activeBr) branchScopeLabel = `${activeBr.branch_name}`;
     }
 
     const totalDevices = devices.length;
