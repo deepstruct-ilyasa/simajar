@@ -528,25 +528,25 @@ exports.exportExcel = async (req, res) => {
       '100M': {
         bg: 'FFD97706',      // Amber-600
         softBg: 'FFFEF3C7',  // Amber-100
-        text: 'FFFFFFFF',
+        text: 'FF0F172A',
         badgeText: 'FFB45309'
       },
       '1G': {
         bg: 'FF059669',      // Emerald-600
         softBg: 'FFD1FAE5',  // Emerald-100
-        text: 'FFFFFFFF',
+        text: 'FF0F172A',
         badgeText: 'FF047857'
       },
       HIGH_10G: {
         bg: 'FF0891B2',      // Cyan-600 (2.5G / 10G)
         softBg: 'FFCFFAFE',  // Cyan-100
-        text: 'FFFFFFFF',
+        text: 'FF0F172A',
         badgeText: 'FF0E7490'
       },
       ULTRA_25G_PLUS: {
         bg: 'FF9333EA',      // Purple-600 (25G / 40G / 100G)
         softBg: 'FFF3E8FF',  // Purple-100
-        text: 'FFFFFFFF',
+        text: 'FF0F172A',
         badgeText: 'FF7E22CE'
       },
       KOSONG: {
