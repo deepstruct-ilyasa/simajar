@@ -359,6 +359,9 @@
         }
         activeNavController = new AbortController();
 
+        // Tampilkan kartu loading global saat pindah halaman/cabang
+        if (window.SimajarLoader) window.SimajarLoader.show();
+
         currentWrapper.style.opacity = '0.7';
         currentWrapper.style.transition = 'opacity 100ms ease';
 
@@ -424,8 +427,12 @@
           initPageHelpers();
           executePageScripts(currentWrapper);
           window.scrollTo({ top: 0, behavior: 'instant' });
+
+          // Sembunyikan kartu loading global setelah halaman baru selesai dirender
+          if (window.SimajarLoader) window.SimajarLoader.hide();
         } catch (err) {
           if (err && err.name === 'AbortError') return;
+          if (window.SimajarLoader) window.SimajarLoader.hide();
           window.location.href = url;
         }
       }
