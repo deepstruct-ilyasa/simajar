@@ -16,6 +16,10 @@ try {
   sharpLib = null;
 }
 
+function escapeLikePattern(str) {
+  return String(str).replace(/[\\%_]/g, '\\$&');
+}
+
 function normalizeMacAddress(rawMac) {
   if (!rawMac) return null;
   const cleaned = String(rawMac).trim().toUpperCase().replace(/[^0-9A-F]/g, '');
@@ -237,12 +241,23 @@ exports.listAssets = (req, res) => {
     ORDER BY a.id DESC
   `).all(...params);
 
+  let countUse = 0;
+  let countSpare = 0;
+  let countIssue = 0;
+  let totalValue = 0;
+  for (const a of assets) {
+    if (a.status === 'use') countUse++;
+    else if (a.status === 'spare') countSpare++;
+    else if (a.status === 'maintenance' || a.status === 'broken') countIssue++;
+    totalValue += Number(a.purchase_price) || 0;
+  }
+
   const stats = {
     total: assets.length,
-    use: assets.filter(a => a.status === 'use').length,
-    spare: assets.filter(a => a.status === 'spare').length,
-    issue: assets.filter(a => ['maintenance', 'broken'].includes(a.status)).length,
-    totalValue: assets.reduce((sum, a) => sum + (Number(a.purchase_price) || 0), 0)
+    use: countUse,
+    spare: countSpare,
+    issue: countIssue,
+    totalValue
   };
 
   const globalCountRow = db.prepare(`SELECT COUNT(*) AS total FROM assets`).get();
@@ -301,7 +316,11 @@ exports.listAssets = (req, res) => {
 
 // 2. GET /assets/:id - Detail Profil & Riwayat Mutasi + Maintenance
 exports.detailAsset = (req, res) => {
-  const assetId = req.params.id;
+  const assetId = Number(req.params.id);
+  if (!Number.isInteger(assetId) || assetId <= 0) {
+    return res.redirect('/assets?error=ID+aset+tidak+valid');
+  }
+
   const asset = db.prepare(`
     SELECT
       a.*,
@@ -618,7 +637,7 @@ exports.updateAsset = async (req, res) => {
   };
 
   try {
-    const assetId = req.params.id;
+    const assetId = Number(req.params.id);
     const redirectTarget = req.body.redirect_to || '/assets';
     const oldAsset = db.prepare(`SELECT * FROM assets WHERE id = ?`).get(assetId);
     if (!oldAsset) {
@@ -796,7 +815,7 @@ exports.updateAsset = async (req, res) => {
 // 4b. POST /assets/:id/delete-photo - Hapus Foto Fisik atau Foto SN Aset
 exports.deleteAssetPhoto = (req, res) => {
   try {
-    const assetId = req.params.id;
+    const assetId = Number(req.params.id);
     const { photo_type } = req.body;
 
     const asset = db.prepare(`SELECT * FROM assets WHERE id = ?`).get(assetId);
@@ -1004,7 +1023,7 @@ exports.addMaintenance = (req, res) => {
 // 7. POST /assets/:id/delete - Hapus Aset
 exports.deleteAsset = (req, res) => {
   try {
-    const assetId = req.params.id;
+    const assetId = Number(req.params.id);
     const asset = db.prepare(`SELECT * FROM assets WHERE id = ?`).get(assetId);
     if (!asset) return res.redirect('/assets?error=Aset+tidak+ditemukan');
 
@@ -1387,7 +1406,8 @@ exports.exportAssetsExcel = async (req, res) => {
     const selectedBranchId = req.selectedBranchId || 'all';
     const branches = req.accessibleBranches || [];
     const statusFilter = String(req.query.status || 'all').trim().toLowerCase();
-    const searchFilter = String(req.query.q || '').trim().toLowerCase();
+    const rawSearch = String(req.query.q || '').trim().slice(0, 100);
+    const searchFilter = rawSearch.toLowerCase();
 
     const conditions = [];
     const params = [];
@@ -1411,21 +1431,22 @@ exports.exportAssetsExcel = async (req, res) => {
       params.push(statusFilter);
     }
 
-    // 3. Filter pencarian teks opsional dari UI
+    // 3. Filter pencarian teks opsional dari UI (dengan escape wildcard)
     if (searchFilter) {
-      const likeTerm = `%${searchFilter}%`;
+      const escapedSearch = escapeLikePattern(searchFilter);
+      const likeTerm = `%${escapedSearch}%`;
       conditions.push(`(
-        LOWER(COALESCE(a.asset_code, '')) LIKE ? OR
-        LOWER(COALESCE(a.serial_number, '')) LIKE ? OR
-        LOWER(COALESCE(a.mac_address, '')) LIKE ? OR
-        LOWER(COALESCE(b.branch_code, '')) LIKE ? OR
-        LOWER(COALESCE(b.branch_name, '')) LIKE ? OR
-        LOWER(COALESCE(dt.type_name, '')) LIKE ? OR
-        LOWER(COALESCE(br.brand_name, '')) LIKE ? OR
-        LOWER(COALESCE(dm.model_name, '')) LIKE ? OR
-        LOWER(COALESCE(d.hostname, '')) LIKE ? OR
-        LOWER(COALESCE(d.ip_address, '')) LIKE ? OR
-        LOWER(COALESCE(a.vendor_name, '')) LIKE ?
+        LOWER(COALESCE(a.asset_code, '')) LIKE ? ESCAPE '\\' OR
+        LOWER(COALESCE(a.serial_number, '')) LIKE ? ESCAPE '\\' OR
+        LOWER(COALESCE(a.mac_address, '')) LIKE ? ESCAPE '\\' OR
+        LOWER(COALESCE(b.branch_code, '')) LIKE ? ESCAPE '\\' OR
+        LOWER(COALESCE(b.branch_name, '')) LIKE ? ESCAPE '\\' OR
+        LOWER(COALESCE(dt.type_name, '')) LIKE ? ESCAPE '\\' OR
+        LOWER(COALESCE(br.brand_name, '')) LIKE ? ESCAPE '\\' OR
+        LOWER(COALESCE(dm.model_name, '')) LIKE ? ESCAPE '\\' OR
+        LOWER(COALESCE(d.hostname, '')) LIKE ? ESCAPE '\\' OR
+        LOWER(COALESCE(d.ip_address, '')) LIKE ? ESCAPE '\\' OR
+        LOWER(COALESCE(a.vendor_name, '')) LIKE ? ESCAPE '\\'
       )`);
       params.push(
         likeTerm, likeTerm, likeTerm, likeTerm, likeTerm,
@@ -1523,7 +1544,7 @@ exports.exportAssetsExcel = async (req, res) => {
     });
     const filterInfoParts = [
       statusFilter !== 'all' ? `Status: ${statusFilter.toUpperCase()}` : 'Semua Status',
-      searchFilter ? `Pencarian: "${req.query.q}"` : ''
+      rawSearch ? `Pencarian: "${rawSearch}"` : ''
     ].filter(Boolean).join('  |  ');
 
     const metaRows = [
@@ -1719,14 +1740,14 @@ exports.exportAssetsExcel = async (req, res) => {
     const totalRow = sheet.getRow(totalRowNum);
     totalRow.height = 24;
 
-    // Kolom A - M (1 - 13): Label TOTAL
+    // Kolom A - N (1 - 14): Label TOTAL
     sheet.mergeCells(totalRowNum, 1, totalRowNum, 14);
     const totalLabelCell = sheet.getCell(totalRowNum, 1);
     totalLabelCell.value = 'TOTAL';
     totalLabelCell.font = { bold: true, size: 10, color: { argb: 'FF0F172A' } };
     totalLabelCell.alignment = { vertical: 'middle', horizontal: 'right', indent: 1 };
 
-    // Kolom N - O (14 - 15): Jumlah Unit Aset (otomatis hitung baris Kode Aset)
+    // Kolom O (15): Jumlah Unit Aset (otomatis hitung baris Kode Aset)
     sheet.mergeCells(totalRowNum, 15, totalRowNum, 15);
     const totalUnitCell = sheet.getCell(totalRowNum, 15);
     totalUnitCell.value = assets.length > 0

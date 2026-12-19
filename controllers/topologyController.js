@@ -1,10 +1,18 @@
 const db = require('../db');
 
 exports.index = (req, res) => {
-  const selectedBranchId = req.selectedBranchId || req.query.branch_id || 'all';
   const branches = req.accessibleBranches || db.prepare('SELECT * FROM branches ORDER BY branch_name ASC').all();
+  let selectedBranchId = req.selectedBranchId || req.query.branch_id || 'all';
 
-  // 1. Ambil daftar perangkat beserta atribut fisik dari assets & ikon topologinya sesuai Scope Cabang
+  // Validasi scope cabang jika branch_id dikirim melalui query string
+  if (selectedBranchId !== 'all' && selectedBranchId !== 'none') {
+    const allowed = branches.some(b => String(b.id) === String(selectedBranchId));
+    if (!allowed) {
+      selectedBranchId = 'none';
+    }
+  }
+
+  // 1. Ambil daftar perangkat beserta agregasi port aktif dalam 1x query (tanpa subquery N+1)
   let deviceQuery = `
     SELECT
       d.id, d.asset_id, d.hostname, d.ip_address, d.room_location, d.created_at,
@@ -19,19 +27,23 @@ exports.index = (req, res) => {
       COALESCE(dm.is_poe, 0) AS is_poe,
       COALESCE(dm.port_layout, '2_row') AS port_layout,
       COALESCE(dm.faceplate_template, 'rackmount') AS faceplate_template,
-      (
-        SELECT COUNT(*)
-        FROM device_ports p
-        JOIN connections c ON (p.id = c.source_port_id OR p.id = c.target_port_id)
-        WHERE p.device_id = d.id
-      ) AS active_ports_count
+      COALESCE(ap.active_ports_count, 0) AS active_ports_count
     FROM devices d
     JOIN assets a ON d.asset_id = a.id
     JOIN branches b ON a.branch_id = b.id
     JOIN device_types dt ON a.device_type_id = dt.id
     LEFT JOIN brands br ON a.brand_id = br.id
     LEFT JOIN device_models dm ON a.model_id = dm.id
+    LEFT JOIN (
+      SELECT
+        p.device_id,
+        COUNT(DISTINCT p.id) AS active_ports_count
+      FROM device_ports p
+      JOIN connections c ON (p.id = c.source_port_id OR p.id = c.target_port_id)
+      GROUP BY p.device_id
+    ) ap ON ap.device_id = d.id
   `;
+
   const params = [];
   if (selectedBranchId === 'none' || branches.length === 0) {
     deviceQuery += ' WHERE 1 = 0';
@@ -48,7 +60,7 @@ exports.index = (req, res) => {
 
   // 2. Ambil seluruh jalur koneksi aktif dari tabel connections & device_ports
   let connQuery = `
-    SELECT 
+    SELECT
       c.id AS connection_id,
       c.cable_type,
       c.link_speed,
@@ -73,6 +85,7 @@ exports.index = (req, res) => {
     LEFT JOIN devices td ON tp.device_id = td.id
     LEFT JOIN assets ta ON td.asset_id = ta.id
   `;
+
   const connParams = [];
   if (selectedBranchId === 'none' || branches.length === 0) {
     connQuery += ' WHERE 1 = 0';

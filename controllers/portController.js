@@ -1,9 +1,19 @@
 const db = require('../db');
 const { logAudit } = require('../utils/auditLogger');
 
+function sanitizeText(val, maxLen = 150) {
+  if (val === undefined || val === null) return null;
+  const trimmed = String(val).trim();
+  return trimmed === '' ? null : trimmed.slice(0, maxLen);
+}
+
 // Tampilkan halaman visual Faceplate & Port sebuah device
 exports.showVisual = (req, res) => {
-  const deviceId = req.params.id;
+  const deviceId = Number(req.params.id);
+  if (!Number.isInteger(deviceId) || deviceId <= 0) {
+    return res.redirect('/devices');
+  }
+
   const device = db.prepare(`
     SELECT d.id, d.asset_id, d.hostname, d.ip_address, d.room_location, d.created_at,
       a.branch_id, a.device_type_id, a.brand_id, a.model_id,
@@ -37,6 +47,7 @@ exports.showVisual = (req, res) => {
     });
   }
 
+  // 1x query dengan LEFT JOIN langsung ke peer port & peer device (menghilangkan N+1 query)
   const rawPorts = db.prepare(`
     SELECT dp.*,
       c.id AS connection_id, c.id AS conn_id,
@@ -50,9 +61,23 @@ exports.showVisual = (req, res) => {
       CASE
         WHEN c.target_port_id = dp.id AND c.source_port_id IS NOT NULL THEN 'downlink'
         ELSE 'uplink'
-      END AS link_role
+      END AS link_role,
+      peer_dp.port_name AS joined_peer_port_name,
+      peer_dp.port_type AS joined_peer_port_type,
+      peer_d.id AS joined_peer_device_id,
+      peer_d.hostname AS joined_peer_hostname,
+      peer_b.branch_code AS joined_peer_branch_code
     FROM device_ports dp
     LEFT JOIN connections c ON (c.source_port_id = dp.id OR c.target_port_id = dp.id)
+    LEFT JOIN device_ports peer_dp
+      ON peer_dp.id = CASE
+        WHEN c.source_port_id = dp.id THEN c.target_port_id
+        WHEN c.target_port_id = dp.id THEN c.source_port_id
+        ELSE NULL
+      END
+    LEFT JOIN devices peer_d ON peer_dp.device_id = peer_d.id
+    LEFT JOIN assets peer_a ON peer_d.asset_id = peer_a.id
+    LEFT JOIN branches peer_b ON peer_a.branch_id = peer_b.id
     WHERE dp.device_id = ?
     ORDER BY
       CASE dp.port_type
@@ -67,29 +92,31 @@ exports.showVisual = (req, res) => {
   `).all(deviceId);
 
   const ports = rawPorts.map(p => {
-    if (p.peer_port_id) {
-      const peer = db.prepare(`
-        SELECT dp.port_name, dp.port_type, d.id AS device_id, d.hostname, b.branch_code
-        FROM device_ports dp
-        JOIN devices d ON dp.device_id = d.id
-        JOIN assets a ON d.asset_id = a.id
-        JOIN branches b ON a.branch_id = b.id
-        WHERE dp.id = ?
-      `).get(p.peer_port_id);
-      return {
-        ...p,
-        peer,
-        peer_device_id: peer ? peer.device_id : null,
-        peer_device_hostname: peer ? peer.hostname : null,
-        peer_port_name: peer ? peer.port_name : null
-      };
-    }
+    const {
+      joined_peer_port_name,
+      joined_peer_port_type,
+      joined_peer_device_id,
+      joined_peer_hostname,
+      joined_peer_branch_code,
+      ...basePort
+    } = p;
+
+    const peer = p.peer_port_id && joined_peer_device_id
+      ? {
+          port_name: joined_peer_port_name,
+          port_type: joined_peer_port_type,
+          device_id: joined_peer_device_id,
+          hostname: joined_peer_hostname,
+          branch_code: joined_peer_branch_code
+        }
+      : null;
+
     return {
-      ...p,
-      peer: null,
-      peer_device_id: null,
-      peer_device_hostname: null,
-      peer_port_name: null
+      ...basePort,
+      peer,
+      peer_device_id: peer ? peer.device_id : null,
+      peer_device_hostname: peer ? peer.hostname : null,
+      peer_port_name: peer ? peer.port_name : null
     };
   });
 
@@ -123,7 +150,11 @@ exports.showVisual = (req, res) => {
 
 // API JSON: Daftar port kosong dari perangkat tujuan pada modal koneksi
 exports.getAvailablePorts = (req, res) => {
-  const { deviceId } = req.params;
+  const deviceId = Number(req.params.deviceId);
+  if (!Number.isInteger(deviceId) || deviceId <= 0) {
+    return res.status(400).json([]);
+  }
+
   const excludePortId = req.query.exclude_port_id ? Number(req.query.exclude_port_id) : null;
 
   const targetDevice = db.prepare(`
@@ -141,15 +172,15 @@ exports.getAvailablePorts = (req, res) => {
     return res.status(403).json([]);
   }
 
+  // Menggunakan LEFT JOIN IS NULL agar memaksimalkan index UNIQUE pada source_port_id & target_port_id
   const ports = db.prepare(`
     SELECT dp.id, dp.port_number, dp.port_name, dp.port_type, dp.port_capacity
     FROM device_ports dp
+    LEFT JOIN connections c_src ON c_src.source_port_id = dp.id
+    LEFT JOIN connections c_tgt ON c_tgt.target_port_id = dp.id
     WHERE dp.device_id = ?
-      AND dp.id NOT IN (
-        SELECT source_port_id FROM connections WHERE source_port_id IS NOT NULL
-        UNION
-        SELECT target_port_id FROM connections WHERE target_port_id IS NOT NULL
-      )
+      AND c_src.id IS NULL
+      AND c_tgt.id IS NULL
       ${excludePortId ? 'AND dp.id != ?' : ''}
     ORDER BY
       CASE dp.port_type
@@ -169,7 +200,11 @@ exports.getAvailablePorts = (req, res) => {
 // Simpan atau Perbarui Koneksi Port (POST /ports/:portId/connect)
 // Konvensi Baku: source_port_id = Uplink (Posisi Atas), target_port_id = Downlink (Posisi Bawah)
 exports.savePortConnection = (req, res) => {
-  const { portId } = req.params;
+  const portId = Number(req.params.portId);
+  if (!Number.isInteger(portId) || portId <= 0) {
+    return res.redirect('/devices');
+  }
+
   const {
     port_name,
     connection_mode,
@@ -201,57 +236,100 @@ exports.savePortConnection = (req, res) => {
     });
   }
 
+  const cleanPortName = sanitizeText(port_name, 60);
+  const cleanEndDevice = sanitizeText(end_device_info, 150);
+  const cleanCableType = sanitizeText(cable_type, 50) || 'UTP Cat6';
+  const cleanLinkSpeed = sanitizeText(link_speed, 20) || '1G';
+  const cleanVlan = sanitizeText(vlan_info, 120);
+  const cleanNotes = sanitizeText(notes, 300);
   const isCurrentDeviceDownlink = link_role === 'downlink';
+  const targetPortIdNum = target_port_id ? Number(target_port_id) : null;
 
   const tx = db.transaction(() => {
-    if (port_name && port_name.trim() !== '') {
-      db.prepare('UPDATE device_ports SET port_name = ? WHERE id = ?').run(port_name.trim(), portId);
+    if (cleanPortName) {
+      db.prepare('UPDATE device_ports SET port_name = ? WHERE id = ?').run(cleanPortName, portId);
     }
 
-    db.prepare('DELETE FROM connections WHERE source_port_id = ? OR target_port_id = ?').run(portId, portId);
-
-    if (connection_mode === 'device' && target_port_id) {
-      if (String(target_port_id) === String(portId)) {
+    if (connection_mode === 'device' && targetPortIdNum) {
+      if (targetPortIdNum === portId) {
         throw new Error('Port tidak dapat dihubungkan ke dirinya sendiri.');
       }
 
       const targetPort = db.prepare(`
-        SELECT dp.id, a.branch_id
+        SELECT dp.id, dp.port_name, dp.port_type, d.id AS device_id, d.hostname, a.branch_id
         FROM device_ports dp
         JOIN devices d ON dp.device_id = d.id
         JOIN assets a ON d.asset_id = a.id
         WHERE dp.id = ?
-      `).get(target_port_id);
+      `).get(targetPortIdNum);
 
       if (!targetPort || !req.canAccessBranch(targetPort.branch_id)) {
         throw new Error('Port tujuan tidak valid atau berada di luar hak akses cabang Anda.');
       }
 
-      db.prepare('DELETE FROM connections WHERE source_port_id = ? OR target_port_id = ?').run(target_port_id, target_port_id);
+      if (targetPort.device_id === port.device_id) {
+        throw new Error('Port tujuan harus berada pada perangkat yang berbeda.');
+      }
+
+      // Cek race condition: pastikan targetPort tidak sedang terpakai oleh koneksi lain (selain koneksi existing milik portId)
+      const occupiedByOther = db.prepare(`
+        SELECT c.id,
+          CASE
+            WHEN c.source_port_id = ? THEN peer_t.hostname
+            ELSE peer_s.hostname
+          END AS other_hostname,
+          CASE
+            WHEN c.source_port_id = ? THEN dp_t.port_name
+            ELSE dp_s.port_name
+          END AS other_port_name
+        FROM connections c
+        LEFT JOIN device_ports dp_s ON c.source_port_id = dp_s.id
+        LEFT JOIN devices peer_s ON dp_s.device_id = peer_s.id
+        LEFT JOIN device_ports dp_t ON c.target_port_id = dp_t.id
+        LEFT JOIN devices peer_t ON dp_t.device_id = peer_t.id
+        WHERE (c.source_port_id = ? OR c.target_port_id = ?)
+          AND COALESCE(c.source_port_id, 0) != ?
+          AND COALESCE(c.target_port_id, 0) != ?
+      `).get(targetPortIdNum, targetPortIdNum, targetPortIdNum, targetPortIdNum, portId, portId);
+
+      if (occupiedByOther) {
+        const peerDesc = occupiedByOther.other_hostname
+          ? ` (${occupiedByOther.other_hostname} - ${occupiedByOther.other_port_name})`
+          : '';
+        throw new Error(`Port ${targetPort.hostname} [${targetPort.port_name}] sudah terpakai${peerDesc}. Silakan pilih port kosong lainnya.`);
+      }
+
+      // Hapus koneksi lama milik portId & targetPortIdNum (jika edit koneksi yang sama)
+      db.prepare('DELETE FROM connections WHERE source_port_id = ? OR target_port_id = ?').run(portId, portId);
+      db.prepare('DELETE FROM connections WHERE source_port_id = ? OR target_port_id = ?').run(targetPortIdNum, targetPortIdNum);
 
       // source_port_id selalu menyimpan sisi Uplink (Atas), target_port_id menyimpan sisi Downlink (Bawah)
-      const uplinkPortId = isCurrentDeviceDownlink ? target_port_id : portId;
-      const downlinkPortId = isCurrentDeviceDownlink ? portId : target_port_id;
+      const uplinkPortId = isCurrentDeviceDownlink ? targetPortIdNum : portId;
+      const downlinkPortId = isCurrentDeviceDownlink ? portId : targetPortIdNum;
 
       db.prepare(`
         INSERT INTO connections (source_port_id, target_port_id, end_device_info, cable_type, link_speed, vlan_info, notes)
         VALUES (?, ?, NULL, ?, ?, ?, ?)
-      `).run(uplinkPortId, downlinkPortId, cable_type || 'UTP Cat6', link_speed || '1G', vlan_info || null, notes || null);
-    } else if (connection_mode === 'end_device' && end_device_info && end_device_info.trim() !== '') {
+      `).run(uplinkPortId, downlinkPortId, cleanCableType, cleanLinkSpeed, cleanVlan, cleanNotes);
+    } else if (connection_mode === 'end_device' && cleanEndDevice) {
+      db.prepare('DELETE FROM connections WHERE source_port_id = ? OR target_port_id = ?').run(portId, portId);
+
       db.prepare(`
         INSERT INTO connections (source_port_id, target_port_id, end_device_info, cable_type, link_speed, vlan_info, notes)
         VALUES (?, NULL, ?, ?, ?, ?, ?)
-      `).run(portId, end_device_info.trim(), cable_type || 'UTP Cat6', link_speed || '1G', vlan_info || null, notes || null);
+      `).run(portId, cleanEndDevice, cleanCableType, cleanLinkSpeed, cleanVlan, cleanNotes);
+    } else {
+      db.prepare('DELETE FROM connections WHERE source_port_id = ? OR target_port_id = ?').run(portId, portId);
     }
   });
 
   try {
     tx();
     const roleDesc = isCurrentDeviceDownlink ? 'sebagai Downlink dari' : 'sebagai Uplink ke';
-    const targetDesc = connection_mode === 'device'
-      ? `${roleDesc} port perangkat ID #${target_port_id}`
-      : (end_device_info && end_device_info.trim() !== ''
-        ? `ke perangkat akhir "${end_device_info.trim()}"`
+    const targetDesc = connection_mode === 'device' && targetPortIdNum
+      ? `${roleDesc} port perangkat ID #${targetPortIdNum}`
+      : (cleanEndDevice
+        ? `ke perangkat akhir "${cleanEndDevice}"`
         : 'memperbarui label port');
 
     logAudit(req, {
@@ -259,7 +337,7 @@ exports.savePortConnection = (req, res) => {
       entityType: 'connection',
       entityId: portId,
       branchId: port.branch_id,
-      description: `Menghubungkan ${port.hostname} (${port_name || port.port_name}) ${targetDesc}.`
+      description: `Menghubungkan ${port.hostname} (${cleanPortName || port.port_name}) ${targetDesc}.`
     });
     res.redirect(`/devices/${deviceId}/visual`);
   } catch (err) {
@@ -269,7 +347,11 @@ exports.savePortConnection = (req, res) => {
 
 // Putuskan Koneksi Port (POST /ports/:portId/disconnect)
 exports.disconnectPort = (req, res) => {
-  const { portId } = req.params;
+  const portId = Number(req.params.portId);
+  if (!Number.isInteger(portId) || portId <= 0) {
+    return res.redirect('/devices');
+  }
+
   const port = db.prepare(`
     SELECT dp.*, d.id AS device_id, d.hostname, a.branch_id
     FROM device_ports dp

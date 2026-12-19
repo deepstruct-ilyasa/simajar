@@ -1,6 +1,23 @@
 const ExcelJS = require('exceljs');
+const net = require('net');
 const db = require('../db');
 const { logAudit } = require('../utils/auditLogger');
+
+function escapeLikePattern(str) {
+  return String(str).replace(/[\\%_]/g, '\\$&');
+}
+
+function normalizeIpAddress(rawIp) {
+  if (rawIp === undefined || rawIp === null) return { valid: true, value: null };
+  const trimmed = String(rawIp).trim();
+  if (trimmed === '') return { valid: true, value: null };
+  // Izinkan IPv4/IPv6 murni atau dengan CIDR prefix (mis. 192.168.1.1 atau 192.168.1.1/24)
+  const ipPart = trimmed.split('/')[0];
+  if (net.isIP(ipPart) === 0) {
+    return { valid: false, value: trimmed };
+  }
+  return { valid: true, value: trimmed.slice(0, 45) };
+}
 
 exports.index = (req, res) => {
   const selectedBranchId = req.selectedBranchId || 'all';
@@ -21,23 +38,40 @@ exports.index = (req, res) => {
       COALESCE(dm.is_poe, 0) AS is_poe,
       COALESCE(dm.port_layout, '2_row') AS port_layout,
       COALESCE(dm.faceplate_template, 'rackmount') AS faceplate_template,
-      (SELECT COUNT(*) FROM device_ports WHERE device_id = d.id) as total_ports,
-      (SELECT COUNT(*) FROM device_ports WHERE device_id = d.id AND port_type = 'RJ45') as rj45_count,
-      (SELECT port_capacity FROM device_ports WHERE device_id = d.id AND port_type = 'RJ45' LIMIT 1) as rj45_capacity,
-      (SELECT COUNT(*) FROM device_ports WHERE device_id = d.id AND port_type = 'SFP') as sfp_count,
-      (SELECT port_capacity FROM device_ports WHERE device_id = d.id AND port_type = 'SFP' LIMIT 1) as sfp_capacity,
-      (SELECT COUNT(*) FROM device_ports WHERE device_id = d.id AND port_type = 'SFP+') as sfp_plus_count,
-      (SELECT port_capacity FROM device_ports WHERE device_id = d.id AND port_type = 'SFP+' LIMIT 1) as sfp_plus_capacity,
-      (SELECT COUNT(*) FROM device_ports WHERE device_id = d.id AND port_type = 'QSFP+') as qsfp_plus_count,
-      (SELECT port_capacity FROM device_ports WHERE device_id = d.id AND port_type = 'QSFP+' LIMIT 1) as qsfp_plus_capacity,
-      (SELECT COUNT(*) FROM device_ports WHERE device_id = d.id AND port_type = 'QSFP28') as qsfp28_count,
-      (SELECT port_capacity FROM device_ports WHERE device_id = d.id AND port_type = 'QSFP28' LIMIT 1) as qsfp28_capacity
+      COALESCE(ps.total_ports, 0) AS total_ports,
+      COALESCE(ps.rj45_count, 0) AS rj45_count,
+      ps.rj45_capacity,
+      COALESCE(ps.sfp_count, 0) AS sfp_count,
+      ps.sfp_capacity,
+      COALESCE(ps.sfp_plus_count, 0) AS sfp_plus_count,
+      ps.sfp_plus_capacity,
+      COALESCE(ps.qsfp_plus_count, 0) AS qsfp_plus_count,
+      ps.qsfp_plus_capacity,
+      COALESCE(ps.qsfp28_count, 0) AS qsfp28_count,
+      ps.qsfp28_capacity
     FROM devices d
     JOIN assets a ON d.asset_id = a.id
     JOIN branches b ON a.branch_id = b.id
     JOIN device_types dt ON a.device_type_id = dt.id
     LEFT JOIN brands br ON a.brand_id = br.id
     LEFT JOIN device_models dm ON a.model_id = dm.id
+    LEFT JOIN (
+      SELECT
+        device_id,
+        COUNT(*) AS total_ports,
+        SUM(CASE WHEN port_type = 'RJ45' THEN 1 ELSE 0 END) AS rj45_count,
+        MAX(CASE WHEN port_type = 'RJ45' THEN port_capacity END) AS rj45_capacity,
+        SUM(CASE WHEN port_type = 'SFP' THEN 1 ELSE 0 END) AS sfp_count,
+        MAX(CASE WHEN port_type = 'SFP' THEN port_capacity END) AS sfp_capacity,
+        SUM(CASE WHEN port_type = 'SFP+' THEN 1 ELSE 0 END) AS sfp_plus_count,
+        MAX(CASE WHEN port_type = 'SFP+' THEN port_capacity END) AS sfp_plus_capacity,
+        SUM(CASE WHEN port_type = 'QSFP+' THEN 1 ELSE 0 END) AS qsfp_plus_count,
+        MAX(CASE WHEN port_type = 'QSFP+' THEN port_capacity END) AS qsfp_plus_capacity,
+        SUM(CASE WHEN port_type = 'QSFP28' THEN 1 ELSE 0 END) AS qsfp28_count,
+        MAX(CASE WHEN port_type = 'QSFP28' THEN port_capacity END) AS qsfp28_capacity
+      FROM device_ports
+      GROUP BY device_id
+    ) ps ON ps.device_id = d.id
   `;
 
   let spareQuery = `
@@ -62,7 +96,8 @@ exports.index = (req, res) => {
     JOIN device_types dt ON a.device_type_id = dt.id
     LEFT JOIN brands br ON a.brand_id = br.id
     LEFT JOIN device_models dm ON a.model_id = dm.id
-    WHERE a.status = 'spare' AND a.id NOT IN (SELECT asset_id FROM devices)
+    LEFT JOIN devices d_exist ON d_exist.asset_id = a.id
+    WHERE a.status = 'spare' AND d_exist.id IS NULL
   `;
 
   const params = [];
@@ -108,47 +143,65 @@ exports.store = (req, res) => {
   }
 
   const targetAssetId = Number(asset_id);
-  const existingAsset = db.prepare(`
-    SELECT a.*, dt.is_switch,
-      dm.switch_management, dm.is_poe,
-      dm.rj45_count, dm.rj45_capacity,
-      dm.sfp_count, dm.sfp_capacity,
-      dm.sfp_plus_count, dm.sfp_plus_capacity,
-      dm.qsfp_plus_count, dm.qsfp_plus_capacity,
-      dm.qsfp28_count, dm.qsfp28_capacity
-    FROM assets a
-    JOIN device_types dt ON a.device_type_id = dt.id
-    LEFT JOIN device_models dm ON a.model_id = dm.id
-    WHERE a.id = ?
-  `).get(targetAssetId);
-
-  if (!existingAsset) {
-    return res.redirect('/devices?error=Data+aset+tidak+ditemukan');
-  }
-
-  if (existingAsset.status !== 'spare') {
-    return res.redirect(`/devices?error=Aset+${encodeURIComponent(existingAsset.asset_code)}+tidak+berstatus+Spare`);
+  if (!Number.isInteger(targetAssetId) || targetAssetId <= 0) {
+    return res.redirect('/devices?error=ID+aset+tidak+valid');
   }
 
   if (!hostname || String(hostname).trim() === '') {
     return res.redirect('/devices?error=Hostname+perangkat+wajib+diisi');
   }
 
-  if (!req.canAccessBranch(existingAsset.branch_id)) {
-    return res.status(403).render('forbidden', {
-      title: '403 Akses Ditolak',
-      message: 'Anda tidak memiliki hak akses untuk memasang perangkat di cabang tersebut.'
-    });
+  const ipCheck = normalizeIpAddress(ip_address);
+  if (!ipCheck.valid) {
+    return res.redirect('/devices?error=Format+IP+Address+tidak+valid');
   }
 
-  const cleanHostname = String(hostname).trim();
-  const cleanRoom = room_location && String(room_location).trim() !== '' ? String(room_location).trim() : null;
-  const isUnmanagedSwitch = existingAsset.is_switch === 1 && existingAsset.switch_management === 'Unmanaged';
-  const finalIp = isUnmanagedSwitch ? null : (ip_address && String(ip_address).trim() !== '' ? String(ip_address).trim() : null);
+  const cleanHostname = String(hostname).trim().slice(0, 100);
+  const cleanRoom = room_location && String(room_location).trim() !== ''
+    ? String(room_location).trim().slice(0, 100)
+    : null;
 
   let newDeviceId;
+  let assetSnapshot;
+  let finalIp = null;
+
   const insertTransaction = db.transaction(() => {
-    db.prepare(`UPDATE assets SET status = 'use' WHERE id = ?`).run(targetAssetId);
+    const existingAsset = db.prepare(`
+      SELECT a.*, dt.is_switch,
+        dm.switch_management, dm.is_poe,
+        dm.rj45_count, dm.rj45_capacity,
+        dm.sfp_count, dm.sfp_capacity,
+        dm.sfp_plus_count, dm.sfp_plus_capacity,
+        dm.qsfp_plus_count, dm.qsfp_plus_capacity,
+        dm.qsfp28_count, dm.qsfp28_capacity
+      FROM assets a
+      JOIN device_types dt ON a.device_type_id = dt.id
+      LEFT JOIN device_models dm ON a.model_id = dm.id
+      WHERE a.id = ?
+    `).get(targetAssetId);
+
+    if (!existingAsset) {
+      throw new Error('Data aset tidak ditemukan');
+    }
+
+    if (existingAsset.status !== 'spare') {
+      throw new Error(`Aset ${existingAsset.asset_code} tidak berstatus Spare`);
+    }
+
+    if (!req.canAccessBranch(existingAsset.branch_id)) {
+      const forbiddenErr = new Error('FORBIDDEN_BRANCH');
+      forbiddenErr.code = 'FORBIDDEN_BRANCH';
+      throw forbiddenErr;
+    }
+
+    assetSnapshot = existingAsset;
+    const isUnmanagedSwitch = existingAsset.is_switch === 1 && existingAsset.switch_management === 'Unmanaged';
+    finalIp = isUnmanagedSwitch ? null : ipCheck.value;
+
+    const updated = db.prepare(`UPDATE assets SET status = 'use' WHERE id = ? AND status = 'spare'`).run(targetAssetId);
+    if (updated.changes === 0) {
+      throw new Error(`Aset ${existingAsset.asset_code} sudah dipasang oleh pengguna lain`);
+    }
 
     db.prepare(`
       INSERT INTO asset_movements (
@@ -195,20 +248,35 @@ exports.store = (req, res) => {
     generateGroup(existingAsset.qsfp28_count, 'QSFP28', 'QSFP28', existingAsset.qsfp28_capacity || '100G');
   });
 
-  insertTransaction();
+  try {
+    insertTransaction();
+  } catch (err) {
+    if (err.code === 'FORBIDDEN_BRANCH') {
+      return res.status(403).render('forbidden', {
+        title: '403 Akses Ditolak',
+        message: 'Anda tidak memiliki hak akses untuk memasang perangkat di cabang tersebut.'
+      });
+    }
+    return res.redirect(`/devices?error=${encodeURIComponent(err.message)}`);
+  }
+
   logAudit(req, {
     action: 'CREATE',
     entityType: 'device',
     entityId: newDeviceId,
-    branchId: existingAsset.branch_id,
-    description: `Memasang aset ${existingAsset.asset_code} ke jaringan sebagai "${cleanHostname}".`
+    branchId: assetSnapshot.branch_id,
+    description: `Memasang aset ${assetSnapshot.asset_code} ke jaringan sebagai "${cleanHostname}".`
   });
 
   res.redirect('/devices?success=Perangkat+berhasil+dipasang+ke+topologi');
 };
 
 exports.update = (req, res) => {
-  const deviceId = req.params.id;
+  const deviceId = Number(req.params.id);
+  if (!Number.isInteger(deviceId) || deviceId <= 0) {
+    return res.redirect('/devices?error=ID+perangkat+tidak+valid');
+  }
+
   const existingDevice = db.prepare(`
     SELECT d.*, a.branch_id, a.model_id, dt.is_switch, dm.switch_management
     FROM devices d
@@ -234,10 +302,17 @@ exports.update = (req, res) => {
     return res.redirect('/devices?error=Hostname+perangkat+wajib+diisi');
   }
 
-  const cleanHostname = String(hostname).trim();
-  const cleanRoom = room_location && String(room_location).trim() !== '' ? String(room_location).trim() : null;
+  const ipCheck = normalizeIpAddress(ip_address);
+  if (!ipCheck.valid) {
+    return res.redirect('/devices?error=Format+IP+Address+tidak+valid');
+  }
+
+  const cleanHostname = String(hostname).trim().slice(0, 100);
+  const cleanRoom = room_location && String(room_location).trim() !== ''
+    ? String(room_location).trim().slice(0, 100)
+    : null;
   const isUnmanagedSwitch = existingDevice.is_switch === 1 && existingDevice.switch_management === 'Unmanaged';
-  const finalIp = isUnmanagedSwitch ? null : (ip_address && String(ip_address).trim() !== '' ? String(ip_address).trim() : null);
+  const finalIp = isUnmanagedSwitch ? null : ipCheck.value;
 
   const updateTransaction = db.transaction(() => {
     db.prepare(`
@@ -273,29 +348,30 @@ exports.update = (req, res) => {
     if (resync_from_model === '1' && existingDevice.model_id) {
       const modelSpec = db.prepare('SELECT * FROM device_models WHERE id = ?').get(existingDevice.model_id);
       if (modelSpec) {
+        const selectTypePortsStmt = db.prepare(
+          'SELECT * FROM device_ports WHERE device_id = ? AND port_type = ? ORDER BY port_number ASC'
+        );
+        const insertPortStmt = db.prepare(
+          'INSERT INTO device_ports (device_id, port_number, port_name, port_type, port_capacity) VALUES (?, ?, ?, ?, ?)'
+        );
+        const delPortStmt = db.prepare('DELETE FROM device_ports WHERE id = ?');
+        const updateCapStmt = db.prepare('UPDATE device_ports SET port_capacity = ? WHERE device_id = ? AND port_type = ?');
+
         const syncPorts = (portType, prefixName, targetCount, capacity) => {
-          const currentPorts = db.prepare(
-            'SELECT * FROM device_ports WHERE device_id = ? AND port_type = ? ORDER BY port_number ASC'
-          ).all(deviceId, portType);
+          const currentPorts = selectTypePortsStmt.all(deviceId, portType);
 
           if (targetCount > currentPorts.length) {
-            const insertPort = db.prepare(
-              'INSERT INTO device_ports (device_id, port_number, port_name, port_type, port_capacity) VALUES (?, ?, ?, ?, ?)'
-            );
             for (let i = currentPorts.length + 1; i <= targetCount; i++) {
-              insertPort.run(deviceId, i, `${prefixName} ${i}`, portType, capacity);
+              insertPortStmt.run(deviceId, i, `${prefixName} ${i}`, portType, capacity);
             }
           } else if (targetCount < currentPorts.length) {
             const portsToDelete = currentPorts.slice(targetCount);
-            const delStmt = db.prepare('DELETE FROM device_ports WHERE id = ?');
             for (const p of portsToDelete) {
-              delStmt.run(p.id);
+              delPortStmt.run(p.id);
             }
           }
 
-          db.prepare('UPDATE device_ports SET port_capacity = ? WHERE device_id = ? AND port_type = ?').run(
-            capacity, deviceId, portType
-          );
+          updateCapStmt.run(capacity, deviceId, portType);
         };
 
         syncPorts('RJ45', 'LAN', modelSpec.rj45_count || 0, modelSpec.rj45_capacity || '1G');
@@ -320,12 +396,17 @@ exports.update = (req, res) => {
 };
 
 exports.destroy = (req, res) => {
+  const deviceId = Number(req.params.id);
+  if (!Number.isInteger(deviceId) || deviceId <= 0) {
+    return res.redirect('/devices?error=ID+perangkat+tidak+valid');
+  }
+
   const device = db.prepare(`
     SELECT d.id, d.asset_id, d.hostname, d.room_location, a.branch_id
     FROM devices d
     JOIN assets a ON d.asset_id = a.id
     WHERE d.id = ?
-  `).get(req.params.id);
+  `).get(deviceId);
 
   if (!device) return res.redirect('/devices?error=Perangkat+tidak+ditemukan');
 
@@ -352,7 +433,7 @@ exports.destroy = (req, res) => {
       `Dilepas dari perangkat jaringan (${device.hostname})`
     );
 
-    db.prepare('DELETE FROM devices WHERE id = ?').run(req.params.id);
+    db.prepare('DELETE FROM devices WHERE id = ?').run(deviceId);
   })();
 
   logAudit(req, {
@@ -369,8 +450,10 @@ exports.destroy = (req, res) => {
 exports.exportExcel = async (req, res) => {
   try {
     const deviceId = Number(req.params.id);
+    if (!Number.isInteger(deviceId) || deviceId <= 0) {
+      return res.status(400).send('ID perangkat tidak valid.');
+    }
 
-    // 1. Ambil identitas perangkat sesuai relasi tabel simajar
     const device = db.prepare(`
       SELECT d.id, d.asset_id, d.hostname, d.ip_address, d.room_location,
         a.branch_id, a.asset_code, a.serial_number, a.mac_address,
@@ -406,7 +489,6 @@ exports.exportExcel = async (req, res) => {
       return res.status(400).send('Export laporan faceplate Excel hanya tersedia untuk perangkat Switch.');
     }
 
-    // 2. Ambil seluruh port beserta koneksi aktifnya
     const ports = db.prepare(`
       SELECT
         dp.id AS port_id,
@@ -461,14 +543,13 @@ exports.exportExcel = async (req, res) => {
       p.rowIndexInTable = idx;
     });
 
-    // Susun blok grup faceplate persis seperti visual web (RJ45, SFP, SFP+, QSFP+, QSFP28)
     const isTwoRowLayout = device.port_layout !== '1_row';
     const TYPE_META = {
-      RJ45:   { labelColor: 'FF94A3B8' }, // Slate-400
-      SFP:    { labelColor: 'FF7DD3FC' }, // Sky-300
-      'SFP+': { labelColor: 'FFA5B4FC' }, // Indigo-300
-      'QSFP+':{ labelColor: 'FFD8B4FE' }, // Purple-300
-      QSFP28: { labelColor: 'FFFCD34D' }  // Amber-300
+      RJ45:   { labelColor: 'FF94A3B8' },
+      SFP:    { labelColor: 'FF7DD3FC' },
+      'SFP+': { labelColor: 'FFA5B4FC' },
+      'QSFP+':{ labelColor: 'FFD8B4FE' },
+      QSFP28: { labelColor: 'FFFCD34D' }
     };
 
     const faceplateBlocks = [];
@@ -523,37 +604,36 @@ exports.exportExcel = async (req, res) => {
       sheet.getColumn(c).width = 7.2;
     }
 
-    // Palet warna faceplate berdasarkan KAPASITAS / LINK SPEED terpakai (sesuai legenda web)
     const SPEED_PALETTE = {
       '100M': {
-        bg: 'FFD97706',      // Amber-600
-        softBg: 'FFFEF3C7',  // Amber-100
+        bg: 'FFD97706',
+        softBg: 'FFFEF3C7',
         text: 'FF0F172A',
         badgeText: 'FFB45309'
       },
       '1G': {
-        bg: 'FF059669',      // Emerald-600
-        softBg: 'FFD1FAE5',  // Emerald-100
+        bg: 'FF059669',
+        softBg: 'FFD1FAE5',
         text: 'FF0F172A',
         badgeText: 'FF047857'
       },
       HIGH_10G: {
-        bg: 'FF0891B2',      // Cyan-600 (2.5G / 10G)
-        softBg: 'FFCFFAFE',  // Cyan-100
+        bg: 'FF0891B2',
+        softBg: 'FFCFFAFE',
         text: 'FF0F172A',
         badgeText: 'FF0E7490'
       },
       ULTRA_25G_PLUS: {
-        bg: 'FF9333EA',      // Purple-600 (25G / 40G / 100G)
-        softBg: 'FFF3E8FF',  // Purple-100
+        bg: 'FF9333EA',
+        softBg: 'FFF3E8FF',
         text: 'FF0F172A',
         badgeText: 'FF7E22CE'
       },
       KOSONG: {
-        bg: 'FF94A3B8',        // Slate-400
-        softBg: 'FFF1F5F9',    // Slate-100
-        text: 'FF0F172A',      // Slate-900 (atau 'FFFFFFFF' jika ingin teks putih)
-        badgeText: 'FF475569'  // Slate-600
+        bg: 'FF94A3B8',
+        softBg: 'FFF1F5F9',
+        text: 'FF0F172A',
+        badgeText: 'FF475569'
       }
     };
 
@@ -566,9 +646,7 @@ exports.exportExcel = async (req, res) => {
       return SPEED_PALETTE['1G'];
     }
 
-    // =========================================================
     // 1. HEADER JUDUL & IDENTITAS SWITCH
-    // =========================================================
     sheet.mergeCells(1, 1, 1, totalGridCols);
     const titleCell = sheet.getCell(1, 1);
     titleCell.value = `DOKUMENTASI FACEPLATE & PEMETAAN PORT — ${String(device.hostname || '').toUpperCase()}`;
@@ -643,9 +721,7 @@ exports.exportExcel = async (req, res) => {
 
     sheet.getRow(6).height = 10;
 
-    // =========================================================
-    // 2. VISUAL FACEPLATE INTERAKTIF (BORDER PUTIH & JARAK 2 BARIS)
-    // =========================================================
+    // 2. VISUAL FACEPLATE INTERAKTIF
     const chassisStartRow = 7;
     const topPortRow = 9;
     const spacerPortRow = isTwoRowLayout ? 10 : null;
@@ -662,16 +738,15 @@ exports.exportExcel = async (req, res) => {
     chassisBanner.alignment = { vertical: 'middle', horizontal: 'left' };
     sheet.getRow(chassisStartRow).height = 23;
 
-    // Atur tinggi tiap baris di dalam bodi chassis
     for (let r = chassisStartRow + 1; r <= chassisEndRow; r++) {
       if (r === chassisStartRow + 1 || r === chassisEndRow) {
-        sheet.getRow(r).height = 12; // Padding atas & bawah chassis
+        sheet.getRow(r).height = 12;
       } else if (spacerPortRow && r === spacerPortRow) {
-        sheet.getRow(r).height = 10; // Jarak pemisah antara baris port atas & bawah
+        sheet.getRow(r).height = 10;
       } else if (r === groupLabelRow) {
-        sheet.getRow(r).height = 18; // Baris label RJ45 / SFP
+        sheet.getRow(r).height = 18;
       } else {
-        sheet.getRow(r).height = 27; // Baris kotak port
+        sheet.getRow(r).height = 27;
       }
 
       for (let c = 1; c <= chassisEndCol; c++) {
@@ -755,7 +830,6 @@ exports.exportExcel = async (req, res) => {
       currentCol = endCol + 1;
     });
 
-    // Legenda Kapasitas Link Terpakai (sama persis dengan halaman web)
     sheet.getRow(legendRowNum).height = 22;
     sheet.mergeCells(legendRowNum, 1, legendRowNum, 3);
     const legLabel = sheet.getCell(legendRowNum, 1);
@@ -766,7 +840,7 @@ exports.exportExcel = async (req, res) => {
     const legendItems = [
       { c1: 4,  c2: 5,  label: '100M',        style: SPEED_PALETTE['100M'] },
       { c1: 6,  c2: 7,  label: '1G',          style: SPEED_PALETTE['1G'] },
-      { c1: 8,  c2: 9, label: '2.5G / 10G',  style: SPEED_PALETTE.HIGH_10G },
+      { c1: 8,  c2: 9,  label: '2.5G / 10G',  style: SPEED_PALETTE.HIGH_10G },
       { c1: 10, c2: 11, label: '25G - 100G',  style: SPEED_PALETTE.ULTRA_25G_PLUS },
       { c1: 12, c2: 13, label: 'Kosong',      style: SPEED_PALETTE.KOSONG }
     ];
@@ -779,9 +853,7 @@ exports.exportExcel = async (req, res) => {
       box.alignment = { vertical: 'middle', horizontal: 'center' };
     });
 
-    // =========================================================
-    // 3. TABEL DETAIL PEMETAAN PORT (UPLINK/DOWNLINK TETAP DI SINI)
-    // =========================================================
+    // 3. TABEL DETAIL PEMETAAN PORT
     sheet.mergeCells(detailTitleRow, 1, detailTitleRow, totalGridCols);
     const secTitle = sheet.getCell(detailTitleRow, 1);
     secTitle.value = 'DETAIL PEMETAAN PORT (Klik Nama Port untuk kembali menyorot posisi pada Faceplate atas)';
@@ -790,8 +862,8 @@ exports.exportExcel = async (req, res) => {
     sheet.getRow(detailTitleRow).height = 22;
 
     const ROLE_BADGE = {
-      DOWNLINK: { softBg: 'FFFEF3C7', badgeText: 'FFB45309' }, // Amber (sama seperti badge Downlink di web)
-      UPLINK:   { softBg: 'FFE0F2FE', badgeText: 'FF0369A1' }, // Sky (sama seperti badge Uplink di web)
+      DOWNLINK: { softBg: 'FFFEF3C7', badgeText: 'FFB45309' },
+      UPLINK:   { softBg: 'FFE0F2FE', badgeText: 'FF0369A1' },
       KOSONG:   { softBg: 'FFF8FAFC', badgeText: 'FF94A3B8' }
     };
 
@@ -889,7 +961,6 @@ exports.exportExcel = async (req, res) => {
           cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF8FAFC' } };
         }
 
-        // Nama Port (Hyperlink balik ke Faceplate)
         if (colIdx === 1) {
           if (p.faceplateAddress) {
             cell.value = {
@@ -901,19 +972,16 @@ exports.exportExcel = async (req, res) => {
           cell.font = { name: 'Consolas', size: 10, bold: true, color: { argb: 'FF0369A1' }, underline: true };
         }
 
-        // Peran Koneksi (UPLINK / DOWNLINK)
         if (colIdx === 3 && isUsed) {
           cell.font = { bold: true, size: 9.5, color: { argb: roleStyle.badgeText } };
           cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: roleStyle.softBg } };
         }
 
-        // Speed (ikut warna kapasitas link)
         if (colIdx === 7 && isUsed) {
           cell.font = { bold: true, size: 9.5, color: { argb: speedStyle.badgeText } };
           cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: speedStyle.softBg } };
         }
 
-        // Media (font monospace rapi seperti badge web)
         if (colIdx === 8 && isUsed && p.cable_type) {
           cell.font = { name: 'Consolas', size: 9.5, bold: true, color: { argb: 'FF334155' } };
         }
@@ -952,12 +1020,12 @@ exports.exportDevicesExcel = async (req, res) => {
   try {
     const selectedBranchId = req.selectedBranchId || 'all';
     const branches = req.accessibleBranches || [];
-    const searchFilter = String(req.query.q || '').trim().toLowerCase();
+    const rawSearch = String(req.query.q || '').trim().slice(0, 100);
+    const searchFilter = rawSearch.toLowerCase();
 
     const conditions = [];
     const params = [];
 
-    // 1. Filter hak akses cabang (sama persis dengan exports.index)
     if (selectedBranchId === 'none' || branches.length === 0) {
       conditions.push('1 = 0');
     } else if (selectedBranchId !== 'all') {
@@ -969,22 +1037,22 @@ exports.exportDevicesExcel = async (req, res) => {
       params.push(...branches.map(b => b.id));
     }
 
-    // 2. Filter pencarian teks opsional dari kotak search UI
     if (searchFilter) {
-      const likeTerm = `%${searchFilter}%`;
+      const escapedSearch = escapeLikePattern(searchFilter);
+      const likeTerm = `%${escapedSearch}%`;
       conditions.push(`(
-        LOWER(COALESCE(d.hostname, '')) LIKE ? OR
-        LOWER(COALESCE(a.asset_code, '')) LIKE ? OR
-        LOWER(COALESCE(b.branch_code, '')) LIKE ? OR
-        LOWER(COALESCE(b.branch_name, '')) LIKE ? OR
-        LOWER(COALESCE(d.room_location, '')) LIKE ? OR
-        LOWER(COALESCE(dt.type_name, '')) LIKE ? OR
-        LOWER(COALESCE(br.brand_name, '')) LIKE ? OR
-        LOWER(COALESCE(dm.model_name, '')) LIKE ? OR
-        LOWER(COALESCE(d.ip_address, '')) LIKE ? OR
-        LOWER(COALESCE(a.mac_address, '')) LIKE ? OR
-        LOWER(COALESCE(a.serial_number, '')) LIKE ? OR
-        LOWER(COALESCE(dm.switch_management, '')) LIKE ?
+        LOWER(COALESCE(d.hostname, '')) LIKE ? ESCAPE '\\' OR
+        LOWER(COALESCE(a.asset_code, '')) LIKE ? ESCAPE '\\' OR
+        LOWER(COALESCE(b.branch_code, '')) LIKE ? ESCAPE '\\' OR
+        LOWER(COALESCE(b.branch_name, '')) LIKE ? ESCAPE '\\' OR
+        LOWER(COALESCE(d.room_location, '')) LIKE ? ESCAPE '\\' OR
+        LOWER(COALESCE(dt.type_name, '')) LIKE ? ESCAPE '\\' OR
+        LOWER(COALESCE(br.brand_name, '')) LIKE ? ESCAPE '\\' OR
+        LOWER(COALESCE(dm.model_name, '')) LIKE ? ESCAPE '\\' OR
+        LOWER(COALESCE(d.ip_address, '')) LIKE ? ESCAPE '\\' OR
+        LOWER(COALESCE(a.mac_address, '')) LIKE ? ESCAPE '\\' OR
+        LOWER(COALESCE(a.serial_number, '')) LIKE ? ESCAPE '\\' OR
+        LOWER(COALESCE(dm.switch_management, '')) LIKE ? ESCAPE '\\'
       )`);
       params.push(
         likeTerm, likeTerm, likeTerm, likeTerm, likeTerm, likeTerm,
@@ -994,6 +1062,7 @@ exports.exportDevicesExcel = async (req, res) => {
 
     const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
 
+    // 1x LEFT JOIN agregasi ke device_ports + connections
     const devices = db.prepare(`
       SELECT
         d.id, d.asset_id, d.hostname, d.ip_address, d.room_location, d.created_at,
@@ -1004,24 +1073,27 @@ exports.exportDevicesExcel = async (req, res) => {
         dm.model_name AS display_model,
         COALESCE(dm.switch_management, 'Managed') AS switch_management,
         COALESCE(dm.is_poe, 0) AS is_poe,
-        (SELECT COUNT(*) FROM device_ports WHERE device_id = d.id) AS total_ports,
-        (
-          SELECT COUNT(DISTINCT dp.id)
-          FROM device_ports dp
-          JOIN connections c ON (c.source_port_id = dp.id OR c.target_port_id = dp.id)
-          WHERE dp.device_id = d.id
-        ) AS used_ports
+        COALESCE(ps.total_ports, 0) AS total_ports,
+        COALESCE(ps.used_ports, 0) AS used_ports
       FROM devices d
       JOIN assets a ON d.asset_id = a.id
       JOIN branches b ON a.branch_id = b.id
       JOIN device_types dt ON a.device_type_id = dt.id
       LEFT JOIN brands br ON a.brand_id = br.id
       LEFT JOIN device_models dm ON a.model_id = dm.id
+      LEFT JOIN (
+        SELECT
+          dp.device_id,
+          COUNT(DISTINCT dp.id) AS total_ports,
+          COUNT(DISTINCT CASE WHEN c.id IS NOT NULL THEN dp.id END) AS used_ports
+        FROM device_ports dp
+        LEFT JOIN connections c ON (c.source_port_id = dp.id OR c.target_port_id = dp.id)
+        GROUP BY dp.device_id
+      ) ps ON ps.device_id = d.id
       ${whereClause}
       ORDER BY b.branch_code ASC, d.hostname ASC
     `).all(...params);
 
-    // Ambil nama organisasi secara aman tanpa risiko error struktur tabel
     let orgName = res.locals?.appSettings?.organization_name || 'SIMAJAR Network Inventory';
     try {
       const settingRow = db.prepare(`
@@ -1106,7 +1178,7 @@ exports.exportDevicesExcel = async (req, res) => {
       {
         r: 4,
         l1: 'Filter Pencarian',
-        v1: searchFilter ? `${req.query.q}` : 'Semua Perangkat Terpasang',
+        v1: rawSearch ? `${rawSearch}` : 'Semua Perangkat Terpasang',
         l2: 'Utilisasi Port',
         v2: `${totalUsedPorts} / ${totalAllPorts} Total Port Terpakai (${totalAllPorts - totalUsedPorts} Kosong)`
       },
@@ -1250,22 +1322,22 @@ exports.exportDevicesExcel = async (req, res) => {
       });
     });
 
-    // 5. Baris Total (Total | Jumlah Perangkat | Port Terpakai | Total Port)
+    // 5. Baris Total (tanpa overlap kolom merge)
     const lastDataRowNum = firstDataRowNum + devices.length - 1;
     const totalRowNum = devices.length > 0 ? lastDataRowNum + 1 : firstDataRowNum;
     const totalRow = sheet.getRow(totalRowNum);
     totalRow.height = 24;
 
     // Kolom A - J (1 - 10): Label TOTAL
-    sheet.mergeCells(totalRowNum, 1, totalRowNum, 11);
+    sheet.mergeCells(totalRowNum, 1, totalRowNum, 10);
     const totalLabelCell = sheet.getCell(totalRowNum, 1);
     totalLabelCell.value = 'TOTAL';
     totalLabelCell.font = { bold: true, size: 10, color: { argb: 'FF0F172A' } };
     totalLabelCell.alignment = { vertical: 'middle', horizontal: 'right', indent: 1 };
 
-    // Kolom K - L (11 - 12): Jumlah Perangkat (otomatis hitung baris hostname)
-    sheet.mergeCells(totalRowNum, 12, totalRowNum, 12);
-    const totalDeviceCell = sheet.getCell(totalRowNum, 12);
+    // Kolom K - L (11 - 12): Jumlah Perangkat
+    sheet.mergeCells(totalRowNum, 11, totalRowNum, 12);
+    const totalDeviceCell = sheet.getCell(totalRowNum, 11);
     totalDeviceCell.value = devices.length > 0
       ? { formula: `COUNTA(B${firstDataRowNum}:B${lastDataRowNum})`, result: totalDevices }
       : 0;
@@ -1291,7 +1363,6 @@ exports.exportDevicesExcel = async (req, res) => {
     totalAllCell.font = { name: 'Consolas', bold: true, size: 10.5, color: { argb: 'FF0369A1' } };
     totalAllCell.alignment = { vertical: 'middle', horizontal: 'center' };
 
-    // Styling background & border baris total
     for (let c = 1; c <= totalCols; c++) {
       const cell = sheet.getCell(totalRowNum, c);
       cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF1F5F9' } };

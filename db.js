@@ -10,8 +10,16 @@ if (!fs.existsSync(dbDir)) {
 
 const db = new Database(path.join(dbDir, 'simajar.db'));
 
+// =========================================================
+// OPTIMAL SQLITE PRAGMA SETTINGS
+// =========================================================
 db.pragma('journal_mode = WAL');
+db.pragma('synchronous = NORMAL');
 db.pragma('foreign_keys = ON');
+db.pragma('busy_timeout = 5000');
+db.pragma('cache_size = -32000'); // ~32MB RAM cache
+db.pragma('temp_store = MEMORY');
+db.pragma('mmap_size = 268435456'); // 256MB memory-mapped I/O
 
 function hashPassword(password) {
   const salt = crypto.randomBytes(16).toString('hex');
@@ -177,7 +185,7 @@ db.exec(`
     created_at DATETIME DEFAULT (datetime('now', '+7 hours'))
   );
 
-  -- 4. Master Device Models Table (Single Source of Truth untuk Spesifikasi Teknis, Port & Faceplate)
+  -- 4. Master Device Models Table
   CREATE TABLE IF NOT EXISTS device_models (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     brand_id INTEGER NOT NULL,
@@ -203,7 +211,7 @@ db.exec(`
     FOREIGN KEY (device_type_id) REFERENCES device_types(id) ON DELETE SET NULL
   );
 
-  -- 5. Master Assets Table (Single Source of Truth Identitas Fisik)
+  -- 5. Master Assets Table
   CREATE TABLE IF NOT EXISTS assets (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     asset_code TEXT NOT NULL UNIQUE,
@@ -213,8 +221,8 @@ db.exec(`
     model_id INTEGER,
     serial_number TEXT UNIQUE,
     mac_address TEXT,
-    status TEXT NOT NULL DEFAULT 'spare',       -- 'spare' | 'active' | 'maintenance' | 'broken' | 'disposed'
-    condition TEXT NOT NULL DEFAULT 'good',     -- 'good' | 'fair' | 'damaged'
+    status TEXT NOT NULL DEFAULT 'spare',
+    condition TEXT NOT NULL DEFAULT 'good',
     purchase_date DATE,
     warranty_end DATE,
     vendor_name TEXT,
@@ -229,7 +237,7 @@ db.exec(`
     FOREIGN KEY (model_id) REFERENCES device_models(id) ON DELETE SET NULL
   );
 
-  -- 6. Network Devices Table (Normalized Operational Layer linked 1:1 to Assets)
+  -- 6. Network Devices Table
   CREATE TABLE IF NOT EXISTS devices (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     asset_id INTEGER NOT NULL UNIQUE,
@@ -270,7 +278,7 @@ db.exec(`
   CREATE TABLE IF NOT EXISTS asset_movements (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     asset_id INTEGER NOT NULL,
-    movement_type TEXT NOT NULL,                -- 'DEPLOY' | 'DISMANTLE' | 'MUTASI_CABANG' | 'PINDAH_RUANG' | 'DISPOSAL'
+    movement_type TEXT NOT NULL,
     from_branch_id INTEGER,
     to_branch_id INTEGER,
     from_location TEXT,
@@ -293,7 +301,7 @@ db.exec(`
     action_taken TEXT,
     service_vendor TEXT DEFAULT 'Internal IT',
     cost INTEGER DEFAULT 0,
-    status TEXT NOT NULL DEFAULT 'open',        -- 'open' | 'resolved' | 'unrepairable'
+    status TEXT NOT NULL DEFAULT 'open',
     created_by TEXT,
     created_at DATETIME DEFAULT (datetime('now', '+7 hours')),
     FOREIGN KEY (asset_id) REFERENCES assets(id) ON DELETE CASCADE
@@ -345,7 +353,7 @@ db.exec(`
     audit_code TEXT UNIQUE NOT NULL,
     title TEXT NOT NULL,
     branch_id INTEGER NOT NULL,
-    status TEXT NOT NULL DEFAULT 'in_progress', -- 'in_progress' | 'closed'
+    status TEXT NOT NULL DEFAULT 'in_progress',
     notes TEXT,
     is_reconciled INTEGER NOT NULL DEFAULT 0,
     created_by INTEGER,
@@ -376,7 +384,7 @@ db.exec(`
     expected_status TEXT,
     expected_condition TEXT,
     actual_condition TEXT,
-    finding_type TEXT NOT NULL DEFAULT 'pending', -- 'pending' | 'matched' | 'condition_mismatch' | 'misplaced' | 'missing' | 'unregistered'
+    finding_type TEXT NOT NULL DEFAULT 'pending',
     unregistered_name TEXT,
     unregistered_type TEXT,
     unregistered_brand_model TEXT,
@@ -400,9 +408,12 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_devices_hostname ON devices(hostname);
   CREATE INDEX IF NOT EXISTS idx_device_ports_device_type ON device_ports(device_id, port_type, port_number);
   CREATE INDEX IF NOT EXISTS idx_connections_target_port ON connections(target_port_id);
+  CREATE INDEX IF NOT EXISTS idx_connections_ports_pair ON connections(source_port_id, target_port_id);
+  CREATE INDEX IF NOT EXISTS idx_user_branches_branch ON user_branches(branch_id);
   CREATE INDEX IF NOT EXISTS idx_asset_movements_asset_date ON asset_movements(asset_id, movement_date DESC);
   CREATE INDEX IF NOT EXISTS idx_asset_maintenances_asset_status ON asset_maintenances(asset_id, status);
   CREATE INDEX IF NOT EXISTS idx_audit_logs_branch_created ON audit_logs(branch_id, created_at DESC);
+  CREATE INDEX IF NOT EXISTS idx_audit_logs_entity ON audit_logs(entity_type, entity_id);
   CREATE INDEX IF NOT EXISTS idx_asset_audits_branch_status ON asset_audits(branch_id, status);
   CREATE INDEX IF NOT EXISTS idx_asset_audit_items_audit_finding ON asset_audit_items(audit_id, finding_type);
   CREATE INDEX IF NOT EXISTS idx_asset_audit_items_asset ON asset_audit_items(asset_id);
