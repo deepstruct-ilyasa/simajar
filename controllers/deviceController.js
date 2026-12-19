@@ -1,4 +1,5 @@
 const ExcelJS = require('exceljs');
+const sharp = require('sharp');
 const net = require('net');
 const db = require('../db');
 const { logAudit } = require('../utils/auditLogger');
@@ -447,6 +448,59 @@ exports.destroy = (req, res) => {
   res.redirect('/devices?success=Perangkat+dibongkar+dari+jaringan+dan+aset+kembali+ke+stok+Spare');
 };
 
+async function buildExcelPortIcons() {
+  const rj45Svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 22" width="34" height="23" fill="none">
+    <path d="M3 6H10V3H22V6H29V19H3V6Z" fill="#090d16" stroke="#94a3b8" stroke-width="1.5"/>
+    <line x1="7" y1="15" x2="7" y2="18.5" stroke="#f59e0b" stroke-width="1.2"/>
+    <line x1="9.5" y1="15" x2="9.5" y2="18.5" stroke="#f59e0b" stroke-width="1.2"/>
+    <line x1="12" y1="15" x2="12" y2="18.5" stroke="#f59e0b" stroke-width="1.2"/>
+    <line x1="14.5" y1="15" x2="14.5" y2="18.5" stroke="#f59e0b" stroke-width="1.2"/>
+    <line x1="17.5" y1="15" x2="17.5" y2="18.5" stroke="#f59e0b" stroke-width="1.2"/>
+    <line x1="20" y1="15" x2="20" y2="18.5" stroke="#f59e0b" stroke-width="1.2"/>
+    <line x1="22.5" y1="15" x2="22.5" y2="18.5" stroke="#f59e0b" stroke-width="1.2"/>
+    <line x1="25" y1="15" x2="25" y2="18.5" stroke="#f59e0b" stroke-width="1.2"/>
+  </svg>`;
+
+  const sfpSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 20" width="36" height="20" fill="none">
+    <rect x="4" y="3" width="28" height="14" rx="1.5" fill="#090d16" stroke="#94a3b8" stroke-width="1.5"/>
+    <rect x="8" y="6" width="8" height="8" rx="0.5" fill="#1e293b" stroke="#475569" stroke-width="1"/>
+    <rect x="18" y="6" width="8" height="8" rx="0.5" fill="#1e293b" stroke="#475569" stroke-width="1"/>
+    <path d="M32 5H34.5V15H32" stroke="#94a3b8" stroke-width="1.5"/>
+  </svg>`;
+
+  const qsfpSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 56 20" width="42" height="15" fill="none">
+    <rect x="3" y="3" width="46" height="14" rx="1.5" fill="#090d16" stroke="#94a3b8" stroke-width="1.5"/>
+    <rect x="7" y="6" width="7" height="8" rx="0.5" fill="#1e293b" stroke="#64748b" stroke-width="1"/>
+    <rect x="16" y="6" width="7" height="8" rx="0.5" fill="#1e293b" stroke="#64748b" stroke-width="1"/>
+    <rect x="25" y="6" width="7" height="8" rx="0.5" fill="#1e293b" stroke="#64748b" stroke-width="1"/>
+    <rect x="34" y="6" width="7" height="8" rx="0.5" fill="#1e293b" stroke="#64748b" stroke-width="1"/>
+    <rect x="49" y="6" width="5" height="8" rx="1" fill="#334155" stroke="#94a3b8" stroke-width="1.2"/>
+  </svg>`;
+
+  // Kanvas transparan seukuran area atas sel (56x30 px) -> ikon otomatis di tengah!
+  const wrapCenter = async (svg, w, h) => {
+    const iconBuf = await sharp(Buffer.from(svg)).resize(w, h).png().toBuffer();
+    return sharp({
+      create: { width: 52, height: 34, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } }
+    })
+      .composite([{
+        input: iconBuf,
+        left: Math.round((52 - w) / 2) - 1, // -1 px biar makin pas di tengah
+        top: 34 - h - 2                     // mentok bawah, jarak 2px dari angka
+      }])
+      .png()
+      .toBuffer();
+  };
+
+  const [rj45Buf, sfpBuf, qsfpBuf] = await Promise.all([
+    wrapCenter(rj45Svg, 34, 23),
+    wrapCenter(sfpSvg, 36, 20),
+    wrapCenter(qsfpSvg, 42, 15)
+  ]);
+
+  return { rj45Buf, sfpBuf, qsfpBuf };
+}
+
 exports.exportExcel = async (req, res) => {
   try {
     const deviceId = Number(req.params.id);
@@ -594,6 +648,12 @@ exports.exportExcel = async (req, res) => {
     const workbook = new ExcelJS.Workbook();
     workbook.creator = 'SIMAJAR Network Inventory';
     workbook.created = new Date();
+
+    // Generate & daftarkan ikon socket PNG dari SVG faceplate asli
+    const { rj45Buf, sfpBuf, qsfpBuf } = await buildExcelPortIcons();
+    const rj45IconId = workbook.addImage({ buffer: rj45Buf, extension: 'png' });
+    const sfpIconId = workbook.addImage({ buffer: sfpBuf, extension: 'png' });
+    const qsfpIconId = workbook.addImage({ buffer: qsfpBuf, extension: 'png' });
 
     const sheetName = 'Faceplate & Port';
     const sheet = workbook.addWorksheet(sheetName, {
@@ -746,7 +806,7 @@ exports.exportExcel = async (req, res) => {
       } else if (r === groupLabelRow) {
         sheet.getRow(r).height = 18;
       } else {
-        sheet.getRow(r).height = 27;
+        sheet.getRow(r).height = 36;
       }
 
       for (let c = 1; c <= chassisEndCol; c++) {
@@ -778,7 +838,7 @@ exports.exportExcel = async (req, res) => {
       };
       cell.font = {
         name: 'Consolas',
-        size: 10,
+        size: 9.5,
         bold: true,
         underline: false,
         color: { argb: style.text }
@@ -788,13 +848,27 @@ exports.exportExcel = async (req, res) => {
         pattern: 'solid',
         fgColor: { argb: style.bg }
       };
-      cell.alignment = { vertical: 'middle', horizontal: 'center' };
+      cell.alignment = { vertical: 'bottom', horizontal: 'center' };
       cell.border = {
         top: { style: 'thick', color: { argb: 'FFFFFFFF' } },
         bottom: { style: 'thick', color: { argb: 'FFFFFFFF' } },
         left: { style: 'thick', color: { argb: 'FFFFFFFF' } },
         right: { style: 'thick', color: { argb: 'FFFFFFFF' } }
       };
+
+      const pType = String(portObj.port_type || '').toUpperCase();
+      let iconId = rj45IconId;
+      if (pType === 'QSFP+' || pType === 'QSFP28') {
+        iconId = qsfpIconId;
+      } else if (pType === 'SFP' || pType === 'SFP+') {
+        iconId = sfpIconId;
+      }
+
+      sheet.addImage(iconId, {
+        tl: { col: colNum - 1, row: rowNum - 1 },
+        ext: { width: 52, height: 34 },
+        editAs: 'oneCell'
+      });
     }
 
     let currentCol = 2;
